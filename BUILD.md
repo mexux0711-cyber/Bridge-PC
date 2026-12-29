@@ -38,6 +38,12 @@ Get-ChildItem v3 -Filter *.cjs | ForEach-Object { node $_.FullName; if ($LASTEXI
 
 The workspace suite tests cancellation and conflicts in an isolated browser store. The transfer suite runs the actual APK assets in Chromium with a simulated Android file provider. For manual acceptance, use the Windows pickers to connect a new folder, import a backup and save both export formats. Reopen the app, reconnect and check your files. In Minecraft Bedrock, try the add-on in a separate test world.
 
+## Release policy
+
+**Windows.** Update the [existing Bridge PC release](https://github.com/mexux0711-cyber/Bridge-PC/releases) for each delivery. Upload the verified installer and portable ZIP under new revision filenames, keeping all previous downloads available at their original URLs. In the release notes, identify the latest revision and link to the exact source commit used to build both packages using its full Git SHA. Create a new Windows beta only when the project owner explicitly requests one.
+
+**Android.** For every Android delivery, build a new beta and publish its APK in a new [Bridge Mobile release](https://github.com/mexux0711-cyber/Bridge-Movile/releases) with its own version and tag.
+
 ## Inherited Bridge Mobile build
 
 The remaining instructions describe the Android project that the PC port builds on. Use [Bridge-Movile](https://github.com/mexux0711-cyber/Bridge-Movile) for Android releases.
