@@ -3,6 +3,7 @@ from pathlib import Path
 import json, zipfile, subprocess, sys, hashlib
 import bedrock
 import manifest
+import script_import, script_index
 from upstream_fixes import fix_entry,fix_locale
 here=Path('changes')
 assets=Path('app/assets')
@@ -76,6 +77,8 @@ export async function mobileOpenCopy(file){return hs({name:file.name,getFile:asy
 """
 
   s+='\nexport async function mobileCompile(project){const service=await project.createDashService("production");await service.build();const folder=await project.fileSystem.getDirectoryHandle("builds/dist");return new rn(folder).package()}\n'
+  s=script_index.patch(s)
+ s=script_import.patch(path.name,s)
  (assets/'assets'/path.name).write_text(s)
 if Path('validator/multi.py').exists() and '--multi' in sys.argv:
  subprocess.run([sys.executable,'validator/multi.py',str(assets/'assets'/'main-eeb31a7b.js')],check=True)

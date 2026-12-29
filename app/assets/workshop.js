@@ -5,7 +5,7 @@ const tr=BridgeLocale.text;
 const labels={blocks:tr('Bloques'),items:tr('Objetos'),entities:tr('Entidades'),biomes:tr('Biomas'),effects:tr('Efectos'),enchantments:tr('Encantamientos'),dimensions:tr('Dimensiones')};
 const groups=Object.keys(labels);
 const storageKey='bridge.mobile.catalog.2';
-const host=document.createElement('div');
+const host=document.createElement('div');host.setAttribute('data-script-workshop','');
 document.body.append(host);
 const root=host.attachShadow({mode:'open'});
 function syncTheme(){
@@ -77,6 +77,8 @@ function projects(){
  const active=project();
  if(active){
   h(tr('Proyecto abierto'));
+  button(main,tr('Importar scripts'),()=>ScriptImport.pick(app));
+  button(main,tr('Importar carpeta'),()=>ScriptImport.folder(app));
   const card=el(main,'div',active.displayName,'card');
   el(card,'div',tr('Objetivo ')+(active.config.get().targetVersion||tr('sin definir')),'meta');
   button(main,tr('Exportar .mcaddon'),()=>creator.exportAddon(active));
@@ -97,6 +99,8 @@ async function review(token){
  const pr=project();
  if(!pr){p(tr('Abre un proyecto para revisar sus manifiestos.'));return}
  h(pr.displayName);
+ button(main,tr('Revisar scripts'),()=>ScriptImport.review(app));
+ button(main,tr('Deshacer última operación'),()=>ScriptImport.undo(app));
  p(tr('Se revisan los archivos guardados. Toca una ruta para abrirla en el editor.'));
  const packs=[],issues=[],files=[];
  for(const folder of new Set(Object.values(pr.config.getAvailablePacks()))){
@@ -274,9 +278,10 @@ for(const tab of Object.keys(tabs)){
  if(tab==='Nodos')b.setAttribute('aria-label',tr('Editor de nodos'));
 }
 dialog.onclose=()=>{creator.reset();generation++};
-window.workshopBusy=creator.locked;
-window.closeWorkshop=()=>{if(BridgeLocale.close())return true;if(!dialog.open)return false;if(creator.onBack())return true;close();return true};
+window.workshopBusy=()=>creator.locked()||ScriptImport.busy();
+window.closeWorkshop=()=>{if(ScriptImport.close())return true;if(BridgeLocale.close())return true;if(!dialog.open)return false;if(creator.onBack())return true;close();return true};
 window.openWorkshop=async preferred=>{
+ if(ScriptImport.busy())return;
  if(BridgeLocale.close())return;
  if(dialog.open){if(dialog.classList.contains('flow-focus'))window.closeWorkshop();else if(!creator.locked())close();return}
  syncTheme();dialog.showModal();main.replaceChildren();status(tr('Abriendo el taller…'));

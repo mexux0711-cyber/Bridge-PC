@@ -1,0 +1,15 @@
+/* Match workshop controls while keeping the destination visible on narrow screens. */
+dialog{height:auto;max-height:min(94dvh,840px);width:min(96vw,640px)}
+main{flex:1 1 auto}
+header{font-weight:500}
+footer{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-height:34%}
+footer button:not(.primary){color:var(--active)}
+section.card{border:1px solid var(--line)}
+.card .id{line-height:1.45;color:var(--active)}
+select,input{background:var(--bg);padding-inline:9px}
+.choice{display:flex;align-items:center;gap:10px;cursor:pointer;min-height:44px}
+.choice input{width:20px;height:20px;min-height:0;margin:0;flex:none;accent-color:var(--primary)}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+small{margin-top:5px}
+[hidden]{display:none!important}
+@media(max-width:440px){main{padding:12px}footer{padding:6px}footer button{flex:1;text-align:center}}
