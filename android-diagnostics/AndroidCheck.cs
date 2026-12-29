@@ -101,9 +101,16 @@ namespace SuperiorBridge
         }
         internal string[] Codes { get { return reasons.Keys.OrderBy(k => k).ToArray(); } }
 
+        // PackageInstaller on API 36 can reject session creation with this
+        // IOException before assigning a public INSTALL_FAILED_* status.
+        const string StorageMessage = "Requested internal only, but not enough space";
+
         internal string Explain(string input)
         {
             Match code = Code.Match(input);
+            if (!code.Success && input.IndexOf(StorageMessage, StringComparison.OrdinalIgnoreCase) >= 0)
+                return T("Internal storage message", "Mensaje de almacenamiento interno")
+                    + Environment.NewLine + reasons["INSTALL_FAILED_INSUFFICIENT_STORAGE"];
             if (!code.Success)
                 return T("No installer code found. The general message “App not installed” alone cannot identify a cause.",
                          "No se encontró un código del instalador. El mensaje «No se instaló la aplicación» por sí solo no permite identificar la causa.");
@@ -208,6 +215,8 @@ namespace SuperiorBridge
             foreach (string line in log.Split('\n').Reverse())
             {
                 if (!target.IsMatch(line)) continue;
+                if (!Code.IsMatch(line) && line.IndexOf(StorageMessage, StringComparison.OrdinalIgnoreCase) >= 0)
+                    codes.Add(StorageMessage);
                 foreach (Match code in Code.Matches(line))
                     if (reasons.ContainsKey(code.Value))
                         codes.Add(code.Value);

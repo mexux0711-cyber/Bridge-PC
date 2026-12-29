@@ -53,6 +53,11 @@ namespace SuperiorBridge
                 Verify(Spanish.Explain(code) != en, "Spanish explanation");
             }
             Verify(English.Codes.Length == 58, "Code coverage");
+            const string shortage = "SENSITIVE java.io.IOException: Requested internal only, but not enough space";
+            Verify(English.Explain(shortage).Contains("installation space"), "API 36 session exception");
+            Verify(Spanish.Explain(shortage).Contains("Falta espacio"), "Spanish storage message");
+            Verify(!English.Explain(shortage).Contains("INSTALL_FAILED_"), "Do not invent a status");
+            Verify(!Spanish.Explain(shortage).Contains("SENSITIVE"), "Storage message redaction");
             Verify(!English.Explain("INSTALL_FAILED_SENSITIVE").Contains("SENSITIVE"), "Unknown code");
             Verify(English.Explain("App not installed").Contains("cannot identify"), "Generic message");
             Run("no consent", selected, 2, false, false);

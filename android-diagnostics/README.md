@@ -7,7 +7,7 @@ This optional Windows tool explains 58 Android installer codes in English and Sp
 ## Use the portable tool
 
 1. Extract the ZIP from a trusted Superior Bridge build. Open **SuperiorBridge-Android-Diagnostics.exe** on Windows 10 or 11 with .NET Framework 4.8. Use **Español** to switch languages.
-2. Paste an installer code such as `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, or select one in the list. Choose **Explain code**. This works offline without a device. Paste only the code to protect personal information.
+2. Paste an installer code such as `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, or select one in the list. Choose **Explain code**. This works offline without a device. Paste only the code to protect personal information. If Android displays `Requested internal only, but not enough space` without a code, paste just that phrase.
 3. For an optional device check, obtain the owner's authorization. Use a trusted computer and Google's [Android SDK Platform Tools](https://developer.android.com/tools/releases/platform-tools). Connect just that phone. The owner must allow [USB debugging and the computer's RSA prompt](https://developer.android.com/tools/adb#Enabling) on the device. Stop if device policy blocks debugging or the key is unfamiliar.
 4. Confirm permission in the tool. By default it skips system logs. Right after a failed installation, the owner can also authorize a short installer log check. Select **Choose adb.exe and check**, then choose the official `platform-tools\adb.exe`. Run only a trusted copy.
 5. Read the report. **Copy report** puts the filtered result on the clipboard. Review it before sharing. Disconnect the phone and review USB debugging authorization when finished.
