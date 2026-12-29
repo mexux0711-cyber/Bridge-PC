@@ -1,23 +1,25 @@
 <img src="app/assets/img/superior.png" width="104" height="104" alt="Superior Bridge">
 
-# Superior Bridge para Windows
+# Superior Bridge
 
 [English](README.md) · **Español** · [Superior Bridge para Android](https://github.com/mexux0711-cyber/Bridge-Movile)
 
 Crea addons de Minecraft Bedrock en Windows con Superior Bridge. El editor, el taller y los esquemas funcionan sin conexión. Esta edición de escritorio comparte el editor con el [proyecto de Android](https://github.com/mexux0711-cyber/Bridge-Movile).
 
-## Windows x64 · 0.1.0 beta 1
+## Windows x64 · 0.1.0 beta 1 · r3
 
-**La revisión r3 está en evaluación y aún no se ha publicado.** Presenta el nombre Superior Bridge, un icono nuevo y detalles en rojo. Las descargas corresponden a la revisión pública anterior, **Bridge PC r2**.
+Bridge PC ahora se llama **Superior Bridge**. La revisión r3 incorpora el nuevo icono y detalles en rojo en el editor, la barra de herramientas y el instalador.
 
-[**Descargar el instalador**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/BridgePC-0.1.0-beta.1-win-x64-r2-setup.exe) · [**ZIP portátil**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/BridgePC-0.1.0-beta.1-win-x64-r2-portable.zip) · [Notas y sumas de verificación](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1)
+[**Descargar el instalador**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r3-setup.exe) · [**ZIP portátil**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r3-portable.zip) · [Notas y sumas de verificación](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1)
 
 Necesitas Windows 10 u 11 x64, .NET Framework 4.8 y [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Los ejecutables de esta beta carecen de firma Authenticode. Windows puede mostrar un aviso de editor desconocido.
 
-- **El instalador anterior r2** agrega Bridge PC al menú Inicio de tu cuenta. Puedes quitarlo desde Aplicaciones instaladas.
+- **El instalador** agrega Superior Bridge al menú Inicio de tu cuenta. Puedes quitarlo desde Aplicaciones instaladas.
 - **Para usar el ZIP portátil**, extrae la carpeta completa y abre **BridgePC.exe**. Conserva los demás archivos junto al ejecutable.
 
-### Actualizar desde Bridge PC cuando esté disponible r3
+Ambas descargas se compilaron a partir del [mismo código fuente](https://github.com/mexux0711-cyber/Bridge-PC/commit/ef8267f7e81a02bdef7985e44ac15cab151a3bf9). Las revisiones anteriores, incluida Bridge PC r2, siguen disponibles en la [página de la beta 1](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1).
+
+### Actualizar desde Bridge PC
 
 Cierra el editor y ejecuta el instalador r3 con la misma cuenta de Windows. El instalador actualizará la aplicación en su ubicación actual. Busca **Superior Bridge** en Inicio. Tus proyectos, preferencias y plantillas personales se conservan en el mismo perfil. Si usas la edición portátil, extrae el ZIP en una carpeta nueva y abre **BridgePC.exe**.
 

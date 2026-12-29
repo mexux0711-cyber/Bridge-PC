@@ -20,7 +20,7 @@ Omit `--package` for a development build. The packages are unsigned. The portabl
 
 ### Windows identity and updates
 
-Revision r3 is an unpublished candidate. The previous public revision is [Bridge PC r2](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1). The r3 build packages the shared Superior Bridge artwork. The Windows host, installer and uninstaller embed one ICO containing the prepared 16, 32, 192 and 256 px PNGs under `app/assets/img/icons`. The toolbar loads the 512 px `img/superior.png` from the local editor.
+The [Windows Beta 1 release](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) includes revision r3 and the earlier Bridge PC packages. Both r3 downloads were built from commit [`ef8267f7e81a02bdef7985e44ac15cab151a3bf9`](https://github.com/mexux0711-cyber/Bridge-PC/commit/ef8267f7e81a02bdef7985e44ac15cab151a3bf9). The r3 build packages the shared Superior Bridge artwork. The Windows host, installer and uninstaller embed one ICO containing the prepared 16, 32, 192 and 256 px PNGs under `app/assets/img/icons`. The toolbar loads the 512 px `img/superior.png` from the local editor.
 
 Keep the executable name `BridgePC.exe`, WebView2 origin `https://bridgepc.example/`, profile directory, installer inventory and registry key stable across revisions. The physical workspace remains `Bridge PC/projects`. The installer migrates unchanged shortcuts and leaves customized files in place. The isolated installer checks cover legacy inventories, conflicts and rollback.
 
@@ -85,7 +85,7 @@ For unsigned checks run `bash build.sh --unsigned`. This creates `build/aligned.
 
 ## Windows checks
 
-From Git Bash on Windows, set JAVA_HOME to JDK 21 and put Python 3.10+, Node.js 20+, curl.exe and tar.exe on PATH. Use `bash build.sh --unsigned` to prepare and verify the inputs and build the APK. [The Windows helper](build-windows.py) downloads Google's Windows Build Tools 35.0.0 and checks its pinned digest. This path accepts only unsigned or release builds. The release mode uses the original external keystore with alias mobile and verifies the expected signer, v2 and v3 signatures, alignment, package name and version. The verified Android candidate is named `SuperiorBridge-2.7.54-beta12.apk`. Keep the candidate unpublished until the identity is approved.
+From Git Bash on Windows, set JAVA_HOME to JDK 21 and put Python 3.10+, Node.js 20+, curl.exe and tar.exe on PATH. Use `bash build.sh --unsigned` to prepare and verify the inputs and build the APK. [The Windows helper](build-windows.py) downloads Google's Windows Build Tools 35.0.0 and checks its pinned digest. This path accepts only unsigned or release builds. The release mode uses the original external keystore with alias mobile and verifies the expected signer, v2 and v3 signatures, alignment, package name and version. The Android Beta 12 distribution filename is `SuperiorBridge-2.7.54-beta12.apk`.
 
 ## Source map
 

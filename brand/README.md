@@ -31,10 +31,10 @@ The foreground and monochrome layers use a 432 px square at xxxhdpi. The test ch
 
 ## Checks before review
 
-See the [candidate test record](REVIEW.md) for package hashes, results and remaining device checks.
+See the [visual review record](REVIEW.md) for package hashes, results and remaining device checks.
 
 - Run the platform build from [BUILD.md](../BUILD.md). Preparation validates the bundle anchors and the artwork inventory. If an older checkout has additional cached icons or installation screenshots under `app/assets/img`, move those untracked downloads into local build storage before preparing again.
 - Run `python brand/check.py path/to/package` to verify an APK or portable ZIP against its prepared checkout. Use `python brand/check.py` to check only local resources.
 - With Python Playwright and CHROME pointing to a Chromium browser, run `python brand/screens.py path/to/android.apk` and `python brand/masks.py path/to/android.apk`. The screen suite uses real packaged web assets at phone and tablet sizes in both orientations and themes. It holds the entry request briefly to capture the startup view. The mask preview uses the actual compiled Android layers and a sample system tint.
 - Review the PNGs and JSON under `build/review`. Browser captures do not verify a physical device, Android system splash animation or a manufacturer's launcher. Test those on hardware before claiming device coverage.
-- Keep both candidates unpublished pending approval of the visual identity.
+- Follow the platform [release policy](../BUILD.md#release-policy). The visual identity was approved for Android Beta 12 and Windows Beta 1 r3.

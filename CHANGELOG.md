@@ -2,7 +2,7 @@
 
 ## 0.1.0 Beta 1 · Windows x64
 
-- **r3** (unpublished candidate) introduces Superior Bridge with new artwork and red highlights across the editor, Windows toolbar and installer. The update preserves the WebView2 profile, project directories and backup formats. Setup migrates the original shortcuts and keeps customized links.
+- **[r3](https://github.com/mexux0711-cyber/Bridge-PC/commit/ef8267f7e81a02bdef7985e44ac15cab151a3bf9)** introduces Superior Bridge with new artwork and red highlights across the editor, Windows toolbar and installer. The update preserves the WebView2 profile, project directories and backup formats. Setup migrates the original shortcuts and keeps customized links.
 - **r2** adds offline classification of JS and TS, batch review, reference repair and undo. Monaco refreshes script completions as files and manifest dependencies change. See [checks and limitations](changes/SCRIPT-VERIFICATION.md).
 - The first build introduced the desktop toolbar, folder connections, backup transfer, setup and portable ZIP.
 

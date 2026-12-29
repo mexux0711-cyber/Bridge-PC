@@ -10,7 +10,7 @@
 - [x] Bring script detection, batch review, reference repair and undo to the desktop editor. Check the installer and portable files in the [r2 verification record](changes/SCRIPT-VERIFICATION.md).
 - [x] Give the Windows host, editor, installer and shortcuts the Superior Bridge name and artwork while keeping the existing profile and workspace paths.
 
-## Manual checks for the r3 candidate
+## Manual checks for Windows r3
 
 - [ ] Test the native folder picker, Save As cancellation and a normal per-user setup on a second Windows PC.
 - [ ] Open a generated add-on in Minecraft Bedrock and check settings in a disposable world.
