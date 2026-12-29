@@ -128,6 +128,7 @@ namespace BridgePC {
             await Ready();
             await Task.Delay(1000);
             await Snap("welcome");
+            await CheckTargets();
             await Step("Create a local project",@"
               await CreationFiles.quick(editor,{name:'Luna',namespace:'luna',author:'Test',scripts:true});
               if(editor.project.name!=='Luna'||!editor.project.isLocal) throw Error('Missing project');
@@ -135,6 +136,17 @@ namespace BridgePC {
               if(!await BridgePC.saveBackup())throw Error('Could not save');
             ");
             await Downloaded("brproject");
+            await Until("document.querySelector('#pc-toolbar .pc-files + #live-status:not([hidden]) + .pc-utility')");
+            await Step("Live Sync toolbar",@"
+                const icon=document.querySelector('#live-status');
+                if(!icon.offsetWidth||!icon.getAttribute('aria-label')||!document.querySelector('#pc-shortcuts').textContent.includes('Ctrl+Alt+M'))
+                    throw Error('Missing status or keyboard help');
+                icon.click();
+            ");
+            await Until("document.querySelector('[data-live-panel]')?.shadowRoot?.querySelector('dialog[open] main')?.textContent.includes('Minecraft Preview')");
+            await Task.Delay(300);
+            await Snap("live-sync");
+            await Step("Close Live Sync panel", "if(!LiveSyncUI.close())throw Error('Live Sync panel missing')");
             await Step("Open workshop", "await window.openWorkshop('Proyectos')");
             await Task.Delay(500);
             await Snap("projects");
@@ -152,7 +164,7 @@ namespace BridgePC {
             core.Settings.IsWebMessageEnabled=true;
             await core.AddScriptToExecuteOnDocumentCreatedAsync(@"
                 if(window===window.top){
-                    chrome.webview.addEventListener('message',e=>window.chosen=e.additionalObjects[0]);
+                    chrome.webview.addEventListener('message',e=>{if(e.additionalObjects?.length)window.chosen=e.additionalObjects[0]});
                     window.showDirectoryPicker=async()=>window.chosen;
                 }
             ");

@@ -14,8 +14,11 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 quality/shared.py
+      - if: github.repository == 'mexux0711-cyber/Bridge-Movile'
+        run: python3 android-sync/check.py
       - run: python3 -X utf8 bootstrap.py
       - run: |
+          node quality/live-test.cjs
           node quality/test.mjs
           node quality/definitions-test.cjs
           node beta9.cjs

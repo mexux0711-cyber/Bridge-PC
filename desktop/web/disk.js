@@ -3,7 +3,7 @@
  'use strict';
  const tr = message => BridgeLocale.text(message);
  let app, working=false;
- const busy=()=>working||!!window.workshopBusy?.();
+ const busy=()=>working||!!window.workshopBusy?.()||!!window.LiveSyncUI?.busy();
  const edited=()=>!!app?.projects?.some(pr=>pr.tabSystems.some(t=>t.hasUnsavedTabs));
  // The workshop also holds drafts that the file editor cannot see.
  const workshopOpen=()=>Array.from(document.querySelectorAll('[data-bridge-pc]'))

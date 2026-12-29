@@ -1,0 +1,28 @@
+/* Extend the shared editor dialog and theme. */
+:host([data-desktop]) dialog{width:min(584px,95vw);height:min(704px,91vh);min-width:min(375px,95vw);inset:80px 14px auto auto;margin:0;max-height:calc(100dvh - 90px)}
+:host(:not([data-desktop])) dialog{height:min(88dvh,760px)}
+header{padding:4px 6px 4px 18px;border-bottom:1px solid var(--line)}
+header strong{font-size:16px;letter-spacing:.1px}
+header strong:before{content:'⇄';color:var(--link);font-size:21px;vertical-align:-1px;padding-right:9px}
+main{display:block;padding:12px 18px calc(12px + env(safe-area-inset-bottom));overflow-wrap:anywhere;overscroll-behavior:contain}
+h3{font-size:16px;font-weight:500;margin:4px 0 8px}
+p{margin:6px 0 11px}
+.status{padding:8px 18px}
+.row,.footer{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}
+.row button{margin:0}
+button{margin:3px 6px 3px 0;font-size:14px;line-height:1.3;min-height:38px}
+button.primary{background:var(--brand);color:white}
+small{display:block;font-size:13px;margin:5px 0;opacity:.86}
+code{font-size:12px;display:block;overflow-wrap:anywhere;margin:5px 0;padding:4px 6px}
+label{margin:4px 0}
+select{max-width:100%;text-overflow:ellipsis}
+article{padding:8px 0}
+section,.bottom{border-top:1px solid var(--line);padding-top:14px;margin-top:16px}
+.notice,.warning,.advice{background:#80808011;padding:10px 12px;border-left:3px solid var(--ok)}
+.warning{border-color:var(--warn);color:var(--warn)}
+.advice{border-color:var(--link)}
+summary{padding:8px 0}
+.footer{position:sticky;bottom:0;background:var(--bg);margin-bottom:0;padding-top:8px;justify-content:flex-end;border-top:1px solid var(--line)}
+progress{width:100%;accent-color:var(--brand)}
+@media(max-width:540px){main{padding:10px 14px 12px}button,select{min-height:44px}.row button{flex:auto}.footer{justify-content:space-between}code{font-size:12px}.row{gap:6px}input{height:42px}}
+@media(max-height:480px){:host(:not([data-desktop])) dialog{height:100dvh}.footer{position:static}}

@@ -200,7 +200,8 @@
     add(row,'kbd',key);
    }
   }
-  rows('Superior Bridge',[...actions, {name:labels.focus,key:'Alt+0'}, {name:labels.back,key:'Esc'}]);
+  rows('Superior Bridge',[...actions, {name:'Minecraft Live Sync',key:'Ctrl+Alt+M'},
+    {name:text('Vista previa de sincronización'),key:'Ctrl+Alt+Y'}, {name:labels.focus,key:'Alt+0'}, {name:labels.back,key:'Esc'}]);
   rows(text('Editor de nodos'), [
    {name:text('Buscar'),key:'Ctrl+F'}, {name:text('Deshacer'),key:'Ctrl+Z'}, {name:text('Rehacer'),key:'Ctrl+Y'},
    {name:text('Revisar cambios'),key:'Ctrl+S'}, {name:labels.zoom,key:labels.wheel + ' / + / −'},

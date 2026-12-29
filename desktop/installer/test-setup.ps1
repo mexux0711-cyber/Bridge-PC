@@ -49,7 +49,7 @@ try {
         $version = (Get-Item -LiteralPath $binary).VersionInfo
         Assert-BridgeSetupCheck ($version.ProductName -eq 'Superior Bridge') 'Wrong product name'
         Assert-BridgeSetupCheck ($version.CompanyName -ceq 'IMe and hirxs') 'Wrong developer credits'
-        Assert-BridgeSetupCheck ($version.FileVersion -eq '0.1.0.3') 'Wrong package revision'
+        Assert-BridgeSetupCheck ($version.FileVersion -eq '0.1.0.4') 'Wrong package revision'
     }
     foreach ($link in @($start,$desktop)) {
         $shortcut = $shell.CreateShortcut($link)

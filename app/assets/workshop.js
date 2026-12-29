@@ -81,6 +81,7 @@ function projects(){
   button(main,tr('Importar carpeta'),()=>ScriptImport.folder(app));
   const card=el(main,'div',active.displayName,'card');
   el(card,'div',tr('Objetivo ')+(active.config.get().targetVersion||tr('sin definir')),'meta');
+  button(main,tr('Vincular con Minecraft'),()=>{close();LiveSyncUI.open()});
   button(main,tr('Exportar .mcaddon'),()=>creator.exportAddon(active));
   button(main,tr('Guardar copia .brproject'),()=>creator.protect(backup));
   p(tr('Guarda primero los archivos abiertos. La copia incluye las fichas del taller y los dibujos guardados. El .mcaddon sirve para jugar.'));
@@ -279,8 +280,8 @@ for(const tab of Object.keys(tabs)){
  if(tab==='Nodos')b.setAttribute('aria-label',tr('Editor de nodos'));
 }
 dialog.onclose=()=>{creator.reset();generation++};
-window.workshopBusy=()=>QualityUI.busy()||creator.locked()||ScriptImport.busy();
-window.closeWorkshop=()=>{if(QualityUI.close())return true;if(ScriptImport.close())return true;if(BridgeLocale.close())return true;if(!dialog.open)return false;if(creator.onBack())return true;close();return true};
+window.workshopBusy=()=>globalThis.LiveSyncUI?.busy()||QualityUI.busy()||creator.locked()||ScriptImport.busy();
+window.closeWorkshop=()=>{if(globalThis.LiveSyncUI?.close())return true;if(QualityUI.close())return true;if(ScriptImport.close())return true;if(BridgeLocale.close())return true;if(!dialog.open)return false;if(creator.onBack())return true;close();return true};
 window.openWorkshop=async preferred=>{
  if(ScriptImport.busy())return;
  if(BridgeLocale.close())return;

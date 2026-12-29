@@ -1,0 +1,530 @@
+{
+ "Vincular con Minecraft": {
+  "en": "Link to Minecraft",
+  "pt": "Vincular ao Minecraft",
+  "de": "Mit Minecraft verbinden",
+  "fr": "Lier à Minecraft",
+  "ru": "Связать с Minecraft",
+  "zh": "关联 Minecraft"
+ },
+ "Sin vincular": {
+  "en": "Not linked",
+  "pt": "Não vinculado",
+  "de": "Nicht verbunden",
+  "fr": "Non lié",
+  "ru": "Нет связи",
+  "zh": "未关联"
+ },
+ "Conectado": {
+  "en": "Connected",
+  "pt": "Conectado",
+  "de": "Verbunden",
+  "fr": "Connecté",
+  "ru": "Подключено",
+  "zh": "已连接"
+ },
+ "Sincronizando": {
+  "en": "Synchronizing",
+  "pt": "Sincronizando",
+  "de": "Synchronisierung läuft",
+  "fr": "Synchronisation en cours",
+  "ru": "Синхронизация",
+  "zh": "正在同步"
+ },
+ "Sincronizado": {
+  "en": "Synchronized",
+  "pt": "Sincronizado",
+  "de": "Synchronisiert",
+  "fr": "Synchronisé",
+  "ru": "Синхронизировано",
+  "zh": "已同步"
+ },
+ "Cambios pendientes": {
+  "en": "Pending changes",
+  "pt": "Alterações pendentes",
+  "de": "Änderungen ausstehend",
+  "fr": "Modifications en attente",
+  "ru": "Есть изменения",
+  "zh": "有待同步的更改"
+ },
+ "Error de compilación": {
+  "en": "Compilation failed",
+  "pt": "Falha na compilação",
+  "de": "Kompilierung fehlgeschlagen",
+  "fr": "Échec de la compilation",
+  "ru": "Ошибка компиляции",
+  "zh": "编译失败"
+ },
+ "Se requiere permiso": {
+  "en": "Permission required",
+  "pt": "Permissão necessária",
+  "de": "Berechtigung erforderlich",
+  "fr": "Autorisation requise",
+  "ru": "Требуется разрешение",
+  "zh": "需要权限"
+ },
+ "Recarga necesaria": {
+  "en": "Reload required",
+  "pt": "Recarregamento necessário",
+  "de": "Neu laden erforderlich",
+  "fr": "Rechargement nécessaire",
+  "ru": "Требуется перезагрузка",
+  "zh": "需要重载"
+ },
+ "Sincronizar ahora": {
+  "en": "Sync Now",
+  "pt": "Sincronizar agora",
+  "de": "Jetzt synchronisieren",
+  "fr": "Synchroniser maintenant",
+  "ru": "Синхронизировать",
+  "zh": "立即同步"
+ },
+ "Sincronización automática": {
+  "en": "Auto Sync",
+  "pt": "Sincronização automática",
+  "de": "Automatisch synchronisieren",
+  "fr": "Synchronisation automatique",
+  "ru": "Автосинхронизация",
+  "zh": "自动同步"
+ },
+ "Abrir carpeta de destino": {
+  "en": "Open Target Folder",
+  "pt": "Abrir pasta de destino",
+  "de": "Zielordner öffnen",
+  "fr": "Ouvrir le dossier cible",
+  "ru": "Открыть папку назначения",
+  "zh": "打开目标文件夹"
+ },
+ "Reiniciar modo de vigilancia": {
+  "en": "Restart Watch Mode",
+  "pt": "Reiniciar monitoramento",
+  "de": "Überwachung neu starten",
+  "fr": "Redémarrer la surveillance",
+  "ru": "Перезапустить наблюдение",
+  "zh": "重启监视模式"
+ },
+ "Recompilación completa": {
+  "en": "Full Rebuild",
+  "pt": "Recompilação completa",
+  "de": "Alles neu kompilieren",
+  "fr": "Tout recompiler",
+  "ru": "Полная пересборка",
+  "zh": "完全重新编译"
+ },
+ "Historial de sincronización": {
+  "en": "Synchronization History",
+  "pt": "Histórico de sincronização",
+  "de": "Synchronisierungsverlauf",
+  "fr": "Historique de synchronisation",
+  "ru": "История синхронизации",
+  "zh": "同步历史"
+ },
+ "Desvincular": {
+  "en": "Disconnect",
+  "pt": "Desvincular",
+  "de": "Trennen",
+  "fr": "Dissocier",
+  "ru": "Отключить",
+  "zh": "断开连接"
+ },
+ "Sincronización manual": {
+  "en": "Manual Synchronization",
+  "pt": "Sincronização manual",
+  "de": "Manuell synchronisieren",
+  "fr": "Synchronisation manuelle",
+  "ru": "Вручную",
+  "zh": "手动同步"
+ },
+ "Sincronizar al guardar": {
+  "en": "Synchronize on Save",
+  "pt": "Sincronizar ao salvar",
+  "de": "Beim Speichern synchronisieren",
+  "fr": "Synchroniser à l’enregistrement",
+  "ru": "При сохранении",
+  "zh": "保存时同步"
+ },
+ "Sincronizar al actualizar el proyecto": {
+  "en": "Synchronize on Project Refresh",
+  "pt": "Sincronizar ao atualizar o projeto",
+  "de": "Bei Projektaktualisierung synchronisieren",
+  "fr": "Synchroniser à l’actualisation du projet",
+  "ru": "При обновлении проекта",
+  "zh": "刷新项目时同步"
+ },
+ "Modo de vigilancia": {
+  "en": "Watch Mode",
+  "pt": "Modo de monitoramento",
+  "de": "Überwachung",
+  "fr": "Mode surveillance",
+  "ru": "Режим наблюдения",
+  "zh": "监视模式"
+ },
+ "Carpeta de destino": {
+  "en": "Target folder",
+  "pt": "Pasta de destino",
+  "de": "Zielordner",
+  "fr": "Dossier cible",
+  "ru": "Папка назначения",
+  "zh": "目标文件夹"
+ },
+ "Elegir carpeta com.mojang": {
+  "en": "Choose com.mojang folder",
+  "pt": "Escolher pasta com.mojang",
+  "de": "com.mojang-Ordner wählen",
+  "fr": "Choisir le dossier com.mojang",
+  "ru": "Выбрать папку com.mojang",
+  "zh": "选择 com.mojang 文件夹"
+ },
+ "Verifica los paquetes por UUID antes de escribir.": {
+  "en": "Check the packs by UUID before writing.",
+  "pt": "Confira os pacotes pelo UUID antes de gravar.",
+  "de": "Pakete vor dem Schreiben per UUID prüfen.",
+  "fr": "Vérifiez les packs par UUID avant écriture.",
+  "ru": "Проверьте UUID пакетов перед записью.",
+  "zh": "写入前请检查包的 UUID。"
+ },
+ "Si Android bloquea el acceso, usa Quick Deploy.": {
+  "en": "If Android blocks access, use Quick Deploy.",
+  "pt": "Se o Android bloquear o acesso, use Quick Deploy.",
+  "de": "Wenn Android den Zugriff sperrt, Quick Deploy nutzen.",
+  "fr": "Si Android bloque l’accès, utilisez Quick Deploy.",
+  "ru": "Если Android запрещает доступ, используйте Quick Deploy.",
+  "zh": "若 Android 禁止访问，请使用 Quick Deploy。"
+ },
+ "Vista previa de sincronización": {
+  "en": "Sync preview",
+  "pt": "Prévia da sincronização",
+  "de": "Vorschau",
+  "fr": "Aperçu de la synchronisation",
+  "ru": "Предпросмотр",
+  "zh": "同步预览"
+ },
+ "Respaldar y sincronizar": {
+  "en": "Back up and sync",
+  "pt": "Salvar cópia e sincronizar",
+  "de": "Sichern und synchronisieren",
+  "fr": "Sauvegarder et synchroniser",
+  "ru": "Создать копию и синхронизировать",
+  "zh": "备份并同步"
+ },
+ "Nuevos": {
+  "en": "New",
+  "pt": "Novos",
+  "de": "Neu",
+  "fr": "Nouveaux",
+  "ru": "Новые",
+  "zh": "新增"
+ },
+ "Reemplazar": {
+  "en": "Replace",
+  "pt": "Substituir",
+  "de": "Ersetzen",
+  "fr": "Remplacer",
+  "ru": "Заменить",
+  "zh": "替换"
+ },
+ "Retirar": {
+  "en": "Remove",
+  "pt": "Remover",
+  "de": "Entfernen",
+  "fr": "Retirer",
+  "ru": "Убрать",
+  "zh": "移除"
+ },
+ "Recuperar copia": {
+  "en": "Recover backup",
+  "pt": "Recuperar cópia",
+  "de": "Sicherung wiederherstellen",
+  "fr": "Restaurer la sauvegarde",
+  "ru": "Восстановить копию",
+  "zh": "恢复备份"
+ },
+ "Copia restaurada": {
+  "en": "Backup restored",
+  "pt": "Cópia restaurada",
+  "de": "Sicherung wiederhergestellt",
+  "fr": "Sauvegarde restaurée",
+  "ru": "Копия восстановлена",
+  "zh": "备份已恢复"
+ },
+ "Operación interrumpida. Recupera la copia antes de continuar.": {
+  "en": "Interrupted operation. Recover the backup first.",
+  "pt": "Operação interrompida. Recupere a cópia primeiro.",
+  "de": "Vorgang unterbrochen. Zuerst Sicherung wiederherstellen.",
+  "fr": "Opération interrompue. Restaurez la sauvegarde.",
+  "ru": "Операция прервана. Сначала восстановите копию.",
+  "zh": "操作中断。请先恢复备份。"
+ },
+ "Restaurar versión anterior": {
+  "en": "Restore Previous Version",
+  "pt": "Restaurar versão anterior",
+  "de": "Vorige Version wiederherstellen",
+  "fr": "Restaurer la version précédente",
+  "ru": "Вернуть прошлую версию",
+  "zh": "恢复上一版本"
+ },
+ "Se borrarán las copias de sincronización de este dispositivo. Los paquetes se conservarán.": {
+  "en": "This removes local sync backups. Installed packs stay in place.",
+  "pt": "As cópias locais serão apagadas. Os pacotes ficam instalados.",
+  "de": "Lokale Sicherungen werden gelöscht. Pakete bleiben installiert.",
+  "fr": "Les sauvegardes locales seront supprimées. Les packs restent installés.",
+  "ru": "Локальные копии будут удалены. Пакеты останутся.",
+  "zh": "将清除本机同步备份，保留已安装的包。"
+ },
+ "Cambió el destino. Revisa los archivos antes de volver a vincular.": {
+  "en": "Target changed. Check files before linking again.",
+  "pt": "Destino alterado. Confira os arquivos antes de vincular novamente.",
+  "de": "Ziel geändert. Dateien vor erneutem Verbinden prüfen.",
+  "fr": "Cible modifiée. Vérifiez les fichiers avant de réassocier.",
+  "ru": "Папка изменилась. Проверьте файлы перед привязкой.",
+  "zh": "目标已变更。请检查文件后重新关联。"
+ },
+ "UUID duplicado. Revisa las copias instaladas.": {
+  "en": "Duplicate UUID. Review installed copies.",
+  "pt": "UUID duplicado. Confira as cópias instaladas.",
+  "de": "Doppelte UUID. Installierte Kopien prüfen.",
+  "fr": "UUID en double. Vérifiez les copies installées.",
+  "ru": "Повтор UUID. Проверьте установленные копии.",
+  "zh": "UUID 重复。请检查已安装的副本。"
+ },
+ "Versión no válida o paquete instalado más reciente.": {
+  "en": "Invalid version or newer installed pack.",
+  "pt": "Versão inválida ou pacote instalado mais recente.",
+  "de": "Ungültige Version oder neueres Paket installiert.",
+  "fr": "Version invalide ou pack installé plus récent.",
+  "ru": "Версия неверна или установлен более новый пакет.",
+  "zh": "版本无效或已安装更新的包。"
+ },
+ "Comprueba el manifest y los UUID.": {
+  "en": "Check the manifest and UUIDs.",
+  "pt": "Confira o manifesto e os UUIDs.",
+  "de": "Manifest und UUIDs prüfen.",
+  "fr": "Vérifiez le manifeste et les UUID.",
+  "ru": "Проверьте манифест и UUID.",
+  "zh": "请检查清单和 UUID。"
+ },
+ "Revisa las versiones de las dependencias.": {
+  "en": "Review dependency versions.",
+  "pt": "Confira as versões das dependências.",
+  "de": "Abhängigkeitsversionen prüfen.",
+  "fr": "Vérifiez les versions des dépendances.",
+  "ru": "Проверьте версии зависимостей.",
+  "zh": "请检查依赖版本。"
+ },
+ "Ruta no admitida": {
+  "en": "Unsupported path",
+  "pt": "Caminho incompatível",
+  "de": "Unzulässiger Pfad",
+  "fr": "Chemin non pris en charge",
+  "ru": "Недопустимый путь",
+  "zh": "不支持此路径"
+ },
+ "Otra operación en curso": {
+  "en": "Another operation is in progress",
+  "pt": "Outra operação em andamento",
+  "de": "Anderer Vorgang läuft",
+  "fr": "Autre opération en cours",
+  "ru": "Идёт другая операция",
+  "zh": "其他操作正在进行"
+ },
+ "No se pudo guardar la copia local.": {
+  "en": "Could not save the local backup.",
+  "pt": "Não foi possível salvar a cópia local.",
+  "de": "Lokale Sicherung fehlgeschlagen.",
+  "fr": "Échec de la sauvegarde locale.",
+  "ru": "Не удалось сохранить копию.",
+  "zh": "无法保存本地备份。"
+ },
+ "Error al verificar la escritura": {
+  "en": "Write verification failed",
+  "pt": "Falha ao verificar a gravação",
+  "de": "Schreibprüfung fehlgeschlagen",
+  "fr": "Échec de la vérification de l’écriture",
+  "ru": "Ошибка проверки записи",
+  "zh": "写入验证失败"
+ },
+ "Se superó el límite de tamaño.": {
+  "en": "Size limit exceeded.",
+  "pt": "Limite de tamanho excedido.",
+  "de": "Größenlimit überschritten.",
+  "fr": "Taille limite dépassée.",
+  "ru": "Превышен размер.",
+  "zh": "超出大小限制。"
+ },
+ "Sincronización cancelada": {
+  "en": "Sync cancelled",
+  "pt": "Sincronização cancelada",
+  "de": "Synchronisierung abgebrochen",
+  "fr": "Synchronisation annulée",
+  "ru": "Синхронизация отменена",
+  "zh": "同步已取消"
+ },
+ "Proyecto desvinculado": {
+  "en": "Project disconnected",
+  "pt": "Projeto desvinculado",
+  "de": "Projekt getrennt",
+  "fr": "Projet dissocié",
+  "ru": "Проект отключён",
+  "zh": "项目已断开"
+ },
+ "Scripts o funciones. Usa /reload o vuelve a abrir el mundo.": {
+  "en": "Scripts or functions. Use /reload or reopen the world.",
+  "pt": "Scripts ou funções. Use /reload ou reabra o mundo.",
+  "de": "Skripte oder Funktionen. /reload verwenden oder Welt neu öffnen.",
+  "fr": "Scripts ou fonctions. Utilisez /reload ou rouvrez le monde.",
+  "ru": "Скрипты или функции. Введите /reload или перезайдите в мир.",
+  "zh": "脚本或函数。请使用 /reload 或重进世界。"
+ },
+ "Vuelve a abrir el mundo. Si persiste la caché, reinicia el juego.": {
+  "en": "Reopen the world. Restart the game if cached content persists.",
+  "pt": "Reabra o mundo. Se o cache persistir, reinicie o jogo.",
+  "de": "Welt erneut öffnen. Bei altem Cache Spiel neu starten.",
+  "fr": "Rouvrez le monde. Si le cache persiste, relancez le jeu.",
+  "ru": "Перезайдите в мир. Если кэш остался, перезапустите игру.",
+  "zh": "请重进世界。若仍有缓存，请重启游戏。"
+ },
+ "Comprueba los paquetes activos y vuelve a abrir el mundo.": {
+  "en": "Check active packs and reopen the world.",
+  "pt": "Confira os pacotes ativos e reabra o mundo.",
+  "de": "Aktive Pakete prüfen und Welt neu öffnen.",
+  "fr": "Vérifiez les packs actifs et rouvrez le monde.",
+  "ru": "Проверьте активные пакеты и перезайдите в мир.",
+  "zh": "请检查启用的包并重进世界。"
+ },
+ "/reload all vuelve a conectar a todos los jugadores.": {
+  "en": "/reload all reconnects all players.",
+  "pt": "/reload all reconecta todos os jogadores.",
+  "de": "/reload all verbindet alle Spieler neu.",
+  "fr": "/reload all reconnecte tous les joueurs.",
+  "ru": "/reload all переподключит всех игроков。",
+  "zh": "/reload all 会让所有玩家重新连接。"
+ },
+ "Requiere permisos y trucos.": {
+  "en": "Requires permission and cheats.",
+  "pt": "Requer permissão e cheats.",
+  "de": "Berechtigung und Cheats nötig.",
+  "fr": "Droits et triches requis.",
+  "ru": "Нужны права и читы.",
+  "zh": "需要权限和作弊选项。"
+ },
+ "Ya recargué el mundo": {
+  "en": "I reloaded the world",
+  "pt": "Já recarreguei o mundo",
+  "de": "Welt neu geladen",
+  "fr": "Monde rechargé",
+  "ru": "Мир перезагружен",
+  "zh": "已重载世界"
+ },
+ "Copia del mundo intacta. Haz una copia de seguridad y vuelve a activar los paquetes desde Minecraft.": {
+  "en": "World copy untouched. Back up the world and reactivate packs in Minecraft.",
+  "pt": "Cópia do mundo intacta. Faça backup do mundo e reative os pacotes no Minecraft.",
+  "de": "Weltkopie unverändert. Welt sichern und Pakete in Minecraft neu aktivieren.",
+  "fr": "Copie du monde intacte. Sauvegardez le monde et réactivez les packs dans Minecraft.",
+  "ru": "Копия мира не изменена. Сделайте резервную копию мира и снова включите пакеты в Minecraft.",
+  "zh": "世界副本未改动。请备份世界并在游戏中重新启用包。"
+ },
+ "La versión solo aumenta en la copia .mcaddon. Se conservan los UUID.": {
+  "en": "Only the .mcaddon copy gets a higher version. UUIDs stay the same.",
+  "pt": "A versão só aumenta na cópia .mcaddon. Os UUIDs são mantidos.",
+  "de": "Nur die .mcaddon-Kopie erhält eine höhere Version. UUIDs bleiben gleich.",
+  "fr": "Seule la copie .mcaddon change de version. Les UUID restent identiques.",
+  "ru": "Версия повысится только в копии .mcaddon. UUID сохранятся.",
+  "zh": "仅提高 .mcaddon 副本版本。UUID 保持不变。"
+ },
+ "Versión instalada, si la conoces": {
+  "en": "Installed version, if known",
+  "pt": "Versão instalada, se souber",
+  "de": "Installierte Version, falls bekannt",
+  "fr": "Version installée si connue",
+  "ru": "Установленная версия, если известна",
+  "zh": "已安装版本（若已知）"
+ },
+ "Copia preparada": {
+  "en": "Copy prepared",
+  "pt": "Cópia preparada",
+  "de": "Kopie vorbereitet",
+  "fr": "Copie prête",
+  "ru": "Копия готова",
+  "zh": "已准备副本"
+ },
+ "Enviar a Minecraft": {
+  "en": "Send to Minecraft",
+  "pt": "Enviar ao Minecraft",
+  "de": "An Minecraft senden",
+  "fr": "Envoyer à Minecraft",
+  "ru": "Отправить в Minecraft",
+  "zh": "发送到 Minecraft"
+ },
+ "Enviado a Minecraft. Comprueba la importación en el juego.": {
+  "en": "Sent to Minecraft. Check in-game for import confirmation.",
+  "pt": "Enviado ao Minecraft. Confira a importação no jogo.",
+  "de": "An Minecraft gesendet. Import im Spiel prüfen.",
+  "fr": "Envoyé à Minecraft. Vérifiez l’importation en jeu.",
+  "ru": "Отправлено в Minecraft. Проверьте импорт в игре.",
+  "zh": "已发送到 Minecraft。请在游戏中确认导入。"
+ },
+ "Abre el .mcaddon guardado con Minecraft y comprueba la importación.": {
+  "en": "Open the saved .mcaddon with Minecraft and check the import.",
+  "pt": "Abra o .mcaddon salvo no Minecraft e confira a importação.",
+  "de": "Gespeicherte .mcaddon in Minecraft öffnen und Import prüfen.",
+  "fr": "Ouvrez le .mcaddon enregistré dans Minecraft et vérifiez l’importation.",
+  "ru": "Откройте сохранённый .mcaddon в Minecraft и проверьте импорт.",
+  "zh": "用 Minecraft 打开已保存的 .mcaddon 并确认导入。"
+ },
+ "Desvincular la salida anterior de Dash": {
+  "en": "Disconnect previous Dash output",
+  "pt": "Desvincular saída anterior do Dash",
+  "de": "Bisherige Dash-Ausgabe trennen",
+  "fr": "Dissocier la sortie Dash précédente",
+  "ru": "Отключить прежний вывод Dash",
+  "zh": "断开旧版 Dash 输出"
+ },
+ "Volver a autorizar la carpeta": {
+  "en": "Reauthorize folder",
+  "pt": "Autorizar pasta novamente",
+  "de": "Ordner erneut freigeben",
+  "fr": "Réautoriser le dossier",
+  "ru": "Вернуть доступ к папке",
+  "zh": "重新授权文件夹"
+ },
+ "Minecraft no detectado. Puedes guardar el archivo.": {
+  "en": "Minecraft not detected. You can save the file.",
+  "pt": "Minecraft não detectado. Você pode salvar o arquivo.",
+  "de": "Minecraft nicht erkannt. Speichern ist möglich.",
+  "fr": "Minecraft non détecté. Vous pouvez enregistrer le fichier.",
+  "ru": "Minecraft не найден. Можно сохранить файл.",
+  "zh": "未检测到 Minecraft。可以保存文件。"
+ },
+ "Versión del juego": {
+  "en": "Game version",
+  "pt": "Versão do jogo",
+  "de": "Spielversion",
+  "fr": "Version du jeu",
+  "ru": "Версия игры",
+  "zh": "游戏版本"
+ },
+ "Paquetes vinculados": {
+  "en": "Linked packs",
+  "pt": "Pacotes vinculados",
+  "de": "Verknüpfte Pakete",
+  "fr": "Packs liés",
+  "ru": "Связанные пакеты",
+  "zh": "已关联的包"
+ },
+ "Al guardar y al detectar cambios en la carpeta abierta.": {
+  "en": "On save and when changes are detected in the open folder.",
+  "pt": "Ao salvar e detectar alterações na pasta aberta.",
+  "de": "Bei Speichern und Änderungen im offenen Ordner.",
+  "fr": "À l’enregistrement et lors de changements dans le dossier ouvert.",
+  "ru": "При сохранении и изменениях в открытой папке.",
+  "zh": "保存时或检测到已打开文件夹发生更改时同步。"
+ },
+ "Últimas tres copias en este dispositivo": {
+  "en": "Last three backups on this device",
+  "pt": "Últimas três cópias neste dispositivo",
+  "de": "Letzte drei Sicherungen auf diesem Gerät",
+  "fr": "Trois dernières sauvegardes sur cet appareil",
+  "ru": "Последние три копии на этом устройстве",
+  "zh": "本机最近三份备份"
+ }
+}

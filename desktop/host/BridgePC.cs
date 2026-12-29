@@ -15,7 +15,7 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyProduct("Superior Bridge")]
 [assembly: AssemblyCompany("IMe and hirxs")]
 [assembly: AssemblyVersion("0.1.0.1")]
-[assembly: AssemblyFileVersion("0.1.0.3")]
+[assembly: AssemblyFileVersion("0.1.0.4")]
 [assembly: AssemblyInformationalVersion("0.1.0-beta.1")]
 
 namespace BridgePC {
@@ -78,7 +78,7 @@ namespace BridgePC {
                 await browser.EnsureCoreWebView2Async(environment);
                 var core=browser.CoreWebView2;
                 core.Settings.AreHostObjectsAllowed=false;
-                core.Settings.IsWebMessageEnabled=false;
+                AttachLiveSync(core);
                 core.Settings.IsStatusBarEnabled=false;
                 core.Settings.IsSwipeNavigationEnabled=false;
                 // Browser refresh and navigation shortcuts can bypass the close guard.

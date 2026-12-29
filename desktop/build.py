@@ -21,7 +21,7 @@ SDK_URL = 'https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/1.0.440
 SDK_HASH = 'ce932a5fc2e49a050839434eec3d31f8ff0b7cb8e2ffcc79cb541b256f4b1f2b'
 COMPILER = Path(os.environ.get('WINDIR',r'C:\Windows')) / 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
 DIST = OUT / 'BridgePC'
-NAME = 'SuperiorBridge-' + VERSION + '-win-x64-r4'
+NAME = 'SuperiorBridge-' + VERSION + '-win-x64-r5'
 ICONS = {16:'favicon-16x16.png', 32:'favicon-32x32.png',
          192:'android-chrome-192x192.png', 256:'favicon-256x256.png'}
 
@@ -97,7 +97,7 @@ def copy_editor(dist,pins):
         shutil.copyfile(f,out)
     index=target/'index.html'
     original=index.read_text(encoding='utf-8')
-    scripts=''.join('<script src="/'+f+'.js"></script>' for f in ('workspace','disk','desktop'))
+    scripts=''.join('<script src="/'+f+'.js"></script>' for f in ('workspace','disk','minecraft-target','desktop'))
     html=replace_once(original,'<script src="/android.js"></script>',scripts)
     if html.count('<title>Superior Bridge</title>') != 1 or not (target/'img/superior.png').is_file():
         raise ValueError('Missing shared Superior Bridge title or artwork')
@@ -126,7 +126,7 @@ def copy_editor(dist,pins):
         'appToolbarHeight(){return kt.value?"0px":{}.VITE_IS_TAURI_APP?"28px":`env(titlebar-area-height, ${this.$vuetify.breakpoint.mobile?0:24}px)`},appToolbarHeightNumber(){return kt.value?0:{}.VITE_IS_TAURI_APP?28:this.windowControlsOverlay?33:this.$vuetify.breakpoint.mobile?0:24}',
         'appToolbarHeight(){return this.appToolbarHeightNumber+"px"},appToolbarHeightNumber(){return 44+(kt.value||this.$vuetify.breakpoint.mobile?0:24)}')
     main.write_text(source,encoding='utf-8',newline='\n')
-    for f in ('desktop.js','desktop.css','workspace.js','disk.js'):
+    for f in ('desktop.js','desktop.css','workspace.js','disk.js','minecraft-target.js'):
         shutil.copyfile(SOURCE/'web'/f,target/f)
     for f in ('LICENSE','NOTICE.md','script-update/LICENSE-Minecraft.txt','desktop/NOTICE.md'):
         shutil.copyfile(f,dist/('DESKTOP-NOTICE.md' if f=='desktop/NOTICE.md' else Path(f).name))
@@ -160,14 +160,14 @@ def dependencies(dist):
 
 
 def compile_app(dist,verify):
-    extra=['/define:BRIDGE_CHECKS',SOURCE/'checks/HostChecks.cs'] if verify else []
+    extra=['/define:BRIDGE_CHECKS',SOURCE/'checks/HostChecks.cs',SOURCE/'checks/LiveChecks.cs'] if verify else []
     run(COMPILER,'/nologo','/target:winexe','/optimize+','/platform:x64','/codepage:65001',
-        '/r:System.Windows.Forms.dll','/r:System.Drawing.dll','/warnaserror+',
+        '/r:System.Windows.Forms.dll','/r:System.Drawing.dll','/r:System.Web.Extensions.dll','/warnaserror+',
         '/r:'+str(dist/'Microsoft.Web.WebView2.Core.dll'),
         '/r:'+str(dist/'Microsoft.Web.WebView2.WinForms.dll'),
         '/win32icon:'+str(OUT/'bridge.ico'),'/win32manifest:'+str(SOURCE/'host/BridgePC.manifest'),
         '/out:'+str(dist/('BridgeChecks.exe' if verify else 'BridgePC.exe')),
-        SOURCE/'host/BridgePC.cs',*extra)
+        SOURCE/'host/BridgePC.cs',SOURCE/'host/LivePort.cs',SOURCE/'host/MinecraftTarget.cs',*extra)
 
 
 def check_host(dist):
