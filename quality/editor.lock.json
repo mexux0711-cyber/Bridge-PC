@@ -109,7 +109,7 @@
     "changes/prepare.py": "0eef7586d803ab00c44a518f513ed5c46ce534ccb5d714957a79e681b8192ce9",
     "changes/script_import.py": "c6f8988c8dbbb6b06c40bbdbf6fa8c24ba90309dd40276edf492dc0345f65283",
     "changes/script_index.py": "cc74c017579a4dc049693cdea7a2d8f07257121b2e7e19f0af292647bbc548ad",
-    "changes/test-packaged.py": "8769c30676e0218202f1f3a3695e9f4cd5076a2125c35053fa268ecde230ac0f",
+    "changes/test-packaged.py": "26cdec1b2652b483bb65d8bb72fe891ebba5a9b942d1b5e126f48bc84b13a203",
     "changes/test_pack_import.py": "f191452f2611054f54984f8ab9e296a0174ed3ea327c0807822ef389d716a36a",
     "changes/test_portable.py": "532ca7ff1340d45fa28592e4e62549fa657b061456973855ea6611d1ccd46a4d",
     "changes/test_routing.py": "797e869e6c4b0fc5c737f6135a6aa12f817ef9af0469ce18f7f23d352c2b5c69",

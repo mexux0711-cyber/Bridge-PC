@@ -10,6 +10,10 @@ ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "app/assets"
 CODE = ("bedrock-rules.js", "definitions.js", "creation-files.js", "blocks.js",
         "entity.js", "flow-model.js", "flow-engine.js", "assets/json.worker-f2d70086.js")
+DESIGNER = ("ui-action-board.js", "ui-canvas.js", "ui-designer.js", "ui-forms.js",
+            "ui-forms-worker.js", "ui-inspector.js", "ui-json.js", "ui-model.js",
+            "ui-project.js", "ui-strings.js", "ui-studio.js", "ui-canvas.css",
+            "ui-studio.css", "img/sb_gem.png", "img/sb_pixel.png")
 TESTS = ("beta9.cjs", "changes/manifest-worker.cjs", "changes/bedrock-test.cjs")
 
 
@@ -22,15 +26,15 @@ def unpack(source, prefix, target):
     """Use fixed entry names only. Never execute a worker different from the reviewed one."""
     with zipfile.ZipFile(source) as package:
         names = package.namelist()
-        for name in (*CODE, "packages.zip", "index.html", "assets/main-eeb31a7b.js"):
+        for name in (*CODE, *DESIGNER, "packages.zip", "index.html", "assets/main-eeb31a7b.js"):
             key = prefix + name
             require(names.count(key) == 1, f"Missing or duplicate entry {key}")
             require(package.getinfo(key).file_size <= 32 * 1024**2, f"Oversize {key}")
             data = package.read(key)
-            if name in CODE:
+            if name in CODE or name in DESIGNER:
                 require(data == (ASSETS / name).read_bytes(), f"Unexpected packaged code {key}")
             elif name == "index.html":
-                for script in ("bedrock-rules", "definitions", "quality-ui"):
+                for script in ("bedrock-rules", "definitions", "quality-ui", "ui-designer"):
                     require(f'"/{script}.js"'.encode() in data, f"Missing {script} include")
             elif name == "assets/main-eeb31a7b.js":
                 revision = sha256((target / "packages.zip").read_bytes()).hexdigest()[:16]
@@ -72,7 +76,7 @@ def main():
     diff = [k for k in set(android) | set(desktop) if android.get(k) != desktop.get(k)]
     require(not diff, f"Different editor entries {sorted(diff)[:10]}")
     require(a_report == d_report, "Android and desktop test results differ")
-    print(f"Verified {len(android)} identical editor entries, {len(CODE)} code assets and {len(TESTS)} suites.")
+    print(f"Verified {len(android)} identical editor entries, {len(CODE)} code assets, {len(DESIGNER)} designer assets and {len(TESTS)} suites.")
 
 
 if __name__ == "__main__":
