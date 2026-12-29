@@ -1,5 +1,9 @@
 # Superior Bridge · Creator guide
 
+## Testing a saved change in Minecraft · Windows Beta 1 r5 review
+
+Choose **Projects → Link to Minecraft**. Start with a spare world and a backup. Confirm each UUID, review the compiled files, then enable an automatic mode if desired. [Read the Live Sync guide](quality/LIVE-SYNC.md) before updating an existing pack.
+
 ## Checking a project before export · Windows r4
 
 [Download Windows r4](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) or [Android Beta 13](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta13). Both editions include [the same inspection tools](quality/RELEASE.md).

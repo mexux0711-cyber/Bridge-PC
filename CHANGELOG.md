@@ -1,5 +1,12 @@
 # Superior Bridge for Windows changelog
 
+## Windows Beta 1 r5 · Unreleased
+
+- Add [Minecraft Live Sync](quality/LIVE-SYNC.md) with explicit UUID matching, first-sync previews, incremental writes, recovery and a local history.
+- Compile saved project content in an isolated Dash worker. Support manual, on-save, project-refresh and watch triggers.
+- Discover GDK and UWP folders for Bedrock and Preview. Guard custom roots, locked files, reparse points and world directories.
+- Connect reload guidance, Project Diagnostics and Content Log Analyzer. See [review results](quality/LIVE-RESULTS.md).
+
 ## 0.1.0-beta.1 r4 · Windows x64 · 29 December 2026
 
 [Download Windows r4](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) · [Build source](https://github.com/mexux0711-cyber/Bridge-PC/commit/89a75915f7bd50085905c104eca035c302353303) · [Release notes](quality/RELEASE.md) and [verification results](quality/RESULTS.md).

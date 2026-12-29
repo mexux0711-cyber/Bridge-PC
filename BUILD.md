@@ -1,6 +1,6 @@
 # Build and test Superior Bridge for Windows
 
-**Windows release** · `0.1.0-beta.1 r4` · Windows x64. See [release notes](quality/RELEASE.md) and [shared editor verification](#shared-editor-verification).
+**Windows Beta 1 r5 · review build** · Windows x64. See [Live Sync notes](quality/LIVE-SYNC.md) and [shared editor verification](#shared-editor-verification).
 
 [Project home](README.md) · [Spanish quick start](README.es.md) · [Installer details](desktop/installer/README.md)
 
@@ -15,8 +15,8 @@ python desktop/build.py --check --package
 The first build downloads missing inputs. The builder verifies the editor assets from [dependencies.json](dependencies.json), the [Script API declarations](script-update/sources.json) and the pinned [Microsoft WebView2 SDK](desktop/build.py). It skips Android build tools. It rebuilds the shared editor, applies desktop changes in a staging folder and compiles the x64 shell and setup program. Use `--offline` to require cached inputs. A mismatch stops the build. Do not change pins to work around a failed download.
 
 - `build/desktop/BridgePC/BridgePC.exe` launches the unpacked app. Keep this build folder disposable. Copy your work outside it.
-- `build/desktop/SuperiorBridge-0.1.0-beta.1-win-x64-r4-portable.zip` contains the full app folder.
-- `build/desktop/SuperiorBridge-0.1.0-beta.1-win-x64-r4-setup.exe` installs per user and includes a separate uninstaller.
+- `build/desktop/SuperiorBridge-0.1.0-beta.1-win-x64-r5-portable.zip` contains the full app folder.
+- `build/desktop/SuperiorBridge-0.1.0-beta.1-win-x64-r5-setup.exe` installs per user and includes a separate uninstaller.
 
 Omit `--package` for a development build. The packages are unsigned. The portable and installed copies use the same persistent per-user profile. Distribution files exclude profiles, test fixtures and the test executable.
 
@@ -34,13 +34,13 @@ See the [visual identity checks](brand/README.md).
 
 `--package` runs the component and manifest tests against the staged editor. Combining it with `--check` also exercises setup, update and removal in a disposable directory under TEMP with simulated registration. The [installer tests](desktop/installer/test-setup.ps1) use real files and shortcut targets.
 
-For the separate compatibility suite, install Playwright for Python, set CHROME to a local Chromium-based executable and pass the local Android Beta 13 APK to the transfer test. Keep a [Beta 10 APK](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta10) for the older migration case. The commands below use Edge in PowerShell.
+For the separate compatibility suite, install Playwright for Python, set CHROME to a local Chromium-based executable and pass the local Android Beta 14 APK to the transfer test. Keep a [Beta 10 APK](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta10) for the older migration case. The commands below use Edge in PowerShell.
 
 ```powershell
 $env:CHROME = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
 $env:PYTHONUTF8 = '1'
 python desktop/workspace_test.py build/desktop/BridgePC/assets
-python desktop/transfer_test.py ..\Bridge-Movile\SuperiorBridge-beta13.apk build/desktop/BridgePC/assets
+python desktop/transfer_test.py ..\Bridge-Movile\SuperiorBridge-beta14.apk build/desktop/BridgePC/assets
 node validator/test.cjs
 node checks3.cjs
 Get-ChildItem v3 -Filter *.cjs | ForEach-Object { node $_.FullName; if ($LASTEXITCODE) { throw $_.Name } }
@@ -65,7 +65,7 @@ node quality/definitions-test.cjs
 With both local builds available, substitute their actual paths in the following command. This checks the code and editor package inside each archive and runs the real JSON worker and diagnostics suites against the extracted resources.
 
 ```powershell
-python changes/test-packaged.py ../Bridge-Movile/SuperiorBridge-beta13.apk build/desktop/SuperiorBridge-0.1.0-beta.1-win-x64-r4-portable.zip
+python changes/test-packaged.py ../Bridge-Movile/SuperiorBridge-beta14.apk build/desktop/SuperiorBridge-0.1.0-beta.1-win-x64-r5-portable.zip
 ```
 
 See [release results](quality/RESULTS.md), the [schema audit](bedrock/AUDIT.md) and [how to review definition updates](quality/UPDATES.md). Keep signed definition data separate from application signing material. Never commit credentials or private keys.
@@ -237,3 +237,18 @@ node quality/bench.mjs
 ```
 
 See [performance and compatibility](quality/RESULTS.md) for the comparison method and device checks.
+
+## Live Sync checks for this branch
+
+Run `python desktop/build.py --offline --check --package` with cached dependencies. See [Windows host checks](desktop/LIVE.md).
+
+Run these commands in either checkout after preparing both distributions. Supply the archives in Android, Windows ZIP, Windows setup order. Set `CHROME` to a Chromium browser and install Python Playwright before the browser checks.
+
+```sh
+node quality/live-test.cjs
+python quality/artifacts.py ANDROID.apk WINDOWS.zip SETUP.exe
+python quality/compile.py ANDROID.apk WINDOWS.zip
+python quality/live-browser.py ANDROID.apk WINDOWS.zip
+```
+
+The browser checks use real packaged editor code with isolated fixture storage. Keep credentials, signing material, target paths and test worlds outside version control.
