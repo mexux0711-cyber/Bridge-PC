@@ -1,0 +1,81 @@
+// Bridge PC · IMe · GPL-3.0. Use the editor's archive format and the operating system chooser.
+(() => {
+ 'use strict';
+ const tr = message => BridgeLocale.text(message);
+ let app, working=false;
+ const busy=()=>working||!!window.workshopBusy?.();
+ const edited=()=>!!app?.projects?.some(pr=>pr.tabSystems.some(t=>t.hasUnsavedTabs));
+ // The workshop also holds drafts that the file editor cannot see.
+ const workshopOpen=()=>Array.from(document.querySelectorAll('[data-bridge-pc]'))
+  .some(host=>host.shadowRoot?.querySelector('dialog[open]'));
+ const ready=async()=>{
+  const core=await import('/assets/main-eeb31a7b.js');
+  app=await core.A.getApp();
+  await app.projectManager.projectReady.fired;
+  return core;
+ };
+ document.addEventListener('DOMContentLoaded',()=>ready().catch(()=>{}),{once:true});
+ async function exclusive(task){
+  if(busy()){alert(tr('Espera a que termine la operación anterior.'));return false}
+  working=true;
+  try{return await task()}
+  catch(error){
+   if(error?.name!=='AbortError')alert(error?.message||tr('No se pudo completar la acción.'));
+   return false;
+  }finally{working=false}
+ }
+ async function importProject(file){
+  if(!file)return false;
+  if(!/\.brproject$/i.test(file.name))throw Error(tr('Elige una copia que termine en .brproject.'));
+  const {mobileOpenCopy}=await ready();
+  if(edited()){
+   const messages={
+    es:'Guarda los archivos abiertos antes de importar la copia.',
+    pt:'Salve os arquivos abertos antes de importar a cópia.',
+    fr:'Enregistrez les fichiers ouverts avant d’importer la sauvegarde.',
+    de:'Speichere die geöffneten Dateien vor dem Import der Sicherung.',
+    ru:'Сохраните открытые файлы перед импортом резервной копии.',
+    zh:'导入备份前请保存已打开的文件。'
+   };
+   alert(messages[BridgeLocale.code]||'Save open files before importing the backup.');
+   return false;
+  }
+  const previous=app.project;
+  await mobileOpenCopy(file);
+  if(app.isNoProjectSelected||previous===app.project){
+   throw Error(tr('No se abrió la copia. Comprueba que sea válida y tenga un nombre de proyecto diferente.'));
+  }
+  await CreationFiles.recover(app.project,true);
+  await window.openWorkshop('Crear');
+  return true;
+ }
+ function openProject(){
+  if(busy())return;
+  const picker=document.createElement('input');
+  picker.type='file';picker.hidden=true;picker.accept='.brproject';
+  document.body.append(picker);
+  picker.onchange=()=>{const file=picker.files[0];picker.remove();exclusive(()=>importProject(file))};
+  picker.oncancel=()=>picker.remove();
+  picker.click();
+ }
+ function saveBackup(){
+  return exclusive(async()=>{
+   const {mobileBackup}=await ready();
+   if(app.isNoProjectSelected)throw Error(tr('Abre un proyecto primero.'));
+   const pr=app.project;
+   if(edited()&&!confirm(tr('Guarda primero los archivos abiertos. La copia incluye las fichas del taller y los dibujos guardados. El .mcaddon sirve para jugar.')))return false;
+   const bytes=await mobileBackup(pr,CreationFiles.backupCards(pr));
+   if(!bytes?.length)throw Error(tr('No se pudo completar la acción.'));
+   const link=document.createElement('a');
+   link.href=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));
+   link.download=pr.name+'.brproject';
+   link.click();
+   setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+   return true;
+  });
+ }
+ globalThis.BridgePC=Object.freeze({
+  openProject,saveBackup,openFolder:()=>exclusive(()=>BridgeWorkspace.openFolder()),
+  closeState:()=>busy()?'busy':edited()||workshopOpen()||app?.taskManager?.hasRunningTasks?'unsaved':'ready'
+ });
+})();

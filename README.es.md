@@ -2,7 +2,33 @@
 
 [English](README.md) · **Español** · [Bridge Mobile para Android](https://github.com/mexux0711-cyber/Bridge-Movile)
 
-Bridge PC es la adaptación para computadora de Bridge Mobile, una herramienta para crear addons de Minecraft Bedrock. Parte de [Bridge Mobile 2.7.54 beta 10](https://github.com/mexux0711-cyber/Bridge-Movile/tree/v2.7.54-beta10). **La versión de escritorio está en desarrollo. Todavía no hay instalador para PC.**
+Bridge PC es la adaptación para computadora de Bridge Mobile, una herramienta para crear addons de Minecraft Bedrock. Parte de [Bridge Mobile 2.7.54 beta 10](https://github.com/mexux0711-cyber/Bridge-Movile/tree/v2.7.54-beta10). El editor, el taller y los esquemas funcionan sin conexión en una ventana propia de Windows.
+
+## Windows x64 · 0.1.0 beta 1
+
+[**Descargar el instalador**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/BridgePC-0.1.0-beta.1-win-x64-setup.exe) · [**ZIP portátil**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/BridgePC-0.1.0-beta.1-win-x64-portable.zip) · [Notas y sumas de verificación](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1)
+
+Necesitas Windows 10 u 11 x64, .NET Framework 4.8 y [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Los ejecutables de esta beta carecen de firma Authenticode. Windows puede mostrar un aviso de editor desconocido.
+
+- **El instalador** agrega Bridge PC al menú Inicio de tu cuenta. Puedes quitarlo desde Aplicaciones instaladas.
+- **Para usar el ZIP portátil**, extrae la carpeta completa y abre **BridgePC.exe**. Conserva los demás archivos junto al ejecutable.
+
+## Tu primer proyecto
+
+1. Pulsa **Crear** para empezar con un proyecto local. Si quieres ver los archivos en el Explorador, pulsa primero **Abrir carpeta**, elige la carpeta principal y confirma el permiso. Los proyectos nuevos se guardarán en **Bridge PC/projects** dentro de la carpeta elegida. Los proyectos locales anteriores permanecen en su ubicación.
+2. En **Proyectos** puedes cambiar de proyecto. Al reiniciar, pulsa **Abrir carpeta** para reconectar la ubicación anterior y concede acceso si Windows lo solicita. Pulsa otra vez para elegir otra ubicación. Si vuelves a conectarla manualmente, selecciona la carpeta principal.
+3. Guarda las pestañas abiertas antes de exportar. La flecha junto a **Abrir carpeta** permite guardar o abrir copias **.brproject**. Usa un nombre diferente para cada proyecto importado. Las plantillas personales se transfieren por separado como **.brtemplate.json**. Para jugar, elige **Proyectos → Exportar .mcaddon**.
+
+Ambas versiones comparten el perfil `%LOCALAPPDATA%\BridgePC\WebView2` de tu cuenta de Windows. Los proyectos locales, las preferencias y las plantillas personales permanecen allí al desinstalar el programa o mover la carpeta portátil. Exporta tus proyectos y plantillas antes de cambiar de PC, borrar el perfil o probar una actualización. La galería en línea y los enlaces externos requieren conexión.
+
+| Atajo | Acción |
+| --- | --- |
+| Alt+1, Alt+2, Alt+3, Alt+4 | Crear, Proyectos, Nodos y Revisar |
+| Alt+0 y flechas | Ir a la barra y recorrerla |
+| Ctrl+Alt+O, Ctrl+Alt+I, Ctrl+Alt+S | Conectar una carpeta, abrir una copia y guardar una copia |
+| Alt+L, F1 | Elegir el idioma o ver los atajos fuera del editor de código |
+
+Consulta la [guía del taller](LEEME.md) para crear tu primer addon.
 
 ## Trabajo en paralelo
 
@@ -16,7 +42,7 @@ Los dos proyectos comparten el historial inicial. Cada repositorio tiene su prop
 
 Mantendremos la compatibilidad con los proyectos `.brproject`, las plantillas `.brtemplate.json` y los addons `.mcaddon`. Los cambios de cada plataforma se incorporan a la otra tras revisar el código y repetir las pruebas correspondientes.
 
-Consulta la [hoja de ruta](ROADMAP.md) y las [pruebas iniciales](README.md#check-the-starting-point). Las instrucciones de compilación heredadas y `build-windows.py` generan una APK de Android.
+Consulta la [hoja de ruta](ROADMAP.md) y las [instrucciones de compilación para Windows](BUILD.md). El script heredado `build-windows.py` genera una APK de Android.
 
 ## Créditos
 

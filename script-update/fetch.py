@@ -18,7 +18,7 @@ def fetch(j):
   parts=re.findall(r"mojang-[a-zA-Z]+",idx)
   assert len(parts)==12
   text="\n".join(t.extractfile("package/lib/"+p+".d.ts").read().decode() for p in parts)
-  (output/f).write_text(text.replace("export declare ","export "))
+  (output/f).write_text(text.replace("export declare ","export "),encoding='utf-8',newline='\n')
  else: (output/f).write_bytes(t.extractfile("package/index.d.ts").read())
  assert hashlib.sha256((output/f).read_bytes()).hexdigest()==j['dts_sha256']
 with concurrent.futures.ThreadPoolExecutor(6) as exe:

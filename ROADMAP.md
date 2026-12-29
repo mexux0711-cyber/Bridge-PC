@@ -1,12 +1,20 @@
 # Bridge PC roadmap
 
-## First desktop milestone
+## Windows x64 · 0.1.0 Beta 1
 
-- [ ] Open the local editor on a desktop and expose the workshop through a visible menu or toolbar.
-- [ ] Connect file selection, project storage, backups and exports to desktop file dialogs.
-- [ ] Check keyboard navigation, mouse input, window resizing and offline operation.
-- [ ] Round-trip a Beta 10 project and a private template between both platforms. Check saved files, editable cards, settings and generated scripts.
-- [ ] Define a separate desktop build and test its installer before publishing a PC release.
+- [x] Open the local editor on a desktop and expose the workshop through a visible menu or toolbar.
+- [x] Connect file selection, project storage, backups and exports to desktop file dialogs.
+- [x] Check keyboard navigation, mouse input, window resizing and offline operation.
+- [x] Round-trip a Beta 10 project and personal template in three isolated Chromium profiles. Check saved files, editable cards, settings and generated scripts.
+- [x] Define a separate desktop build and test its installer before publishing a PC release.
+
+## Manual checks for the Windows beta
+
+- [ ] Test the native folder picker, Save As cancellation and a normal per-user setup on a second Windows PC.
+- [ ] Open a generated add-on in Minecraft Bedrock and check settings in a disposable world.
+- [ ] Test the same transfer with a physical Android phone.
+
+See the [desktop test guide](BUILD.md#verification) for the automated checks, including what is simulated.
 
 ## Inherited Android roadmap
 

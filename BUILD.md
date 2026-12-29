@@ -1,6 +1,46 @@
-# Build and test Bridge Mobile
+# Build and test Bridge PC
 
-> This document covers the inherited Android build. For Bridge PC, see the [desktop roadmap](ROADMAP.md) and [offline checks](README.md#check-the-starting-point).
+[Project home](README.md) · [Spanish quick start](README.es.md) · [Installer details](desktop/installer/README.md)
+
+## Windows desktop build
+
+Use a Git checkout on Windows 10 or 11 x64. Install Git, Python 3.10+, Node.js 20+ and the [WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Windows PowerShell 5.1, .NET Framework 4.8 with its built-in x64 C# compiler, `curl.exe` and `tar.exe` are required. Run from the repository root.
+
+```powershell
+python desktop/build.py --check --package
+```
+
+The first build downloads missing inputs. The builder verifies the editor assets from [dependencies.json](dependencies.json), the [Script API declarations](script-update/sources.json) and the pinned [Microsoft WebView2 SDK](desktop/build.py). It skips Android build tools. It rebuilds the shared editor, applies desktop changes in a staging folder and compiles the x64 shell and setup program. Use `--offline` to require cached inputs. A mismatch stops the build. Do not change pins to work around a failed download.
+
+- `build/desktop/BridgePC/BridgePC.exe` launches the unpacked app. Keep this build folder disposable. Copy your work outside it.
+- `build/desktop/BridgePC-0.1.0-beta.1-win-x64-portable.zip` contains the full app folder.
+- `build/desktop/BridgePC-0.1.0-beta.1-win-x64-setup.exe` installs per user and includes a separate uninstaller.
+
+Omit `--package` for a development build. The packages are unsigned. The portable and installed copies use the same persistent per-user profile. Distribution files exclude profiles, test fixtures and the test executable.
+
+### Verification
+
+`--check` runs a separate build of the same host with an isolated WebView2 profile. The test blocks external HTTP requests, opens the workshop, exports a project and a compiled add-on, validates both archives, reloads the editor and reads the saved file. The second page receives a temporary Windows directory handle from the test host in place of a human selection. It writes a project there and verifies both manifests on disk. Test-only messaging and scripted output paths are compiled out of BridgePC.exe. See `build/desktop/checks/check.log` and the local PNG captures.
+
+`--package` runs the component and manifest tests against the staged editor. Combining it with `--check` also exercises setup, update and removal in a disposable directory under TEMP with simulated registration. The [installer tests](desktop/installer/test-setup.ps1) use real files and shortcut targets.
+
+For the separate compatibility suite, install Playwright for Python, set CHROME to a local Chromium-based executable and pass a [Beta 10 APK](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta10) as the first argument. The commands below use Edge in PowerShell.
+
+```powershell
+$env:CHROME = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
+$env:PYTHONUTF8 = '1'
+python desktop/workspace_test.py build/desktop/BridgePC/assets
+python desktop/transfer_test.py ..\Bridge-Movile\BridgeMobile-beta10.apk
+node validator/test.cjs
+node checks3.cjs
+Get-ChildItem v3 -Filter *.cjs | ForEach-Object { node $_.FullName; if ($LASTEXITCODE) { throw $_.Name } }
+```
+
+The workspace suite tests cancellation and conflicts in an isolated browser store. The transfer suite runs the actual APK assets in Chromium with a simulated Android file provider. For manual acceptance, use the Windows pickers to connect a new folder, import a backup and save both export formats. Reopen the app, reconnect and check your files. In Minecraft Bedrock, try the add-on in a separate test world.
+
+## Inherited Bridge Mobile build
+
+The remaining instructions describe the Android project that the PC port builds on. Use [Bridge-Movile](https://github.com/mexux0711-cyber/Bridge-Movile) for Android releases.
 
 [Project home](README.md) · [Creator guide](GUIDE.md) · [Contributing](CONTRIBUTING.md) · [Script API completions](script-update/SCRIPT-API.md)
 

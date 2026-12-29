@@ -2,7 +2,33 @@
 
 **English** · [Español](README.es.md) · [Bridge Mobile for Android](https://github.com/mexux0711-cyber/Bridge-Movile)
 
-Bridge PC is the desktop port of Bridge Mobile for creators of Minecraft Bedrock add-ons. Development starts from [Bridge Mobile 2.7.54 Beta 10](https://github.com/mexux0711-cyber/Bridge-Movile/tree/v2.7.54-beta10). **The desktop version is in development. There is no PC installer yet.**
+Bridge PC is the desktop port of Bridge Mobile for creators of Minecraft Bedrock add-ons. It builds on [Bridge Mobile 2.7.54 Beta 10](https://github.com/mexux0711-cyber/Bridge-Movile/tree/v2.7.54-beta10). It runs in a Windows desktop window with the editor, workshop and schemas bundled for offline use.
+
+## Windows x64 · 0.1.0 Beta 1
+
+[**Download the installer**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/BridgePC-0.1.0-beta.1-win-x64-setup.exe) · [**Portable ZIP**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/BridgePC-0.1.0-beta.1-win-x64-portable.zip) · [Release notes and checksums](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1)
+
+Use Windows 10 or 11 x64 with .NET Framework 4.8 and the [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). These beta executables do not have an Authenticode signature. Windows may show an unknown publisher warning.
+
+- **Installer** adds Bridge PC to the current user's Start menu. Remove it from Installed apps.
+- **Portable ZIP** needs no setup. Extract the entire folder and open **BridgePC.exe**. Keep the support files beside the executable.
+
+## First project
+
+1. Select **Create** to start a local project. To work in File Explorer, choose **Open folder** first, select a parent directory and confirm access. Bridge PC creates a dedicated **Bridge PC/projects** folder for new projects. It leaves existing local projects in place.
+2. Use **Projects** to manage projects. After restarting, select **Open folder** to reconnect the last folder and allow access if Windows asks. Click again to choose a different location. Select the parent folder when reconnecting manually.
+3. Save open tabs before exporting. Use the arrow beside **Open folder** to save or open a **.brproject** backup. Give imported projects a unique name. Transfer personal templates separately as **.brtemplate.json**. Choose **Projects → Export .mcaddon** for Minecraft.
+
+Both distributions use the same local profile on this Windows account, under `%LOCALAPPDATA%\BridgePC\WebView2`. Local projects, preferences and private templates stay there when you uninstall or move the portable folder. Export your work before changing PCs, removing the profile or testing an update. The editor runs offline. Optional community updates and external links need a connection.
+
+| Shortcut | Action |
+| --- | --- |
+| Alt+1, Alt+2, Alt+3, Alt+4 | Create, Projects, Nodes, Review |
+| Alt+0, then arrow keys | Focus and navigate the toolbar |
+| Ctrl+Alt+O, Ctrl+Alt+I, Ctrl+Alt+S | Connect a folder, open a backup, save a backup |
+| Alt+L, F1 | Choose the language or show shortcuts outside the code editor |
+
+See [the desktop build and checks](BUILD.md), the [shared workshop guide](GUIDE.md) and the [roadmap](ROADMAP.md).
 
 ## Working on both platforms
 
@@ -16,7 +42,7 @@ The two projects share their original Git history. Each repository has its own m
 
 Keep platform changes separate from shared fixes. To bring a shared fix to this checkout, fetch the mobile branch without its release tags, inspect the relevant commit, then cherry-pick it and run the affected tests. Use the same review process in the other direction. Preserve compatibility with `.brproject`, `.brtemplate.json` and `.mcaddon`.
 
-## Check the starting point
+## Shared editor checks
 
 The following tests run with Node.js 20 or newer and need no Android SDK or downloaded editor assets.
 
@@ -30,7 +56,7 @@ node v3/flow-settings-test.cjs
 node v3/template-settings-test.cjs
 ```
 
-See the [desktop roadmap](ROADMAP.md). The inherited [build instructions](BUILD.md) and `build-windows.py` package Android APKs. Desktop packaging is still pending.
+Build Windows packages with `python desktop/build.py --check --package`. The inherited `build-windows.py` script targets Android APKs.
 
 ## Credits
 

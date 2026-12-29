@@ -4,6 +4,8 @@
 
 Bridge Mobile is distributed under the [GNU General Public License v3.0](LICENSE). Third-party tools and resources retain their own license terms.
 
+Bridge PC adapts this work for Windows. IMe is the creator and developer, and Hirxs is a developer. See [desktop notices](desktop/NOTICE.md) for the Windows dependencies. The Windows distribution includes the Microsoft WebView2 SDK license and notices alongside the executable.
+
 ## Upstream projects and dependencies
 
 - [bridge-core/editor v2.7.54](https://github.com/bridge-core/editor/tree/d60e0227c65a15678e186193fb68bba38181ffa7) is the upstream editor. The setup process downloads compiled assets from [bridge.](https://editor.bridge-core.app/) and applies the changes in this repository.

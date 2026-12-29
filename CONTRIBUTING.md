@@ -1,6 +1,6 @@
-# Contributing to Bridge Mobile
+# Contributing to Bridge PC
 
-You can help by testing the app on your phone, sharing a template, or reviewing code. Aim to make add-on creation easier for people who have never written JSON or JavaScript.
+You can help by testing the app on Windows, sharing a template, or reviewing code. Report Windows issues in [Bridge-PC](https://github.com/mexux0711-cyber/Bridge-PC/issues). The template gallery is shared with Bridge Mobile. Aim to make add-on creation easier for people who have never written JSON or JavaScript.
 
 ## Share a template
 

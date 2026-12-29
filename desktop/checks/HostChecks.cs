@@ -1,0 +1,189 @@
+// Compiled into the test executable only. Uses the production WebView2 window.
+using System;
+using System.Drawing;
+using System.IO;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
+
+namespace BridgePC {
+    internal sealed partial class Host {
+        static string report;
+        static bool passed;
+        static string output;
+        bool dialog;
+        bool expectFolder;
+        int blocked;
+        static void Log(string value) {
+            File.AppendAllText(report,value+Environment.NewLine);
+        }
+        static void RecordFailure(string message) {
+            Log("FAIL "+message);
+            passed=false;
+        }
+        static int RunChecks(string[] args) {
+            string root=Path.GetFullPath(args[0]);
+            Directory.CreateDirectory(root);
+            report=Path.Combine(root,"check.log");
+            File.WriteAllText(report,"WebView2 "+CoreWebView2Environment.GetAvailableBrowserVersionString()+Environment.NewLine);
+            output=Path.Combine(root,Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(output);
+            Log(output);
+            using(var window=new Host(Path.Combine(output,"profile"))) {
+                window.WindowState=FormWindowState.Normal;
+                window.StartPosition=FormStartPosition.Manual;
+                window.Location=new Point(-6000,10);
+                window.ClientSize=new Size(1320,820);
+                window.ShowInTaskbar=false;
+                Application.Run(window);
+            }
+            return passed?0:1;
+        }
+
+        string TestOutput(string name) {
+            if(name!=Path.GetFileName(name)||String.IsNullOrWhiteSpace(name))throw new IOException("Unsafe file name");
+            Log("Download "+name);
+            return Path.Combine(output,name);
+        }
+
+        async Task ConfigureChecks(CoreWebView2 core) {
+            core.Settings.AreDefaultScriptDialogsEnabled=false;
+            core.PermissionRequested+=(s,e)=>Log("Permission "+e.PermissionKind);
+            core.ScriptDialogOpening+=(s,e)=>{
+                Log("Dialog "+e.Message);
+                if(!expectFolder&&e.Kind!=CoreWebView2ScriptDialogKind.Beforeunload)dialog=true;
+                e.Accept();
+            };
+            core.AddWebResourceRequestedFilter("*",CoreWebView2WebResourceContext.All);
+            core.WebResourceRequested+=(s,e)=>{
+                Uri u;
+                if(Uri.TryCreate(e.Request.Uri,UriKind.Absolute,out u)&&
+                   (u.Scheme=="https"||u.Scheme=="http")&&!IsLocal(e.Request.Uri)){
+                    blocked++;
+                    e.Response=core.Environment.CreateWebResourceResponse(null,403,"Offline","");
+                }
+            };
+            await core.AddScriptToExecuteOnDocumentCreatedAsync(@"
+              window.issues=[];
+              addEventListener('error',e=>issues.push(e.message+' '+e.filename+':'+e.lineno));
+              addEventListener('unhandledrejection',e=>issues.push(String(e.reason)));
+              window.nativePicker=typeof window.showDirectoryPicker==='function';
+              window.workshopRoot=()=>Array.from(document.body.children).map(e=>e.shadowRoot).find(r=>r?.querySelector('dialog main'));
+            ");
+        }
+        Task<string> JS(string code){return browser.CoreWebView2.ExecuteScriptAsync(code);}
+        async Task Snap(string name) {
+            using(var file=File.Create(Path.Combine(Path.GetDirectoryName(report),name+".png"))) {
+                await browser.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,file);
+            }
+        }
+        async Task Until(string script) {
+            for(int i=0;i<200;i++){
+                if(await JS("!!("+script+")")=="true")return;
+                await Task.Delay(150);
+            }
+            await Snap("failure");
+            throw new Exception(script+" timed out. "+await JS("[document.readyState,window.issues,window.checkResult,document.body?.innerText.slice(0,600),window.workshopRoot?.()?.textContent.slice(-400)]"));
+        }
+        async Task Step(string label,string code) {
+            await JS("window.checkResult='';(async()=>{"+code+"})().then(()=>checkResult='ok',e=>checkResult=String(e)+' '+e.stack);void 0");
+            await Until("window.checkResult");
+            string result=await JS("checkResult");
+            if(result!="\"ok\"")throw new Exception(label+" "+result);
+            Log(label+" OK");
+        }
+        async Task Ready() {
+            await Until("window.openWorkshop && document.readyState==='complete' && document.querySelector('#pc-toolbar')");
+            Log("Origin, secure context, native picker, integration, locale "+await JS("[location.origin,isSecureContext,nativePicker,BridgeWorkspace.supported,BridgeLocale.code]"));
+            await Step("Editor",@"
+              window.editor=await (await import('/assets/main-eeb31a7b.js')).A.getApp();
+              await editor.projectManager.projectReady.fired;
+              if(!isSecureContext || !nativePicker || !BridgeWorkspace.supported || !document.querySelector('#pc-toolbar [data-action=folder]'))throw Error('Folder support unavailable');
+            ");
+            await Task.Delay(700);
+        }
+
+        async Task Downloaded(string extension) {
+            for(int i=0;i<150;i++) {
+                var files=Directory.GetFiles(output,"*."+extension);
+                if(files.Length==1 && transfers==0 && new FileInfo(files[0]).Length>0) return;
+                await Task.Delay(100);
+            }
+            await Snap("failure");
+            Log(await JS("[issues,workshopRoot()?.textContent.slice(-400),window.workshopBusy?.()]"));
+            throw new Exception("Download did not finish: "+extension);
+        }
+        async Task NoErrors(){
+            var errors=await JS("window.issues");
+            if(dialog||errors!="[]")throw new Exception("Editor error: "+errors);
+        }
+        async Task Verify(){
+            await Ready();
+            await Task.Delay(1000);
+            await Snap("welcome");
+            await Step("Create a local project",@"
+              await CreationFiles.quick(editor,{name:'Luna',namespace:'luna',author:'Test',scripts:true});
+              if(editor.project.name!=='Luna'||!editor.project.isLocal) throw Error('Missing project');
+              await editor.project.fileSystem.writeFile('readme.txt','saved in Bridge PC');
+              if(!await BridgePC.saveBackup())throw Error('Could not save');
+            ");
+            await Downloaded("brproject");
+            await Step("Open workshop", "await window.openWorkshop('Proyectos')");
+            await Task.Delay(500);
+            await Snap("projects");
+            await Step("Protect workshop drafts", "if(BridgePC.closeState()==='ready')throw Error('Close guard missing')");
+            await Step("Export Bedrock pack",@"
+             const node=[...workshopRoot().querySelectorAll('button')].find(e=>e.textContent.includes('.mcaddon'));
+             if(!node)throw Error(workshopRoot().textContent.slice(-400));
+             node.click();
+            ");
+            await Downloaded("mcaddon");
+            await NoErrors();
+            var core=browser.CoreWebView2;
+            // Only the second document substitutes the picker. Use a real, disposable
+            // NTFS directory with WebView2's own read/write handle implementation.
+            core.Settings.IsWebMessageEnabled=true;
+            await core.AddScriptToExecuteOnDocumentCreatedAsync(@"
+                if(window===window.top){
+                    chrome.webview.addEventListener('message',e=>window.chosen=e.additionalObjects[0]);
+                    window.showDirectoryPicker=async()=>window.chosen;
+                }
+            ");
+            await JS("window.oldPage=true");
+            browser.CoreWebView2.Reload();
+            await Until("!window.oldPage && window.issues");
+            await Ready();
+            await Step("Reopen and read",@"
+              if(!editor.projectManager.getProject('Luna'))throw Error('Missing saved project');
+              await editor.projectManager.selectProject('Luna');
+              if((await (await editor.project.fileSystem.readFile('readme.txt')).text())!=='saved in Bridge PC')throw Error('File changed');
+            ");
+            await NoErrors();
+            string parent=Path.Combine(output,"Chosen");
+            Directory.CreateDirectory(parent);
+            if(!IsLocal(core.Source))throw new Exception("Unexpected document");
+            var handle=core.Environment.CreateWebFileSystemDirectoryHandle(parent,CoreWebView2FileSystemHandlePermission.ReadWrite);
+            core.PostWebMessageAsJson("null",new System.Collections.Generic.List<object>{handle});
+            await Until("window.chosen && !editor.taskManager.hasRunningTasks");
+            expectFolder=true;
+            await Step("Connect Windows folder",@"if(!await BridgePC.openFolder()||!BridgeWorkspace.connected)throw Error('Folder not connected');");
+            expectFolder=false;
+            await Step("Create on disk",@"
+                await CreationFiles.quick(editor,{name:'Sol',namespace:'sol',author:'Test',scripts:true});
+                if(editor.project.isLocal||editor.project.name!=='Sol')throw Error('Wrong target');
+                await editor.project.fileSystem.writeFile('check.txt','Bridge PC');
+            ");
+            string path=Path.Combine(parent,@"Bridge PC\projects\Sol");
+            if(File.ReadAllText(Path.Combine(path,"check.txt"))!="Bridge PC"||
+               !File.Exists(Path.Combine(path,@"BP\manifest.json"))||
+               !File.Exists(Path.Combine(path,@"RP\manifest.json")))throw new IOException("Missing project on disk");
+            await NoErrors();
+            Log("External requests blocked "+blocked);
+            if(blocked>0)throw new Exception("Unexpected network requests");
+            Log("PASS");
+            passed=true;
+            allowClose=true;
+            BeginInvoke(new Action(Close));
+        }
+    }
+}

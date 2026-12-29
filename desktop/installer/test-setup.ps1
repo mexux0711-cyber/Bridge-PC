@@ -1,0 +1,94 @@
+# Isolated per-user install, update, shortcut, preservation and removal checks.
+[CmdletBinding()]
+param([Parameter(Mandatory)][string]$SetupFile)
+$ErrorActionPreference = 'Stop'
+$setup = (Get-Item -LiteralPath $SetupFile).FullName
+if ((Get-Item -LiteralPath $setup).VersionInfo.FileDescription -ne 'Bridge PC Setup') {
+    throw 'Expected a Bridge PC setup executable.'
+}
+$prefix = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\')
+$name = 'BridgePC-Setup-QA-' + [Guid]::NewGuid().ToString('N')
+$root = Join-Path $prefix $name
+$null = New-Item -ItemType Directory -Path $root
+
+function Invoke-BridgeInstallerCheck {
+    param([string]$Folder, [string]$Mode, [int]$Expected = 0)
+    if ($Mode -notin '--test-install','--test-uninstall') { throw 'Only test mode is allowed.' }
+    $destination = Join-Path $root $Folder
+    $log = Join-Path $root 'errors.log'
+    $process = Start-Process -FilePath $setup -ArgumentList @($Mode, ('"' + $destination + '"')) -WindowStyle Hidden -Wait -PassThru -RedirectStandardError $log
+    if ($process.ExitCode -ne $Expected) {
+        throw ("Unexpected exit code {0}, expected {1} in {2}. {3}" -f $process.ExitCode,$Expected,$Mode,[IO.File]::ReadAllText($log))
+    }
+}
+function Assert-BridgeSetupCheck {
+    param([bool]$Success, [string]$Message)
+    if (!$Success) { throw $Message }
+}
+
+try {
+    $case = 'Isolated user'
+    $user = Join-Path $root $case
+    $install = Join-Path $user 'BridgePC'
+    $application = Join-Path $install 'BridgePC.exe'
+    $uninstaller = Join-Path $install 'Uninstall.exe'
+    $inventory = Join-Path $install 'BridgePC.inventory'
+    $index = Join-Path $install 'assets\index.html'
+    $start = Join-Path $user 'Programs\Bridge PC.lnk'
+    $desktop = Join-Path $user 'Desktop\Bridge PC.lnk'
+    $project = Join-Path $install 'saved.brproject'
+    $profile = Join-Path $user 'WebView2\preferences'
+    $null = [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($profile))
+    [IO.File]::WriteAllText($profile, 'test profile')
+    Invoke-BridgeInstallerCheck $case '--test-install'
+    foreach ($path in @($application,$uninstaller,$inventory,$index,$start,$desktop)) {
+        Assert-BridgeSetupCheck ([IO.File]::Exists($path)) "Missing $path"
+    }
+    $shell = New-Object -ComObject WScript.Shell
+    foreach ($link in @($start,$desktop)) {
+        $shortcut = $shell.CreateShortcut($link)
+        Assert-BridgeSetupCheck ($shortcut.TargetPath -eq $application) 'Unexpected shortcut target'
+        Assert-BridgeSetupCheck ($shortcut.WorkingDirectory -eq $install) 'Unexpected working directory'
+    }
+    [IO.File]::WriteAllText($project, 'saved project')
+    $check = (Get-FileHash -LiteralPath $index -Algorithm SHA256).Hash
+    Invoke-BridgeInstallerCheck $case '--test-install'
+    Assert-BridgeSetupCheck ((Get-FileHash -LiteralPath $index -Algorithm SHA256).Hash -eq $check) 'Payload changed on reinstall'
+    $receipt = [IO.File]::ReadAllBytes($inventory)
+    [IO.File]::AppendAllText($inventory, 'tampered')
+    Invoke-BridgeInstallerCheck $case '--test-uninstall' 1
+    Assert-BridgeSetupCheck ([IO.File]::Exists($application)) 'Invalid inventory accepted'
+    [IO.File]::WriteAllBytes($inventory, $receipt)
+    [IO.File]::WriteAllText($index, 'my edit')
+    [IO.File]::WriteAllText($desktop, 'my shortcut')
+    Invoke-BridgeInstallerCheck $case '--test-install' 1
+    Assert-BridgeSetupCheck ([IO.File]::ReadAllText($index) -eq 'my edit') 'Modified asset overwritten'
+    Invoke-BridgeInstallerCheck $case '--test-uninstall'
+    foreach ($path in @($application,$uninstaller,$inventory,$start,(Join-Path $user 'registration.txt'))) {
+        Assert-BridgeSetupCheck (![IO.File]::Exists($path)) "Unexpected leftover $path"
+    }
+    Assert-BridgeSetupCheck ([IO.File]::ReadAllText($profile) -eq 'test profile') 'Profile lost'
+    Assert-BridgeSetupCheck ([IO.File]::ReadAllText($project) -eq 'saved project') 'Project lost'
+    Assert-BridgeSetupCheck ([IO.File]::ReadAllText($index) -eq 'my edit') 'Modified asset lost'
+    Assert-BridgeSetupCheck ([IO.File]::ReadAllText($desktop) -eq 'my shortcut') 'Modified shortcut lost'
+
+    # A foreign Start shortcut causes a failure after all payload files have moved.
+    $collision = Join-Path $root 'Collision\Programs\Bridge PC.lnk'
+    $null = [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($collision))
+    [IO.File]::WriteAllText($collision, 'another program')
+    Invoke-BridgeInstallerCheck 'Collision' '--test-install' 1
+    Assert-BridgeSetupCheck ([IO.File]::ReadAllText($collision) -eq 'another program') 'Another shortcut changed'
+    Assert-BridgeSetupCheck (!(Test-Path -LiteralPath (Join-Path $root 'Collision\BridgePC'))) 'Rollback failed'
+    Assert-BridgeSetupCheck (!(Test-Path -LiteralPath (Join-Path $root 'Collision\registration.txt'))) 'Unexpected registration'
+    Write-Output 'Isolated setup, update, shortcut targets, rollback, inventory checks and data preservation passed.'
+} finally {
+    # The test creates this unique directory. Never traverse links during cleanup.
+    $resolved = (Resolve-Path -LiteralPath $root).ProviderPath
+    if ($resolved -ne (Join-Path $prefix $name) -or [IO.Path]::GetDirectoryName($resolved) -ne $prefix) {
+        throw 'Refusing cleanup outside the generated test directory.'
+    }
+    foreach ($entry in @((Get-Item -LiteralPath $root)) + @(Get-ChildItem -LiteralPath $root -Force -Recurse)) {
+        if ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Unexpected link in the test directory.' }
+    }
+    Remove-Item -LiteralPath $resolved -Recurse -Force
+}
