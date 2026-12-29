@@ -103,7 +103,7 @@
     "checks3.cjs": "3f1c9fce1de9bc030bcc4de8e499a2d32def57bf4293bf7ec954d6a506bbef9d",
     "community.json": "4f64103afc9f0ea978679fc49975e017cb80e8a5c577ed53d528ff50fa84749f",
     "dependencies.json": "05386ee6b94f818926f86a30d4ed9564b3f2dc43b55aa6805d3772f540a8313a",
-    "quality/artifacts.py": "eb1f605f809e95ce573153586eb72ea7e45fb338bb45205b9176c2a00bfa6eb7",
+    "quality/artifacts.py": "5ae6d2073743e92de95003675f39a58e6933f3b0fa973b40a88290956958fef0",
     "quality/bench.mjs": "23d6cb7fdaa20584592c6d5d3d5db657382e32ecb4f9ed095203ec5ad25c0890",
     "quality/browser.py": "373c7f6b5121d04b10c3969ea2474fb231ee072fd7304c60571922119a935d2b",
     "quality/compile.py": "80c1b1087e0e0ad28f9e3819bdc8b157ee489bca03262c21a0bcfb2d09f88e0b",

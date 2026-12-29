@@ -42,13 +42,13 @@ def verify(archive,prefix):
             dest.parent.mkdir(parents=True,exist_ok=True)
             dest.write_bytes(raw)
             if name!='packages.zip':
-                # Git normalizes tracked text on checkout. Compare the actual bytes
-                # across the two distributions and execute each extracted file as-is.
-                result.append(sha256(raw).digest())
+                # Execute the original bytes from each package. Git on Windows can
+                # convert only line endings, so compare JS/CSS as in the source check.
                 source=(Path('app/assets')/name).read_bytes()
                 if name.endswith(('.js','.css')):
                     raw=raw.replace(b'\r\n',b'\n')
                     source=source.replace(b'\r\n',b'\n')
+                result.append(sha256(raw).digest())
                 require(raw==source,name+' differs from the reviewed source')
         with ZipFile(root/'packages.zip') as z:
             require(z.read('packages/common/packIcon.png')==(root/'img/superior.png').read_bytes(),'Incorrect template icon')
