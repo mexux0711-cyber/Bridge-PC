@@ -122,4 +122,3 @@ with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
     finally:
         server.shutdown()
         thread.join()
-

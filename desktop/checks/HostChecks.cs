@@ -124,6 +124,67 @@ namespace BridgePC {
             var errors=await JS("window.issues");
             if(dialog||errors!="[]")throw new Exception("Editor error: "+errors);
         }
+        // Runs only inside BRIDGE_CHECKS. The chosen project is a fresh
+        // directory below this run's output, never the user's workspace.
+        async Task CheckDesigner(string project){
+            await Step("Open UI Designer on the disposable project",@"
+              await SBDesigner.open(editor.project);
+              window.studio=document.querySelector('[data-ui-designer]')?.shadowRoot;
+              if(!studio?.querySelector('dialog[open] .intro'))throw Error('No template gallery');
+              if(studio.querySelector('dialog').offsetWidth<innerWidth-2)throw Error('Desktop dialog rules constrain the Designer');
+              window.studioClick=(name,section='.studio')=>{
+                const button=[...studio.querySelectorAll(section+' button')].find(b=>b.dataset.action===name&&b.offsetWidth);
+                if(!button||button.disabled)throw Error('Designer command unavailable: '+name);
+                button.click();
+              };
+              await document.fonts.ready;
+            ");
+            await Task.Delay(350);
+            await Snap("ui-gallery");
+            await Step("Select the HUD template",@"
+              studio.querySelector('.cards .sample .thumb.hud').closest('button').click();
+            ");
+            await Until("studio.querySelector('.sbc-stage [data-id=gem] canvas')?.width===16");
+            await Step("Inspect the HUD surface",@"
+              const stage=studio.querySelector('.sbc-stage'), gem=stage.querySelector('[data-id=gem]').getBoundingClientRect();
+              if(!stage.querySelector('[data-id=meter] canvas')||studio.querySelector('.status.danger'))throw Error('HUD did not load');
+              for(let n=0;n<2;n++)stage.dispatchEvent(new WheelEvent('wheel',{deltaY:-225,clientX:gem.x,clientY:gem.y}));
+            ");
+            await Task.Delay(350);
+            await Snap("ui-hud");
+            await Step("Review the HUD files","studioClick('Save');");
+            await Until("studio.querySelector('.popup .pane')?.textContent.includes('RP/ui/hud.json')");
+            await Step("Save the HUD","studioClick('Back up and save','.popup .pane');");
+            await Until("!SBDesigner.busy()&&studio.querySelector('.status')?.textContent.includes('RP/ui/hud.json')");
+            if(!File.ReadAllText(Path.Combine(project,@"RP\ui\hud.json")).Contains("#exp_progress")||
+               !File.Exists(Path.Combine(project,@"RP\textures\ui\sb_gem.png")))throw new IOException("Missing HUD output");
+            await Step("Open the shop graph",@"
+              studioClick('Interfaces');
+              studio.querySelector('.cards .sample .thumb.shop').closest('button').click();
+              studioClick('Nodes');
+            ");
+            await Until("studio.querySelector('.ui-action-graph')?.offsetHeight>0");
+            await Task.Delay(350);
+            await Snap("ui-nodes");
+            await Step("Preview purchase",@"
+              studioClick('Nodes');
+              studioClick('Preview','.top');
+              const balance=()=>studio.querySelector('.surface [data-id=balance]').textContent;
+              if(!balance().includes('20'))throw Error('Initial balance');
+              studio.querySelector('.surface [data-id=apple] button').click();
+              if(!balance().includes('15'))throw Error('Purchase did not update the balance');
+            ");
+            await Task.Delay(350);
+            await Snap("ui-shop");
+            await Step("Review generated files","studioClick('Stop','.top');studioClick('Save');");
+            await Until("studio.querySelector('.popup .pane')?.textContent.includes('BP/scripts/shop.js')");
+            await Step("Save to the test folder","studioClick('Back up and save','.popup .pane');");
+            await Until("!SBDesigner.busy()&&studio.querySelector('.status')?.textContent.includes('BP/scripts/shop.js')");
+            if(!File.ReadAllText(Path.Combine(project,@"BP\scripts\shop.js")).Contains("minecraft:apple")||
+               !File.ReadAllText(Path.Combine(project,@"BP\scripts\main.js")).Contains("shop.js")||
+               !File.Exists(Path.Combine(project,@"ui-designer\shop.json")))throw new IOException("Missing shop output");
+            await Step("Close UI Designer","if(!SBDesigner.close()||SBStudio.active())throw Error('Editor remained open')");
+        }
         async Task Verify(){
             await Ready();
             await Task.Delay(1000);
@@ -196,6 +257,7 @@ namespace BridgePC {
             if(File.ReadAllText(Path.Combine(path,"check.txt"))!="Bridge PC"||
                !File.Exists(Path.Combine(path,@"BP\manifest.json"))||
                !File.Exists(Path.Combine(path,@"RP\manifest.json")))throw new IOException("Missing project on disk");
+            await CheckDesigner(path);
             await NoErrors();
             Log("External requests blocked "+blocked);
             if(blocked>0)throw new Exception("Unexpected network requests");

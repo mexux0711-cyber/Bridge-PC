@@ -154,7 +154,12 @@ async function plan(c,doc){
  }
  const meta=metadata+'/'+doc.id+'.json';
  const prior=c.library.find(p=>p.doc.id===doc.id&&p.doc.path===doc.path);
- if(c.raw.has(meta)&&!prior)fail('Use a different name',meta);
+ if(c.raw.has(meta)&&!prior){
+  // Permit explicitly reopening externally edited source while protecting unrelated metadata.
+  let previous;
+  try{previous=unpack(c.raw.get(meta)).doc}catch{}
+  if(previous?.id!==doc.id||previous.path!==doc.path||!doc.source||doc.source!==c.files[doc.path])fail('Use a different name',meta);
+ }
  const record={format,doc,sha256:await hash(next.source)};
  // Saving an untouched source opened for inspection must not create extra files.
  if(rows.length||prior||!doc.source)row(meta,JSON.stringify(record),meta);
@@ -165,8 +170,8 @@ async function commit(c,plan){
  const roots=[...Object.values(c.roots).filter(Boolean),metadata];
  await J.commit(c.pr,{files:c.raw,dirs:c.dirs,roots},plan.rows,plan.rows.map(r=>r.path));
 }
-function archive(doc){
- return JSON.stringify({format,doc},null,2);
+function archive(doc,resources){
+ return JSON.stringify({format,doc,resources},null,2);
 }
 function issueList(ctx){
  const c=fromContext(ctx.files,ctx.bp,ctx.rp,ctx.config?.targetVersion);

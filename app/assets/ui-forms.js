@@ -585,7 +585,7 @@ function build(doc){
   if(i.type==='button'&&i.texture)obj.imageDetails=options({imagePackId:quote(i.pack),imageSrc:quote(i.texture)});
   return options(obj);
  }
- emit('// Open as a player with /scriptevent sb:'+doc.id,
+ emit('// Open as a player with /scriptevent sb:'+doc.id+' open',
       'const layout'+T('any')+' = '+JSON.stringify(data,null,2).replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029')+';',
       'const active = new Set'+(ts?'<string>':'')+'();','');
  if(dynamic.length||gate){
@@ -699,7 +699,7 @@ function build(doc){
  if(action('open')){
   emit('          case "open":');
   if(custom)emit('            if (form.isShowing()) form.close();');
-  emit('            system.run(() => player.runCommand("scriptevent sb:" + node.target));','            break;');
+  emit('            system.run(() => { try { player.runCommand("scriptevent sb:" + node.target + " open"); } catch (error) { console.warn("[UI] " + String(error)); } });','            break;');
  }
  if(custom){
   if(action('close'))emit('          case "close": if (form.isShowing()) form.close(); break;');
@@ -990,4 +990,3 @@ async function parse(source,path,context={}){
 }
 globalThis.SBForms=Object.freeze({form,types,control,template,flow,simulate,preview,parse,generate,validate,versions,actions,operators});
 })();
-

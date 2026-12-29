@@ -94,6 +94,12 @@ def exercise(browser, base, profile, dest):
         source = ui.locator('.source textarea')
         assert 'Sapphire' in source.input_value()
         capture('split')
+        old_code = source.input_value()
+        source.fill('{')
+        page.wait_for_timeout(650)
+        assert ui.locator('.status.danger').count()
+        click('Revert')
+        assert source.input_value() == old_code
         click('Design')
         click('Timeline')
         click('Play', ui.locator('.console'))
@@ -105,6 +111,7 @@ def exercise(browser, base, profile, dest):
         click('Interfaces')
         card(2)
         click('Nodes')
+        assert ui.locator('.ui-action-graph').count()
         capture('nodes')
         click('Nodes')
         click('Preview', ui.locator('.top'))
@@ -122,6 +129,28 @@ def exercise(browser, base, profile, dest):
         capture('settings')
         click('Stop', ui.locator('.top'))
         check_save('BP/scripts/settings.js')
+        # External JSONC becomes a copy. Source edits, comments and the draft must survive.
+        with page.expect_file_chooser() as choose:
+            click('Import interface')
+        raw = b'// keep this comment\r\n{"namespace":"local","note":{"type":"label","text":"Review","size":[50,12]}}\r\n'
+        choose.value.set_files(dict(name='inspect.json', mimeType='application/json', buffer=raw))
+        ui.locator('.sbc-stage').wait_for()
+        if mobile:
+            click('Inspector', ui.locator('.foot'))
+        label.fill('Reviewed')
+        label.press('Tab')
+        click('Code', ui.locator('.toolbar'))
+        assert source.input_value().startswith('// keep this comment') and 'Reviewed' in source.input_value()
+        click('Interfaces')
+        click('Resume draft')
+        assert label.input_value() == 'Reviewed'
+        check_save('RP/ui/inspect.json')
+        card(0)
+        if mobile:
+            click('Library', ui.locator('.foot'))
+        click('Progress bar', ui.locator('.library'))
+        click('Code', ui.locator('.toolbar'))
+        assert 'meter_2' in source.input_value()
         assert not errors, errors
         print('Passed offline studio', profile, browser.version)
     except Exception:

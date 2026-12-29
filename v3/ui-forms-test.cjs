@@ -40,7 +40,7 @@ for (const key of ['shop','settings','menu','dialogue','confirm','category','pla
  assert.equal(bp.modules.length,2);
  assert.equal(bp.header.uuid,manifest.header.uuid);
  assert.equal(bp.dependencies.find(x=>x.module_name==='@minecraft/server-ui').version,doc.uiVersion);
- assert.ok(plan.source.includes('sb:'+doc.id));
+ assert.ok(plan.source.includes('/scriptevent sb:'+doc.id+' open'));
 }
 assert.equal(F.types(settings).includes('image'),false);
 assert.ok(F.types({...settings,uiVersion:'2.2.0'}).includes('image'));
@@ -233,4 +233,3 @@ async function tests(){
  console.log('Ordered form generator · templates, validation, purchase, persistence, compiler AST and round trips passed');
 }
 tests().catch(error=>{console.error(error);process.exitCode=1});
-

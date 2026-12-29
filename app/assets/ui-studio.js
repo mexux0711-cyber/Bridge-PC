@@ -3,6 +3,11 @@
 'use strict';
 const M=SBUIModel,P=SBUIProject,t=SBUIStrings,lang=BridgeLocale.code;
 const symbols={
+  slider:'M3 12h7m4 0h7M10 7h4v10h-4z',dropdown:'M3 5h18v14H3zM7 10l5 5 5-5',
+  header:'M5 5v14M19 5v14M5 12h14',divider:'M3 12h18',spacer:'M3 5h18M3 19h18M12 5v14',
+  textField:'M3 6h18v12H3zM7 9v6',edit_box:'M3 6h18v12H3zM7 9v6',grid:'M3 3h18v18H3zM3 12h18M12 3v18',
+  meter:'M2 8h20v8H2zM5 12h9',level:'M9 4 6 20M18 4l-3 16M4 9h17M3 15h17',gem:'M2 9l5-5h10l5 5-10 11zM2 9h20M7 4l5 16 5-16',
+  stack_panel:'M4 4h16v6H4zM4 14h16v6H4z',closeButton:'M3 4h18v16H3zM9 9l6 6m0-6-6 6',multiButtonRow:'M2 7h8v10H2zM14 7h8v10h-8z',
  plus:'M12 5v14M5 12h14',close:'M6 6l12 12M18 6 6 18',layers:'M3 7l9-5 9 5-9 5zM3 12l9 5 9-5M3 17l9 5 9-5',
  play:'M6 4l13 8-13 8z',stop:'M6 6h12v12H6z',undo:'M8 4L3 9l5 5M4 9h10a6 6 0 010 12h-4',redo:'M16 4l5 5-5 5M20 9H10a6 6 0 000 12h4',
  fit:'M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6M8 8h8v8H8z',zoom:'M5 12h14',
@@ -57,8 +62,8 @@ async function open(pr,options={}){
  let c,h,canvas,controls={},ids=[],saved='',draftKey='superior.ui.draft.'+JSON.stringify([pr.projectPath,pr.bpUuid||pr.name]);
  let tab='Library',right=true,bottom='',mode='Design',preview=false,advanced=read('sb.ui.advanced',false),focus=false;
  let profile=0,custom=[480,270],scale=1,safe=0,grid=8,snap=true,pan=false,multi=false,zoom=1,clip;
- let state={},values={'#exp_progress':0.65,'#level_number':12,'#hud_title_text_string':t('Welcome')};
- let writing=false,delay,revision=0,overlay,graph,invalid='',typing=0,noticeTimer,disposeInspector,screen='start',codeDirty=false,issues=[],collapsed=new Set(),simDoc=null;
+ let state={},values={'#hud_visible':true,'#show_survival_ui':true,'#is_spectator_mode':false,'#exp_progress':0.65,'#level_number':12,'#hud_title_text_string':t('Welcome')};
+ let writing=false,delay,revision=0,overlay,graph,invalid='',typing=0,noticeTimer,disposeInspector,screen='start',codeDirty=false,issues=[],collapsed=new Set(),padFrame=0;
  const slot='superior.ui.components.1',savedTemplates='superior.ui.templates.1',recents=draftKey+'.recent';
  const doc=()=>h?.doc;
  function notice(value,bad=false){
@@ -99,6 +104,7 @@ async function open(pr,options={}){
  function draft(){
   clearTimeout(delay);
   if(!h||(!dirty()&&!codeDirty))return;
+  if(!c)return;
   try{remember(draftKey,{doc:doc(),at:Date.now(),code:invalid||undefined,assets:[...c.assets.entries()].map(([p,b])=>[p,encodeData(b)])})}
   catch{notice(t('Storage full. Export a copy.'),true)}
  }
@@ -106,7 +112,7 @@ async function open(pr,options={}){
  function schedule(){clearTimeout(delay);delay=setTimeout(draft,450)}
  const dirty=()=>!!h&&JSON.stringify(doc())!==saved;
  function clear(){
-  disposeInspector?.();disposeInspector=null;graph?.destroy();graph=null;
+  cancelAnimationFrame(padFrame);disposeInspector?.();disposeInspector=null;graph?.destroy();graph=null;
   canvas?.destroy();canvas=null;dismiss();main.replaceChildren();controls={};revision++;typing++;
  }
  function exit(){
@@ -197,7 +203,18 @@ async function open(pr,options={}){
   picker('.json,.jsonc,.js,.ts',async file=>{
    const raw=ScriptFiles.decode(await file.arrayBuffer());
    if(file.name.endsWith('.sbui.json')){
-    const obj=P.unpack(raw);return templateCopy(obj.doc);
+    const obj=P.unpack(raw),images=new Map();
+    if(obj.doc._import)throw Error('Only literal values are editable. Other code is preserved.');
+    for(const [path,b64] of Object.entries(obj.resources||{})){
+     if(typeof b64!=='string'||!ScriptFiles.valid(path)||!/^RP\/textures\/.+\.png$/.test(path)||!obj.doc.items.some(n=>n.texture&&P.imagePath(n.texture)===path))throw Error('Unsafe path');
+     const bytes=Uint8Array.from(atob(b64),x=>x.charCodeAt(0));
+     if(!P.isPNG(bytes))throw Error('Image unavailable');
+     const old=c.images.get(path),prior=old?new Uint8Array(await (await old.getFile()).arrayBuffer()):c.assets.get(path);
+     if(prior&&!DesignerJournal.same(prior,bytes))throw Error('Texture conflict');
+     if(!prior)images.set(path,bytes);
+    }
+    for(const [path,b] of images)c.assets.set(path,b);
+    return templateCopy(obj.doc);
    }
    const base=M.slug(file.name.replace(/\.[^.]+$/,'')),ext=file.name.split('.').pop().toLowerCase();
    const id=newId(base),path=(/^[jt]s$/.test(ext)?'BP/scripts/':'RP/ui/')+id+'.'+ext;
@@ -211,10 +228,31 @@ async function open(pr,options={}){
   return M.unique(base,used);
  }
  function templateCopy(template){
+  if(template._import)throw Error('Only literal values are editable. Other code is preserved.');
   const d=M.copy(template),id=newId(d.id);
   d.path=(d.kind==='json'?'RP/ui/':'BP/scripts/')+id+'.'+d.path.split('.').pop();
   if(d.namespace==='sb_'+d.id)d.namespace='sb_'+id;
   d.id=id;start(d,true);
+ }
+ async function exportTemplate(){
+  const d=M.copy(doc());
+  if(d._import)delete d._import.before;
+  const resources={};
+  for(const n of d.items)if(n.texture){
+   const path=P.imagePath(n.texture);
+   if(resources[path]||!ScriptFiles.valid(path))continue;
+   if(c.assets.has(path))resources[path]=encodeData(c.assets.get(path));
+   else if(c.images.has(path)){
+    const f=await c.images.get(path).getFile();
+    if(f.size>ScriptFiles.limit.one)throw Error('File too large');
+    const bytes=new Uint8Array(await f.arrayBuffer());
+    if(P.isPNG(bytes))resources[path]=encodeData(bytes);
+   }
+   if(Object.values(resources).reduce((sum,b)=>sum+b.length,0)>ScriptFiles.limit.one)throw Error('File too large');
+  }
+  const out=P.archive(d,resources);
+  if(new TextEncoder().encode(out).length>ScriptFiles.limit.one)throw Error('File too large');
+  download(d.id+'.sbui.json',out);
  }
  function make(key){
   const id=newId(key),d=jsonKeys.includes(key)?SBJsonUI.preset(key==='blank'?'hud':key,id,lang):SBForms.template(key,id,lang,c);
@@ -271,7 +309,7 @@ async function open(pr,options={}){
   if(invalid)mode='Split';
   ids=d.items.length?[d.items.find(x=>x.type==='button'||x.type==='label'&&!x.bind)?.id||d.items[0].id]:[];
   profile=matchMedia('(max-width:650px) and (orientation:portrait)').matches?1:d.kind==='json'?0:1;
-  state={};simDoc=null;editor();if(isNew)schedule();
+  state={};editor();if(isNew)schedule();
  }
  function selected(){return doc()?.items.find(x=>x.id===ids[0])}
  function choose(next,reveal=false){
@@ -352,7 +390,7 @@ async function open(pr,options={}){
   const act=(title,fn)=>btn(row,title,()=>{dismiss();fn()});
   if(n){
    act('Inspector',()=>panel('right'));act(n.hidden?'Show':'Hide',()=>flip('hidden'));act(n.locked?'Unlock':'Lock',()=>flip('locked'));
-   if(M.mutable(n)){
+   if(M.mutable(n)&&!doc()._import&&!doc().readOnly){
     act('Copy',()=>clip=M.snippet(doc(),ids));act('Duplicate',duplicate);
     if(doc().kind==='json'&&ids.length>1)act('Group',group);
     act('Move up',()=>move(-1));act('Move down',()=>move(1));
@@ -364,6 +402,16 @@ async function open(pr,options={}){
  const types=['label','image','panel','stack_panel','grid','button','toggle','slider','input_panel','edit_box'];
  function insert(type,x,y){
   const d=doc(),json=d.kind==='json';
+  if(d._import||d.readOnly)throw Error('Only literal values are editable. Other code is preserved.');
+  if(json&&['meter','level','gem'].includes(type)){
+   const parts=SBJsonUI.preset('hud','reference',lang),sample=M.snippet(parts,type==='meter'?['track','meter']:[type]);
+   const parent=d.items.find(n=>n.id===selected()?.parent)||d.items.find(n=>!n.parent&&M.canContain(n));
+   let created;
+   change(d=>{
+    let i=d.items.length;created=M.paste(d,sample,parent?.id||null,0);
+    for(const n of d.items.slice(i)){n.x=x??8;n.y=y??8;n.layer=i++}
+   },()=>created);panel('right');return;
+  }
   if(!(json?types:SBForms.types(d)).includes(type))throw Error('Unsupported control');
   const id=M.unique(type,new Set(d.items.map(n=>n.id)));
   let item;
@@ -433,7 +481,7 @@ async function open(pr,options={}){
      for(const path of paths.slice(start,start+36)){
       const key=path.slice(3,-4),row=btn(list,ScriptFiles.base(path),()=>{
        const n=selected();
-       if(n?.type==='image'&&M.mutable(n))update(n.id,{texture:key});
+       if((n?.type==='image'||n?.type==='button'&&doc().kind!=='json'&&advanced)&&M.mutable(n))update(n.id,{texture:key});
        else notice(t('Select an image first'));
       },'texture');
       row.title=path;const img=el(row,'img');row.prepend(img);
@@ -443,17 +491,22 @@ async function open(pr,options={}){
     }
     batch();
    }else{
-    const available=json?types:SBForms.types(d);
+    if(d._import||d.readOnly){
+     el(list,'p',t('Only literal values are editable. Other code is preserved.'),'hint');
+     btn(list,'Code',()=>switchMode('Code'));btn(list,'Layers',()=>panel('Layers'));return;
+    }
+    const display={meter:'Progress bar',level:'Player level',gem:'Icon'};
+    const available=json?[...types,...Object.keys(display)]:SBForms.types(d);
     const favorites=new Set(read('sb.ui.favorites',[]));
-    const groups={Basic:['label','header','divider','image','spacer'],Interactive:['button','toggle','textField','edit_box','slider','dropdown','closeButton','multiButtonRow'],Layout:['panel','stack_panel','grid','input_panel']};
+    const groups={Basic:['label','header','divider','image','spacer'],Interactive:['button','toggle','textField','edit_box','slider','dropdown','closeButton','multiButtonRow'],Layout:['panel','stack_panel','grid','input_panel'],Display:Object.keys(display)};
     for(const [label,set] of Object.entries({Favorites:[...favorites],...groups})){
-     const show=set.filter(k=>available.includes(k)&&filter(t(k)+' '+k));if(!show.length)continue;
+     const show=set.filter(k=>available.includes(k)&&filter(t(display[k]||k)+' '+k));if(!show.length)continue;
      el(list,'h3',t(label));
      for(const type of show){
       const row=el(list,'div','','part');
-      const b=btn(row,type,()=>insert(type),'flat',type);b.draggable=true;
+      const b=btn(row,display[type]||type,()=>insert(type),'flat',type);b.draggable=true;
       b.ondragstart=e=>e.dataTransfer.setData('application/x-sb-ui',type);
-      b.title=t(type)+' · '+(json?'JSON UI':d.form)+' · '+t('Drag or tap to add');
+      b.title=t(display[type]||type)+' · '+(json?'JSON UI':d.form)+' · '+t('Drag or tap to add');
       btn(row,favorites.has(type)?'★':'☆',()=>{if(favorites.has(type))favorites.delete(type);else favorites.add(type);remember('sb.ui.favorites',[...favorites]);draw()},'flat fav');
      }
     }
@@ -469,7 +522,7 @@ async function open(pr,options={}){
  async function addPNG(name,b){
   if(!P.isPNG(b))throw Error('Image unavailable');
   const p='RP/textures/ui/'+M.unique(name,new Set([...c.images.keys(),...c.assets.keys()].map(k=>ScriptFiles.base(k).slice(0,-4))))+'.png';
-  c.assets.set(p,b);const n=selected();if(n?.type==='image'&&M.mutable(n))update(n.id,{texture:p.slice(3,-4)});library();
+  c.assets.set(p,b);c.files[p]=null;const n=selected();if(n?.type==='image'&&M.mutable(n))update(n.id,{texture:p.slice(3,-4)});library();
  }
  function importPNG(){picker('.png',async f=>addPNG(f.name.slice(0,-4),new Uint8Array(await f.arrayBuffer())))}
  function drawTexture(){
@@ -526,6 +579,7 @@ async function open(pr,options={}){
   el(p,'p',t('Approximation only. Test in Minecraft.'),'hint');
   const field=(label,v,fn,type='text',atts={})=>{const row=el(p,'label','','field');el(row,'span',t(label));return input(row,v,fn,type,label,atts)};
   if(doc().kind==='json'){
+   for(const [key,label] of SBJsonUI.bindingOptions('panel').map(([k,,l])=>[k,l]))field(label,values[key],v=>{values[key]=v;paint()},'checkbox');
    for(const [key,name] of [['#exp_progress','Experience'],['#level_number','Level'],['#hud_title_text_string','Title']]){
     const f=field(name,values[key],v=>{values[key]=v;paint()},key==='#exp_progress'?'range':key==='#level_number'?'number':'text',{min:0,max:key==='#exp_progress'?1:999,step:key==='#exp_progress'?0.01:1});
     if(f.type==='range')f.oninput=f.onchange;
@@ -602,6 +656,7 @@ async function open(pr,options={}){
    for(const issue of issues){
     const row=el(p,'div','','row issue '+issue.severity);
     el(row,'span',t(issue.severity)+' · '+t(issue.message));
+    if(issue.code==='registration'&&doc().kind==='json'&&doc().path.endsWith('.json'))btn(row,'Fix registration',()=>change(d=>d.register=true));
     if(issue.id)btn(row,'Locate',()=>{choose([issue.id],true);panel('right')},'flat','inspect');
     btn(row,'Code',()=>switchMode('Code'),'flat','code');
    }
@@ -663,7 +718,7 @@ async function open(pr,options={}){
   canvas=SBCanvas.create(controls.surface,{t,select:next=>choose(next),context:contextual,drop:insert,interact,
    texture:path=>c.urls.get(P.imagePath(path))||'',inspect:id=>{choose([id]);panel('right')},
    change:next=>run(()=>{
-    if(codeDirty||preview||writing)return;
+    if(codeDirty||preview||writing||doc()._import||doc().readOnly)return;
     if(next.kind!=='json'){
      // A form drag only changes order. Do not bake simulated values into its source.
      const real=new Map(doc().items.map(n=>[n.id,n]));
@@ -676,6 +731,38 @@ async function open(pr,options={}){
   });
   renderTools();library();paint();inspect();renderBottom();writeCode();
   requestAnimationFrame(()=>canvas?.fit());
+  if(preview&&doc().kind!=='json'&&navigator.getGamepads)controller();
+ }
+ function controller(){
+  let held=new Set();
+  const tick=()=>{
+   if(!preview||signal.aborted)return;
+   padFrame=requestAnimationFrame(tick);
+   if(document.hidden||overlay||state.closed)return;
+   let pad;
+   try{pad=Array.from(navigator.getGamepads()).find(p=>p?.mapping==='standard')}catch{return}
+   if(!pad)return;
+   const down=new Set();
+   for(const k of [0,1,12,13,14,15])if(pad.buttons[k]?.pressed)down.add(k);
+   const pressed=k=>down.has(k)&&!held.has(k);
+   if(pressed(1)){togglePreview();return}
+   const fields=[...controls.surface.querySelectorAll('button,input,select')].filter(x=>!x.disabled&&x.getClientRects().length);
+   if(fields.length){
+    const i=fields.indexOf(root.activeElement),dir=pressed(12)?-1:pressed(13)?1:0;
+    if(dir||i<0&&pressed(0))fields[i<0?0:(i+fields.length+dir)%fields.length].focus();
+    else if(i>=0){
+     const f=fields[i],delta=pressed(14)?-1:pressed(15)?1:0;
+     if(pressed(0))f.click();
+     if(delta&&f.matches('input[type=range],select')){
+      if(f.type==='range')delta<0?f.stepDown():f.stepUp();
+      else f.selectedIndex=Math.max(0,Math.min(f.options.length-1,f.selectedIndex+delta));
+      for(const type of ['input','change'])f.dispatchEvent(new Event(type,{bubbles:true}));
+     }
+    }
+   }
+   held=down;
+  };
+  padFrame=requestAnimationFrame(tick);
  }
  function switchMode(m){
   if(m==='Design'&&codeDirty)return notice(t('Check the code first'),true);
@@ -722,7 +809,11 @@ async function open(pr,options={}){
      if(token!==typing||!ta.isConnected)return;
      d.id=before.id;d.name=before.name;
      if(d.kind==='json'){d.mount=before.mount;d.register=before.register;d.globals=before.globals}
-     if(!d.items.length&&before.items.length)throw Error('No editable controls');
+     if(!d.items.length&&before.items.length&&(!before.readOnly||!d.readOnly))throw Error('No editable controls');
+     if(d.kind==='json'&&SBJsonUI.validate(d,c).some(q=>q.severity==='error'))throw Error('Check the file');
+     if(d.kind!=='json'&&d._import&&!before._import&&!before.source&&c.files[d.path]===undefined){
+      notice(t('Imported script. Review its behavior before running it in Minecraft.'),true);
+     }
      if(d.kind!=='json'&&!before.source&&ta.value!==source){
       // Imported scripts are always preserved. Switching to source editing is explicit.
       d.manual=true;
@@ -740,13 +831,13 @@ async function open(pr,options={}){
  }
  function menu(){
   const p=popup('Interface');
-  btn(p,'Save private template',()=>{const list=read(savedTemplates,[]);remember(savedTemplates,[doc(),...list.filter(x=>x.id!==doc().id)].slice(0,60));dismiss();notice(t('Saved'))},'line','layers');
-  btn(p,'Export template',()=>download(doc().id+'.sbui.json',P.archive(doc())),'line','file');
+  if(!doc()._import)btn(p,'Save private template',()=>{const list=read(savedTemplates,[]);remember(savedTemplates,[doc(),...list.filter(x=>x.id!==doc().id)].slice(0,60));dismiss();notice(t('Saved'))},'line','layers');
+  if(!doc()._import)btn(p,'Export template',exportTemplate,'line','file');
   btn(p,'Export code',()=>download(ScriptFiles.base(doc().path),P.generate(doc(),c).source),'line','code');
-  btn(p,'Share a template',()=>{
+  if(!doc()._import)btn(p,'Share a template',()=>{
    const q=popup('Share a template');
    el(q,'p',t('Export the template, remove personal data and review it on GitHub before submitting.'));
-   btn(q,'Export template',()=>download(doc().id+'.sbui.json',P.archive(doc())));
+   btn(q,'Export template',exportTemplate);
    const a=el(q,'a',t('Community proposals'));a.href='https://github.com/mexux0711-cyber/Bridge-Movile/issues/new?title='+encodeURIComponent('[UI Designer] '+doc().name);a.target='_blank';a.rel='noopener noreferrer';
   },'line','layers');
   btn(p,'Live Sync',()=>handoff(()=>LiveSyncUI.open()),'line','sync');
@@ -763,6 +854,7 @@ async function open(pr,options={}){
  }
  async function review(next){
   if(!h||writing)return;
+  const field=root.activeElement;if(field?.matches('input,select,textarea')&&!overlay)field.blur();
   if(codeDirty)throw Error('Check the code first');
   dismiss();const d=doc(),token=revision;
   const errors=M.issues(d,c).filter(x=>x.severity==='error');
@@ -775,7 +867,7 @@ async function open(pr,options={}){
   }
   const p=popup('Review changes',true);
   el(p,'p',t('Compare files before saving. A local backup lets you undo the last save.'),'hint');
-  if(d.kind!=='json'&&!d.source)el(p,'code','/scriptevent sb:'+d.id);
+  if(d.kind!=='json'&&!d._import)el(p,'code','/scriptevent sb:'+d.id+' open');
   if(result.rows.some(r=>r.label==='BP/manifest.json'))el(p,'p',t('Script dependencies or modules will change. Review the manifest.'),'banner');
   if(d.source&&d.kind!=='json')el(p,'p',t('Imported script. Review its behavior before running it in Minecraft.'),'banner');
   for(const i of result.warnings)el(p,'p',t(i.message),'hint');
@@ -816,7 +908,7 @@ async function open(pr,options={}){
   if(overlay)return;
   const mod=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
   if(mod&&k==='s'){e.preventDefault();run(()=>review());return}
-  if(editable||preview)return;
+  if(editable||preview||doc().readOnly||doc()._import)return;
   const shortcuts={z:()=>history(e.shiftKey?'Redo':'Undo'),y:()=>history('Redo'),d:duplicate,c:()=>clip=M.snippet(doc(),ids),v:()=>paste(),g:group};
   const delta={arrowup:[0,-1],arrowdown:[0,1],arrowleft:[-1,0],arrowright:[1,0]};
   let fn=mod?shortcuts[k]:k==='delete'?remove:delta[k]?()=>canvas.nudge(...delta[k].map(n=>n*(e.shiftKey?10:1))):null;

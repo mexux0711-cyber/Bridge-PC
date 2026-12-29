@@ -164,7 +164,8 @@ CREATE = r"""async ([letter,name,id])=>{
  const pr=app.project, fs=pr.fileSystem;
  const prior=SBJsonUI.preset('quest',id);
  pick(prior,'gem').texture='textures/ui/sb_pixel';
- const result=SBJsonUI.generate(prior,await P.scan(pr));
+ const seed=await P.scan(pr), result=SBJsonUI.generate(prior,seed);
+ P.dispose(seed);
  const path=prior.path;
  const text=result.source.replace('"namespace"', '// Preserve this comment.\n  "namespace"').replace(/\n/g,'\r\n');
  for(const d of ['RP/ui','RP/textures/ui'])if(!await fs.directoryExists(d))await fs.mkdir(d,{recursive:true});
@@ -180,12 +181,23 @@ CREATE = r"""async ([letter,name,id])=>{
  const before=title.text;
  title.text='Trail guide';
  art.texture='textures/ui/sb_gem';
+ const revision=text+'// Other editor\r\n', stale=await P.plan(c,doc);
+ await fs.writeFile(path,revision);
+ let rejected=false;
+ try{await P.commit(c,stale)}catch(e){rejected=e.code==='changed'&&e.path===path}
+ ensure(rejected&&await (await fs.readFile(path)).text()===revision,'Stale review overwrote a newer source file');
+ await fs.writeFile(path,text);
  const rows=await save(c,doc);
  const after=await P.scan(pr);
  ensure(after.files[path]===text.replace('"'+before+'"','"Trail guide"')
    .replace(/("gem":\s*\{[^}]*?"texture":\s*)"textures\/ui\/sb_pixel"/,'$1"textures/ui/sb_gem"'),'Unexpected change in imported UI');
  ensure(after.files['BP/scripts/main.js']===unaffected,'Unrelated script changed');
  P.dispose(after);
+ await DesignerJournal.undo(pr);
+ const restored=await P.scan(pr);
+ ensure(restored.files[path]===text&&!restored.images.has('RP/textures/ui/sb_gem.png')&&
+   restored.images.has('RP/textures/ui/sb_pixel.png')&&!restored.library.length,'Incomplete journal restore');
+ await save(restored,doc);
  return rows;
 }"""
 
@@ -214,6 +226,10 @@ REOPEN = r"""async id=>{
   ensure(parsed.items.length===doc.items.length,'Failed JSON UI round trip');
   if(id==='handoff')ensure(parsed.items.find(i=>i.name==='caption').text==='Travel log · PC','Lost desktop edit');
   for(const key of ['sb_gem','sb_pixel'])ensure((await P.texture(c,'textures/ui/'+key)).startsWith('blob:'),'Missing texture');
+ }else{
+  const parsed=await P.parse(c,doc.path);
+  ensure(parsed.kind===doc.kind&&!parsed.readOnly&&parsed.items.length===doc.items.length,'Unexpected forms import');
+  ensure(P.generate(parsed,c).source===source,'Forms source import changed output');
  }
  P.dispose(c);
  return doc.path;
@@ -308,6 +324,8 @@ def run(browser, phone, pc, out):
             inspect(letter, result)
             changed = ('RP/ui/handoff.json', 'ui-designer/handoff.json') if letter == 'E' else ()
             compare(previous, result, changed)
+            if not changed:
+                assert unpack(b64decode(previous['addon'])) == unpack(b64decode(result['addon'])), letter
             returned[letter] = result
             print(letter, 'passed', flush=True)
 

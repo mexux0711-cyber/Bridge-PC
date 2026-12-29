@@ -32,19 +32,38 @@ globalThis.SBInspector=function({p,doc,item:n,advanced,ctx,canvas,ids,el,btn,inp
   const a=el(r,'textarea');a.setAttribute('aria-label',t(label));a.value=JSON.stringify(value,null,2);a.spellcheck=false;
   btn(r,'Apply',()=>{const v=JSON.parse(a.value);if(!v||typeof v!=='object'||Array.isArray(value)!==Array.isArray(v))throw Error('Check the file');fn(v)});
  };
- const editItem=(k,v,fn)=>change(d=>{const it=d.items.find(i=>i.id===n.id);it[k]=v;fn?.(it)});
+
  const title=i=>i.name||i.text||i.id;
  const refs=a=>a.map(i=>[i.id,title(i)+' · '+i.id]);
  const empty=['',t('None')];
  const type=v=>typeof v==='boolean'?'checkbox':typeof v==='number'?'number':'text';
  const target=section(json?'JSON UI':SBForms.form(doc),!n);
  if(doc.readOnly){hint(target,'Read only');btn(p,'Code',mode);return}
+ if(doc._import){
+  const fields=doc._import.fields.filter(f=>!f.id||f.id===n?.id);
+  for(const f of fields){
+   const member=f.id?n:doc;
+   field(f.id?p:target,f.key,f.key,member[f.key],v=>(f.id?set:setDoc)(f.key,v),type(member[f.key]));
+  }
+  hint(p,'Only literal values are editable. Other code is preserved.');
+  btn(p,'Code',mode);return;
+ }
  field(target,'Name','name',doc.name||doc.id,v=>setDoc('name',v));
  if(json){
   field(target,'Namespace','namespace',doc.namespace,v=>setDoc('namespace',v));
   field(target,'Register','register',doc.register??!doc.source,v=>setDoc('register',v),'checkbox');
-  if(!doc.source&&doc.path!=='RP/ui/hud_screen.json')pick(target,'Screen','mount',['none','hud'],doc.mount||'none',v=>setDoc('mount',v));
-  if(advanced)edit(target,'Global variables',doc.globals||{},v=>setDoc('globals',v));
+  if(doc.path!=='RP/ui/hud_screen.json'&&(!doc.source||doc.mount==='hud'))pick(target,'Screen','mount',['none','hud'],doc.mount||'none',v=>setDoc('mount',v));
+  if(advanced){
+   for(const [key,value] of Object.entries(doc.globals||{}))if(['string','boolean','number'].includes(typeof value))
+    field(target,key,key,value,v=>setDoc('globals',{...doc.globals,[key]:v}),type(value));
+   btn(target,'Add variable',()=>{
+    const box=popup('Add variable'),key=input(row(box,'Name'),'$',()=>{},'text','Name');
+    const val=input(row(box,'Value'),'',()=>{},'text','Value');
+    btn(box,'Apply',()=>{if(!/^\$[a-zA-Z_][\w.]*$/.test(key.value))throw Error('Check the file');
+     setDoc('globals',{...doc.globals,[key.value]:numeric(val.value)});dismiss()},'red');
+   });
+   edit(target,'Global variables',doc.globals||{},v=>setDoc('globals',v));
+  }
  }else{
   field(target,'Title','title',doc.title,v=>setDoc('title',v));
   if(!custom&&doc.form!=='ModalFormData')field(target,'Body','body',doc.body,v=>setDoc('body',v));
@@ -52,7 +71,9 @@ globalThis.SBInspector=function({p,doc,item:n,advanced,ctx,canvas,ids,el,btn,inp
   pick(target,'Server UI','uiVersion',Object.entries(SBForms.versions).filter(([v])=>doc.kind!=='ddui'||v!=='2.0.0').map(([v,m])=>[v,v+' · MC '+m]),doc.uiVersion,v=>setDoc('uiVersion',v));
   field(target,'Use item','trigger',doc.trigger||'',v=>setDoc('trigger',v),'text',{placeholder:'minecraft:spyglass'});
   if(!doc.source)pick(target,'Language','path',['js','ts'],doc.path.split('.').pop(),v=>setDoc('path',doc.path.replace(/\.(js|ts)$/,'.'+v)));
-  el(target,'code','/scriptevent sb:'+doc.id);
+  const command='/scriptevent sb:'+doc.id+' open';
+  el(target,'code',command);
+  btn(target,'Copy command',()=>navigator.clipboard.writeText(command).then(()=>notice(t('Copied'))),'flat');
  }
  el(target,'p',doc.path,'hint');
  if(!n){hint(p,'Select a control');return}
@@ -63,6 +84,14 @@ globalThis.SBInspector=function({p,doc,item:n,advanced,ctx,canvas,ids,el,btn,inp
  if(!M.mutable(n)){hint(p,n.locked?'Locked':'Read only');btn(p,'Code',mode);return}
  const text=section('Properties',true);
  if(json)prop(text,'Name','name',n.id);
+ if(advanced&&!n.readOnly){
+  btn(header,'Reset properties',()=>{
+   const reset=json?{x:0,y:0,w:96,h:24,from:'top_left',to:'top_left',alpha:1,visible:true,enabled:true}:SBForms.control(n.type,n.id,doc.locale);
+   if(!json){delete reset.text;delete reset.action;delete reset.message;delete reset.texture;delete reset.pack;delete reset.buttons;delete reset.options}
+   const body=popup('Reset properties');
+   el(body,'pre',JSON.stringify(reset,null,2));btn(body,'Apply',()=>{update(n.id,reset);dismiss()},'red');
+  },'flat');
+ }
  if((json&&n.type==='label')||(!json&&(isInput(n)||['label','button','header'].includes(n.type))))prop(text,'Text','text');
  if(n.type==='image'||(!json&&n.type==='button'&&(doc.form==='ActionFormData'||doc.kind==='ddui'&&api>=3)&&advanced)){
   prop(text,'Texture','texture');
@@ -77,6 +106,10 @@ globalThis.SBInspector=function({p,doc,item:n,advanced,ctx,canvas,ids,el,btn,inp
   });
  }
  if(json){
+  if(n.type==='image'){
+   for(const key of ['keep_ratio','bilinear'])field(text,key,key,n.extra?.[key]??false,v=>set('extra',{...n.extra,[key]:v}),'checkbox');
+  }
+  if(['panel','stack_panel'].includes(n.type))field(text,'Clip children','clips_children',!!n.extra?.clips_children,v=>set('extra',{...n.extra,clips_children:v}),'checkbox');
   if(n.type==='stack_panel')pick(text,'Direction','orientation',['vertical','horizontal'],n.orientation||'vertical',v=>set('orientation',v));
   if(n.type==='label'||n.type==='image')field(text,'Color','color',hex(n.color),v=>set('color',v),'color');
   num(text,'Opacity','alpha',1,{min:0,max:1,step:.05});num(text,'Layer','layer',0,{step:1});
@@ -114,7 +147,7 @@ globalThis.SBInspector=function({p,doc,item:n,advanced,ctx,canvas,ids,el,btn,inp
    btn(r,'Remove',()=>set('bindings',n.bindings.filter((_,i)=>i!==j)),'tool','close',true);
   });
   const optionsForType=SBJsonUI.bindingOptions(n.type);
-  const source=select(row(data,'Source'),'Source',optionsForType.map(([k,d,key])=>[k,t(key)+' → '+d]),optionsForType[0][0],()=>{});
+  const source=select(row(data,'Source'),'Source',optionsForType.map(([k,d,key])=>[k,t(key)+(advanced?' → '+d:'')]),optionsForType[0][0],()=>{});
   btn(data,'Add binding',()=>update(n.id,SBJsonUI.bind(n,source.value)));
   if(advanced)edit(data,'Bindings',n.bindings||[],v=>set('bindings',v));
   animation();
@@ -126,14 +159,20 @@ globalThis.SBInspector=function({p,doc,item:n,advanced,ctx,canvas,ids,el,btn,inp
  }else formFields();
  function animation(){
   const b=section('Animation'),a=n.animation;
-  pick(b,'Animation','animation',[empty,'alpha','offset','size'],a?.type||'',v=>{
+  pick(b,'Animation','animation',[empty,'alpha','offset','size',...(n.type==='image'?['flip_book']:[])],a?.type||'',v=>{
    if(!v)return set('animation',undefined);
+   if(v==='flip_book')return set('animation',{type:v,initialUV:n.uv||[0,0],frameCount:2,frameStep:Math.max(1,Math.round(n.uvSize?.[1]||Number(n.h)||16)),fps:8,reversible:false});
    const r=canvas.rect(n.id)||{w:32,h:32},x=Number(n.x)||0,y=Number(n.y)||0;
    const [from,to]=v==='alpha'?[0,1]:v==='size'?[[1,1],[r.w,r.h]]:[[x,y+16],[x,y]];
    set('animation',{type:v,from,to,duration:0.5,easing:'out_quad',repeat:1,delay:0});
   });
   if(!a)return;
   const patch=o=>set('animation',{...a,...o});
+  if(a.type==='flip_book'){
+   for(const k of ['frameCount','frameStep','fps'])field(b,k,k,a[k],v=>patch({[k]:v}),'number',{min:1,max:k==='fps'?240:4096});
+   field(b,'Reverse','reversible',a.reversible,v=>patch({reversible:v}),'checkbox');
+   btn(b,'Timeline',()=>action('Timeline'));return;
+  }
   for(const k of ['delay','repeat'])field(b,k,k,a[k]??(k==='delay'?0:1),v=>patch({[k]:v}),'number',{min:0,step:k==='repeat'?1:.1});
   const frames=a.frames||[a];
   frames.forEach((frame,j)=>{
@@ -185,7 +224,7 @@ globalThis.SBInspector=function({p,doc,item:n,advanced,ctx,canvas,ids,el,btn,inp
     if(n.buttons.length<3)btn(events,'Add button',()=>set('buttons',[...n.buttons,{text:t('Button'),action:'message',message:t('Welcome')}]));
    }else{
     eventFields(events,n,o=>update(n.id,o));
-    btn(events,'Nodes',()=>action('Nodes'));
+    btn(events,n.action?'Nodes':'Add event',()=>action('Nodes'));
    }
   }
   if(!custom||n.type==='closeButton')return;
