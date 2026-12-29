@@ -1,6 +1,8 @@
 """Exercise the integrated UI Designer on the full offline editor or packaged assets."""
 import os
 import argparse
+from zipfile import ZipFile
+from urllib.parse import unquote, urlsplit
 from pathlib import Path
 from threading import Thread
 from functools import partial
@@ -11,6 +13,23 @@ root = Path(__file__).resolve().parents[1]
 
 
 class Local(SimpleHTTPRequestHandler):
+    # Read assets in place from the verified APK to catch packaging regressions.
+    def do_GET(self):
+        package = Path(self.directory)
+        if not package.is_file():
+            return super().do_GET()
+        name = unquote(urlsplit(self.path).path).lstrip('/') or 'index.html'
+        try:
+            with ZipFile(package) as apk:
+                data = apk.read('assets/' + name)
+        except KeyError:
+            return self.send_error(404)
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/javascript' if name.endswith('.js') else self.guess_type(name))
+        self.send_header('Content-Length', str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
     def log_message(self, *_):
         pass
 
@@ -127,6 +146,22 @@ def exercise(browser, base, profile, dest):
         checkbox.click()
         assert not checkbox.is_checked()
         capture('settings')
+        # Inject a standard mapping to test the editor's controller routing only.
+        page.evaluate("""() => {
+            window.playButtons = new Set();
+            Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[
+              {mapping:'standard',buttons:Array.from({length:16},(_,i)=>({pressed:playButtons.has(i)}))}
+            ]});
+        }""")
+        checkbox.focus()
+        for key in [0, 13]:
+            page.evaluate("""async k=>{
+                const frame=()=>new Promise(r=>requestAnimationFrame(r));
+                playButtons.add(k);await frame();await frame();playButtons.clear();await frame();
+            }""", key)
+        assert checkbox.is_checked()
+        assert ui.locator('.surface input[type=range]').first.evaluate('e=>e.getRootNode().activeElement===e')
+        page.evaluate("delete navigator.getGamepads")
         click('Stop', ui.locator('.top'))
         check_save('BP/scripts/settings.js')
         # External JSONC becomes a copy. Source edits, comments and the draft must survive.
@@ -142,15 +177,48 @@ def exercise(browser, base, profile, dest):
         click('Code', ui.locator('.toolbar'))
         assert source.input_value().startswith('// keep this comment') and 'Reviewed' in source.input_value()
         click('Interfaces')
-        click('Resume draft')
+        # A separate design must not replace the unsaved import.
+        card(1)
+        click('Interfaces')
+        assert ui.locator('button[data-action="Resume draft"]').count() == 2
+        ui.locator('.banner').filter(has_text='inspect').locator('button[data-action="Resume draft"]').click()
         assert label.input_value() == 'Reviewed'
         check_save('RP/ui/inspect.json')
+        assert ui.locator('button[data-action="Resume draft"]').count() == 1
         card(0)
         if mobile:
             click('Library', ui.locator('.foot'))
         click('Progress bar', ui.locator('.library'))
         click('Code', ui.locator('.toolbar'))
         assert 'meter_2' in source.input_value()
+        # A full storage area cannot turn Close into silent data loss.
+        page.evaluate("""() => {
+          window.writeOriginal=Storage.prototype.setItem;
+          Storage.prototype.setItem=function(k,v){
+            if(k.startsWith('superior.ui.draft.'))throw new DOMException('Full','QuotaExceededError');
+            return writeOriginal.call(this,k,v);
+          };
+        }""")
+        click('Close', ui.locator('.top'))
+        click('Cancel', ui.locator('.popup'))
+        assert 'meter_2' in source.input_value()
+        page.evaluate('() => {Storage.prototype.setItem=window.writeOriginal}')
+        click('Interfaces')
+        assert ui.locator('button[data-action="Resume draft"]').count() == 2
+        card(2)
+        click('Code', ui.locator('.toolbar'))
+        source.fill(source.input_value()+'\n// Keep this comment\n')
+        page.wait_for_function("""() => {
+          const root=document.querySelector('[data-ui-designer]').shadowRoot;
+          return root.querySelector('.status').textContent===SBUIStrings('Updated preview')
+        }""", timeout=30000)
+        click('Save')
+        review = ui.locator('.popup .pane')
+        review.wait_for()
+        paths = review.locator('summary').all_text_contents()
+        assert any('shop_2.js' in v for v in paths), paths
+        assert any('main.js' in v for v in paths), paths
+        assert '// Keep this comment' in review.text_content()
         assert not errors, errors
         print('Passed offline studio', profile, browser.version)
     except Exception:

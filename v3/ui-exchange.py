@@ -299,10 +299,13 @@ def digest(data):
     return {'size': len(data), 'sha256': sha256(data).hexdigest()}
 
 
-def run(browser, phone, pc, out):
+def round_trip(browser, phone, pc, reverse=False):
+    start, middle = (pc, phone) if reverse else (phone, pc)
+    first = 'desktop' if reverse else 'Android'
+    second = 'Android' if reverse else 'desktop'
     original, returned = {}, {}
-    print('Creating the five designs in a fresh Android editor context', flush=True)
-    with session(browser, phone) as p:
+    print('Creating the five designs in a fresh', first, 'editor context', flush=True)
+    with session(browser, start, reverse) as p:
         for letter, project in CASES.items():
             rows = p.evaluate(CREATE, [letter, *project])
             result = p.evaluate('exportFiles()')
@@ -310,8 +313,8 @@ def run(browser, phone, pc, out):
             original[letter] = result
             print(letter, len(rows), 'planned paths,', len(raw), 'source files,', len(addon), 'compiled files', flush=True)
 
-    print('Opening and editing in an isolated desktop context', flush=True)
-    with session(browser, pc, True) as p:
+    print('Opening and editing in an isolated', second, 'context', flush=True)
+    with session(browser, middle, not reverse) as p:
         for letter, previous in original.items():
             name, ident = CASES[letter]
             if letter == 'E':
@@ -329,8 +332,8 @@ def run(browser, phone, pc, out):
             returned[letter] = result
             print(letter, 'passed', flush=True)
 
-    print('Returning to a new Android context and compiling again', flush=True)
-    with session(browser, phone) as p:
+    print('Returning to a new', first, 'context and compiling again', flush=True)
+    with session(browser, start, reverse) as p:
         for letter, previous in returned.items():
             receive(p, letter, previous)
             result = p.evaluate('exportFiles()')
@@ -340,9 +343,17 @@ def run(browser, phone, pc, out):
             returned[letter] = result
             print(letter, 'passed', flush=True)
 
+    return returned
+
+
+def run(browser, phone, pc, out):
+    returned = round_trip(browser, phone, pc)
+    # Repeat with fresh UUIDs and a different originating platform.
+    round_trip(browser, phone, pc, reverse=True)
     out.mkdir(parents=True, exist_ok=True)
     report = {
         'browser': browser.version, 'deviceVerified': False, 'runtimeVerified': False,
+        'roundTrips': ['Android - Windows - Android', 'Windows - Android - Windows'],
         'inputs': {k: ({'file': src.name, **digest(src.read_bytes())} if src.is_file() else 'prepared assets')
                    for k, src in [('android', phone), ('windows', pc)]},
         'files': {}

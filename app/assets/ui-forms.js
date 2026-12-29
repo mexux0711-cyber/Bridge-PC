@@ -375,6 +375,7 @@ const errors={
  conflict:['The destination already contains a different script. Import it or choose a new path.','El destino ya contiene otro script. Impórtalo o elige otra ruta.'],
  imported:['Only recognized literal values can be changed visually in this script. Use Code for other changes.','Solo se pueden editar los valores literales reconocidos en este script. Para el resto usa Código.'],
  code:['This script uses a dynamic or unsupported pattern. The original code has been preserved.','Este script usa un patrón dinámico o no compatible. Se ha conservado el código original.'],
+ unlinked:['This script will be saved without linking it. Review its code and dependencies before importing it from the pack entry.','Este script se guardará sin vincularlo. Revisa su código y dependencias antes de importarlo desde la entrada del paquete.'],
  parse:['Check JavaScript or TypeScript syntax.','Revisa la sintaxis de JavaScript o TypeScript.'],
  worker:['The offline TypeScript parser was unavailable. Keep this script in Code view.','No se pudo iniciar el analizador de TypeScript. Conserva este script en Código.'],
  ts:['Check that your pack compiles TypeScript to JavaScript before export.','Comprueba que el paquete compile TypeScript a JavaScript antes de exportar.'],
@@ -908,6 +909,33 @@ function signature(doc){
  })};
  return result;
 }
+// Only opt a new, editor-authored module into the normal dependency review.
+// Read the layout from the compiler AST, then compare every executable line
+// against a fresh build. Split all four JS terminators before accepting //
+// comments. Inline edits, extra statements and untrusted imports stay detached.
+function executableLines(text){
+ return text.split(/\r\n|[\r\n\u2028\u2029]/).map(s=>s.trim())
+  .filter(s=>s&&!s.startsWith('//')).join('\n');
+}
+function manualPlan(doc,ctx,source,issues,files){
+ if(own(ctx.files,doc.path))return;
+ const def=doc._import.generated;
+ if(ctx.linkGenerated===doc.path&&doc.manual===true&&def?.id===doc.id){
+  const generated={...def,path:doc.path,kind:doc.kind};
+  const checks=checkDesign(generated,ctx);
+  if(!checks.some(i=>i.severity==='error')&&executableLines(build(generated))===executableLines(source)){
+   const key=p=>p.toLowerCase().replace(/\.[jt]s$/,'.js');
+   if(Object.keys(ctx.files||{}).some(p=>key(p)===key(doc.path))||
+      ctx.library?.some?.(entry=>entry.doc?.id===doc.id&&entry.doc.path!==doc.path)){
+    issues.push(issue('duplicate',doc,ctx));return;
+   }
+   issues.push(...checks);
+   manifestPlan(generated,ctx,files,issues);
+   return;
+  }
+ }
+ if(ctx.files)issues.push(issue('unlinked',doc,ctx,'','warning'));
+}
 function patchImported(doc,ctx){
  const src=doc.source,meta=doc._import;
  const fail=code=>({source:typeof src==='string'?src:'',issues:[issue(code,doc,ctx)],files:{}});
@@ -941,7 +969,9 @@ function patchImported(doc,ctx){
   if(i.type==='slider'&&(!(i.min<i.max)||!(i.step>0)||i.value<i.min||i.value>i.max))issues.push(issue('range',doc,ctx,i.id));
   if(i.type==='dropdown'&&(!Number.isInteger(i.value)||i.value<0||i.value>=i.options.length))issues.push(issue('options',doc,ctx,i.id));
  }
- return {source,files:{[doc.path]:source},issues};
+ const files={[doc.path]:source};
+ if(!issues.some(i=>i.severity==='error'))manualPlan(doc,ctx,source,issues,files);
+ return {source,files:issues.some(i=>i.severity==='error')?{}:files,issues};
 }
 function readSource(source,path,context){
  if(typeof context.inspectSource==='function')return context.inspectSource(source,path);
@@ -975,16 +1005,22 @@ async function parse(source,path,context={}){
   uiVersion,width:320,height:360,items:ast.items||[],source};
  if(ast.body!==undefined)doc.body=ast.body;
  if(ast.submit!==undefined)doc.submit=ast.submit;
+ let candidate;
  if(ast.definition){
   const generated={...doc,...ast.definition,name:ast.definition.title,source,path,kind};
   try{
-   if(!checkDesign(generated).some(x=>x.severity==='error')&&build(generated)===source.replace(/\r\n/g,'\n').replace(/^\ufeff/,''))
-    return generated;
+   if(!checkDesign(generated).some(x=>x.severity==='error')){
+    const expected=build(generated);
+    if(expected===source.replace(/\r\n/g,'\n').replace(/^\ufeff/,''))return generated;
+    if(context.linkGenerated===path&&!own(context.files,path)&&executableLines(expected)===executableLines(source))
+     candidate=runtime(generated);
+   }
   }catch{/* Unrecognized output is always preserved as hand-written source. */}
  }
  const fields=ast.fields||[];
  doc.readOnly=!fields.length;
  doc._import={path,fields,partial:!!(ast.partial||ast.error),worker:ast.error==='worker',baseline:signature(doc)};
+ if(candidate)doc._import.generated=candidate;
  if(own(context.files,path)&&source!==context.files[path])doc._import.before=context.files[path];
  return doc;
 }

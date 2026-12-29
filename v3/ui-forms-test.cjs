@@ -206,6 +206,33 @@ async function tests(){
   globalThis.onmessage({data:{source,path}});
   return result;
  };
+ const fresh={...ctx,inspectSource,linkGenerated:shop.path};
+ const plan=F.generate(shop,fresh);
+ const note=plan.source+'// Keep this note.\r\n';
+ const edited=await F.parse(note,shop.path,fresh);
+ assert.ok(edited._import);
+ assert.deepEqual(Object.keys(F.generate(edited,fresh).files),[shop.path]);
+ edited.manual=true;
+ const authorized=F.generate(edited,fresh);
+ assert.deepEqual(err(authorized),[]);
+ assert.equal(authorized.files[shop.path],note);
+ assert.equal(authorized.files['BP/manifest.json'],plan.files['BP/manifest.json']);
+ assert.equal(authorized.files['BP/scripts/main.js'],plan.files['BP/scripts/main.js']);
+ assert.deepEqual(Object.keys(F.generate(edited,{...fresh,linkGenerated:undefined}).files),[shop.path]);
+ const existing={...fresh,files:{...files,[shop.path]:note}};
+ assert.deepEqual(Object.keys(F.generate(edited,existing).files),[shop.path]);
+ for(const extra of ['world.sendMessage("extra");','// note\u2028world.sendMessage("extra");']){
+  const manual=await F.parse(plan.source+extra,shop.path,fresh);
+  manual.manual=true;
+  const detached=F.generate(manual,fresh);
+  assert.deepEqual(Object.keys(detached.files),[shop.path]);
+  assert.ok(detached.issues.some(i=>i.code==='ui.forms.unlinked'));
+ }
+ const collision={...fresh,files:{...files,'BP/scripts/Shop.ts':'// Keep'}};
+ assert.ok(err(F.generate(edited,collision)).length);
+ const foreign=await F.parse('import { CustomForm } from "@minecraft/server-ui"; new CustomForm(p,"Custom").show();',shop.path,fresh);
+ foreign.manual=true;
+ assert.deepEqual(Object.keys(F.generate(foreign,fresh).files),[shop.path]);
  for(const key of ['shop','settings','menu','dialogue','confirm','category','players','calculator','notification','score','form','ddui']){
   const doc=F.template(key);
   const generated=F.generate(doc,ctx);

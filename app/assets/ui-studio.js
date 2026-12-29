@@ -66,6 +66,24 @@ async function open(pr,options={}){
  let writing=false,delay,revision=0,overlay,graph,invalid='',typing=0,noticeTimer,disposeInspector,screen='start',codeDirty=false,issues=[],collapsed=new Set(),padFrame=0;
  const slot='superior.ui.components.1',savedTemplates='superior.ui.templates.1',recents=draftKey+'.recent';
  const doc=()=>h?.doc;
+ const starters=new WeakSet(),reserved=new Set();
+ let activeDraft='',starter=false;
+ function drafts(){
+  const entries=[];
+  try{
+   for(let i=0;i<localStorage.length;i++){
+    const k=localStorage.key(i);
+    if(k!==draftKey&&!k?.startsWith(draftKey+'.item.'))continue;
+    const data=read(k,null);
+    if(data?.doc)entries.push([k,data]);
+   }
+  }catch{notice(t('Storage full. Export a copy.'),true)}
+  return entries.sort((a,b)=>b[1].at-a[1].at);
+ }
+ function forgetDraft(){
+  clearTimeout(delay);
+  try{if(activeDraft)localStorage.removeItem(activeDraft)}catch{notice(t('Storage full. Export a copy.'),true)}
+ }
  function notice(value,bad=false){
   clearTimeout(noticeTimer);status.classList.toggle('danger',bad);status.textContent=value||'';
   if(!bad)noticeTimer=setTimeout(()=>status.textContent='',5000);
@@ -103,10 +121,25 @@ async function open(pr,options={}){
  }
  function draft(){
   clearTimeout(delay);
-  if(!h||(!dirty()&&!codeDirty))return;
-  if(!c)return;
-  try{remember(draftKey,{doc:doc(),at:Date.now(),code:invalid||undefined,assets:[...c.assets.entries()].map(([p,b])=>[p,encodeData(b)])})}
-  catch{notice(t('Storage full. Export a copy.'),true)}
+  if(!h||(!dirty()&&!codeDirty))return true;
+  if(!c||!activeDraft)return false;
+  try{
+   const used=new Set(doc().items.filter(x=>x.texture).map(x=>P.imagePath(x.texture)));
+   const assets=[...c.assets.entries()].filter(([p])=>used.has(p)).map(([p,b])=>[p,encodeData(b)]);
+   remember(activeDraft,{doc:doc(),at:Date.now(),code:codeDirty?invalid:undefined,assets});
+   return true;
+  }catch{notice(t('Storage full. Export a copy.'),true);return false}
+ }
+ function keepWork(next){
+  if(draft()){next();return}
+  const p=popup('Storage full. Export a copy.');
+  notice('');
+  btn(p,'Save',()=>{dismiss();return review()},'red','save');
+  btn(p,'Cancel',dismiss);
+  btn(p,'Discard draft',()=>{
+   if(!confirm(t('Discard draft?')))return;
+   forgetDraft();dismiss();next();
+  });
  }
  function encodeData(b){let str='';for(let i=0;i<b.length;i+=16384)str+=String.fromCharCode(...b.subarray(i,i+16384));return btoa(str)}
  function schedule(){clearTimeout(delay);delay=setTimeout(draft,450)}
@@ -119,7 +152,7 @@ async function open(pr,options={}){
   if(writing)return;
   if(overlay){dismiss();return}
   if(preview){togglePreview();return}
-  draft();clear();abort.abort();clearTimeout(noticeTimer);P.dispose(c);dialog.close();host.remove();active=null;
+  keepWork(()=>{clear();abort.abort();clearTimeout(noticeTimer);P.dispose(c);dialog.close();host.remove();active=null});
  }
  active={exit,busy:()=>writing};dialog.oncancel=e=>{e.preventDefault();exit()};
  window.addEventListener('pagehide',draft,{signal});
@@ -138,7 +171,7 @@ async function open(pr,options={}){
  function leave(fn){
   if(writing)return;
   if((dirty()||codeDirty)&&!confirm(t('Leave this design? A recovery copy stays on this device.')))return;
-  draft();clear();h=null;invalid='';codeDirty=false;preview=false;focus=false;notice('');fn();
+  keepWork(()=>{clear();h=null;invalid='';codeDirty=false;preview=false;focus=false;notice('');delete c.linkGenerated;fn()});
  }
  function home(){
   clear();screen='start';main.className='body start';
@@ -152,11 +185,12 @@ async function open(pr,options={}){
   btn(actions,'Edit existing interface',browse,'','open');
   btn(actions,'Import interface',importer,'','file');
   btn(actions,'Community templates',()=>gallery('community'),'','layers');
-  const restore=read(draftKey,null);
-  if(restore?.doc){
+  reserved.clear();
+  for(const [key,restore] of drafts()){
+   reserved.add(restore.doc.id);
    const r=el(p,'div','','banner');
-   btn(r,'Resume draft',()=>{for(const [p,v] of restore.assets||[]){const b=Uint8Array.from(atob(v),x=>x.charCodeAt(0));if(P.isPNG(b))c.assets.set(p,b)}start(restore.doc,true,restore.code)},'','time');
-   el(r,'span',restore.doc.name);tool(r,'Discard draft','close',()=>{if(confirm(t('Discard draft?'))){localStorage.removeItem(draftKey);home()}});
+   btn(r,'Resume draft',()=>{for(const [p,v] of restore.assets||[]){const b=Uint8Array.from(atob(v),x=>x.charCodeAt(0));if(!P.isPNG(b)||!ScriptFiles.valid(p)||!/^RP\/textures\/.+\.png$/.test(p))throw Error('Image unavailable');if(c.images.has(p))throw Error('Texture conflict');c.assets.set(p,b)}start(M.check(restore.doc),true,restore.code,key)},'','time');
+   el(r,'span',restore.doc.name);tool(r,'Discard draft','close',()=>{if(confirm(t('Discard draft?'))){localStorage.removeItem(key);home()}});
   }
   const line=el(p,'div','','row');el(line,'h2',t('Start from template'));
   btn(line,'All templates',()=>gallery('all'),'flat','arrow');
@@ -223,7 +257,7 @@ async function open(pr,options={}){
   });
  }
  function newId(base){
-  const used=new Set(c.library.map(o=>o.doc.id));
+  const used=new Set([...reserved,...c.library.map(o=>o.doc.id)]);
   for(const path of sortedFiles())used.add(ScriptFiles.base(path).split('.')[0]);
   return M.unique(base,used);
  }
@@ -257,7 +291,7 @@ async function open(pr,options={}){
  function make(key){
   const id=newId(key),d=jsonKeys.includes(key)?SBJsonUI.preset(key==='blank'?'hud':key,id,lang):SBForms.template(key,id,lang,c);
   if(key==='blank'){d.items=d.items.slice(0,1);Object.assign(d.items[0],{x:0,y:0,w:'100%',h:'100%'});delete d.items[0].animation}
-  d.name=t(templates[key][0]);return d;
+  d.name=t(templates[key][0]);starters.add(d);return d;
  }
  function card(p,key){
   const d=make(key),b=btn(p,d.name,()=>start(d,true),'sample');
@@ -303,10 +337,12 @@ async function open(pr,options={}){
   }
   q.oninput=draw;draw();
  }
- function start(d,isNew=false,code=''){
+ function start(d,isNew=false,code,key){
+  activeDraft=key||draftKey+'.item.'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+  starter=starters.has(d)&&d.kind!=='json';delete c.linkGenerated;
   clear();notice('');screen='design';mode='Design';tab='Library';bottom='';preview=false;focus=false;
-  h=M.history(d);saved=isNew?'':JSON.stringify(d);invalid=code;codeDirty=!!code;
-  if(invalid)mode='Split';
+  h=M.history(d);saved=isNew?'':JSON.stringify(d);invalid=code??'';codeDirty=code!==undefined;
+  if(codeDirty)mode='Split';
   ids=d.items.length?[d.items.find(x=>x.type==='button'||x.type==='label'&&!x.bind)?.id||d.items[0].id]:[];
   profile=matchMedia('(max-width:650px) and (orientation:portrait)').matches?1:d.kind==='json'?0:1;
   state={};editor();if(isNew)schedule();
@@ -328,7 +364,7 @@ async function open(pr,options={}){
  }
  function changed(){
   ids=ids.filter(id=>doc().items.some(n=>n.id===id));revision++;
-  if(dirty())schedule();else{clearTimeout(delay);localStorage.removeItem(draftKey)}
+  if(dirty())schedule();else forgetDraft();
   paint();library();inspect();renderBottom();writeCode();renderTools();
   controls.title.textContent=doc().name+(dirty()?' •':'');
  }
@@ -598,7 +634,7 @@ async function open(pr,options={}){
   run(()=>{state=SBForms.simulate(doc(),state,id,value);paint();inspect();if(state.messages?.length)notice(String(state.messages.at(-1)))});
  }
  function togglePreview(){
-  if(invalid)return notice(t('Check the code first'),true);
+  if(codeDirty)return notice(t('Check the code first'),true);
   preview=!preview;mode='Design';bottom='';pan=false;
   if(preview&&doc().kind!=='json')state=SBForms.simulate(doc(),{});
   editor();if(preview)canvas.play();
@@ -805,7 +841,9 @@ async function open(pr,options={}){
    setTimeout(async()=>{
     if(token!==typing||!ta.isConnected)return;
     try{
-     const before=doc(),d=await P.parse(c,before.path,ta.value);
+     const before=doc();
+     if(starter&&!(before.path in c.files))c.linkGenerated=before.path;
+     const d=await P.parse(c,before.path,ta.value);
      if(token!==typing||!ta.isConnected)return;
      d.id=before.id;d.name=before.name;
      if(d.kind==='json'){d.mount=before.mount;d.register=before.register;d.globals=before.globals}
@@ -814,7 +852,9 @@ async function open(pr,options={}){
      if(d.kind!=='json'&&d._import&&!before._import&&!before.source&&c.files[d.path]===undefined){
       notice(t('Imported script. Review its behavior before running it in Minecraft.'),true);
      }
-     if(d.kind!=='json'&&!before.source&&ta.value!==source){
+     if(d.kind!=='json'&&starter&&d._import&&!(d.path in c.files)){
+      c.linkGenerated=d.path;d.uiVersion=before.uiVersion;d.locale=before.locale;d.manual=true;
+     }else if(d.kind!=='json'&&(before.manual||!before.source&&ta.value!==source)){
       // Imported scripts are always preserved. Switching to source editing is explicit.
       d.manual=true;
      }
@@ -863,7 +903,7 @@ async function open(pr,options={}){
   const result=await P.plan(c,d);if(token!==revision||!active)return;
   const after=typeof next==='function'?next:null;
   if(!result.rows.length){
-   saved=JSON.stringify(d);notice(t('No changes'));if(after){exit();await after()}return;
+   saved=JSON.stringify(d);forgetDraft();notice(t('No changes'));if(after){exit();await after()}return;
   }
   const p=popup('Review changes',true);
   el(p,'p',t('Compare files before saving. A local backup lets you undo the last save.'),'hint');
@@ -883,8 +923,8 @@ async function open(pr,options={}){
    if(token!==revision||writing)throw Error('Project changed');
    writing=true;
    try{
-    await P.commit(c,result);saved=JSON.stringify(d);localStorage.removeItem(draftKey);clearTimeout(delay);
-    remember(recents,[...read(recents,[]).filter(x=>x!==d.id),d.id].slice(-24));
+    await P.commit(c,result);saved=JSON.stringify(d);forgetDraft();starter=false;
+    try{remember(recents,[...read(recents,[]).filter(x=>x!==d.id),d.id].slice(-24))}catch{/* Recent ordering is optional. */}
     dismiss();await refresh();notice(t('Saved')+' · '+d.path);
     controls.title.textContent=d.name;
    }finally{writing=false}
