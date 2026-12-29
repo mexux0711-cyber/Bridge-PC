@@ -48,7 +48,7 @@ The workspace suite tests cancellation and conflicts in an isolated browser stor
 
 ## Release policy
 
-**Windows.** Update the [existing Windows release](https://github.com/mexux0711-cyber/Bridge-PC/releases) for each delivery. Upload the verified installer and portable ZIP under new revision filenames, keeping all previous downloads available at their original URLs. In the release notes, identify the latest revision and link to the exact source commit used to build both packages using its full Git SHA. Create a new Windows beta only when the project owner explicitly requests one.
+**Windows.** Update the [existing Windows release](https://github.com/mexux0711-cyber/Bridge-PC/releases) in place. Upload the new installer and portable ZIP with revision-specific filenames. Verify both public downloads against the approved SHA-256 checksums before removing superseded packages. Keep only the current installer and portable ZIP on the release page. Update both READMEs and replace the release notes with the current download links, checksums and a link to the exact source commit used for both packages. Keep historical changes in the [changelog](CHANGELOG.md). Create a new Windows beta only when the project owner explicitly requests one.
 
 **Android.** For every Android delivery, build a new beta and publish its APK in a new [Android release](https://github.com/mexux0711-cyber/Bridge-Movile/releases) with its own version and tag.
 

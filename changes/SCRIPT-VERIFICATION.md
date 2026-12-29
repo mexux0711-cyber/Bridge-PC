@@ -1,6 +1,6 @@
 # Script import verification · 2026-12-29
 
-These results cover Bridge Mobile 2.7.54 Beta 10 build 11 and Bridge PC 0.1.0 Beta 1 r2. The [detection notes](SCRIPT-DETECTION.md) describe how to extend the classifier and what a static scan can miss. The corresponding source for each updated download is linked in its release notes. The existing tags still identify the initial builds.
+These results cover Bridge Mobile 2.7.54 Beta 10 build 11 and [Bridge PC 0.1.0 Beta 1 r2](https://github.com/mexux0711-cyber/Bridge-PC/tree/4cf565b09a299949dcc12a06e5b35a225e21016e). The [detection notes](SCRIPT-DETECTION.md) describe how to extend the classifier and what a static scan can miss. The existing tags still identify the initial builds.
 
 ## Reproduce the checks
 

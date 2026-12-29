@@ -17,7 +17,7 @@ Use Windows 10 or 11 x64 with .NET Framework 4.8 and the [Microsoft Edge WebView
 - **The installer** adds Superior Bridge to the current user's Start menu. Remove it from Installed apps.
 - **Portable ZIP** needs no setup. Extract the entire folder and open **BridgePC.exe**. Keep the support files beside the executable.
 
-Both downloads were built from [the same source commit](https://github.com/mexux0711-cyber/Bridge-PC/commit/ef8267f7e81a02bdef7985e44ac15cab151a3bf9). Earlier revisions, including Bridge PC r2, remain available on the [Beta 1 release page](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1).
+Both downloads were built from [the same source commit](https://github.com/mexux0711-cyber/Bridge-PC/commit/ef8267f7e81a02bdef7985e44ac15cab151a3bf9).
 
 ### Updating from Bridge PC
 
