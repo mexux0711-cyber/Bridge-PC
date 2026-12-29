@@ -1,6 +1,6 @@
 # Superior Bridge for Windows roadmap
 
-## Minecraft Live Sync · Windows Beta 1 r5 review
+## Minecraft Live Sync · Windows Beta 1 r5 released
 
 - [x] Add isolated Dash compilation, guarded writes and project-specific controls on both platforms.
 - [ ] Verify the device and in-game checks in [the test record](quality/LIVE-RESULTS.md) with a disposable world before relying on hot reload.

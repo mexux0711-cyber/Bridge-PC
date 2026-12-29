@@ -1,10 +1,10 @@
 # Superior Bridge reliability review
 
-IMe and hirxs maintain [Android Beta 13](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta13) and [Windows Beta 1 r4](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1). Keep the Android package, certificate, Windows profile, installation and workspace identifiers unchanged.
+IMe and hirxs maintain [Android Beta 14](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta14) and [Windows Beta 1 r5](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1). Keep the Android package, certificate, Windows profile, installation and workspace identifiers unchanged.
 
-## Live Sync follow-up · Windows Beta 1 r5
+## Minecraft Live Sync · Windows Beta 1 r5 released
 
-Implementation and test procedures are tracked in [Live Sync](LIVE-SYNC.md), [Dash](compile.md) and [the review record](LIVE-RESULTS.md). The earlier public builds and their signed data channel remain separate.
+Implementation and test procedures are tracked in [Live Sync](LIVE-SYNC.md), [Dash](compile.md) and [the verification record](LIVE-RESULTS.md). Windows r5 replaces r4 on the existing release. Android Beta 14 has its own pre-release. Signed definition updates remain separate.
 
 ## Baseline and scope
 

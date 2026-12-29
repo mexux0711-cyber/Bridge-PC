@@ -6,36 +6,36 @@
 
 Create Minecraft Bedrock add-ons on Windows with Superior Bridge. The editor, workshop and schemas work offline. This desktop edition shares its editor with the [Android project](https://github.com/mexux0711-cyber/Bridge-Movile).
 
-## Minecraft Live Sync · Windows Beta 1 r5 review
+## Minecraft Live Sync · Windows Beta 1 r5
 
-Open **Projects → Link to Minecraft** to preview the compiled packs. Use **Ctrl+Alt+M** to open the panel and **Ctrl+Alt+Y** to preview changes. [Guide](quality/LIVE-SYNC.md) · [Checks and limits](quality/LIVE-RESULTS.md). Public downloads below still point to the previous release.
+Save your project, open **Projects → Link to Minecraft** and choose Bedrock or Preview. Check the pack UUIDs and file changes before selecting **Back up and sync**. You can then enable **Synchronize on Save**. Use **Ctrl+Alt+M** to open the panel and **Ctrl+Alt+Y** to preview changes. [Guide](quality/LIVE-SYNC.md) · [Checks and limits](quality/LIVE-RESULTS.md).
 
-## What’s new in Windows r4
+## Checking your add-on
 
-Windows r4 and [Android Beta 13](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta13) share the same Bedrock validation rules. To switch devices, save your work and export a `.brproject` backup.
+Windows r5 and [Android Beta 14](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta14) share the same Bedrock validation rules. To switch devices, save your work and export a `.brproject` backup.
 
 Save your files, then open **Review → Project Diagnostics**. Check the suggested edits before applying a fix. For example, a block in format 1.26.20 or later needs a tag list such as `["dr:wood"]`. The same component on an item or biome keeps its nested list.
 
 **Content Log Analyzer** can group repeated messages and help find the affected file. **Bedrock definitions** lets you review signed data updates without replacing the app. On Windows, **Ctrl+Shift+M** opens diagnostics and **Ctrl+Shift+L** opens the log analyzer.
 
-[Release notes](quality/RELEASE.md) · [Using the new tools](quality/GUIDE.md) · [Checks and limits](quality/RESULTS.md) · [Component changes](changes/BEDROCK.md)
+[Windows setup](desktop/LIVE.md) · [Diagnostics and logs](quality/GUIDE.md) · [Bedrock validation tests](quality/RESULTS.md) · [Component changes](changes/BEDROCK.md)
 
-## Public downloads · Windows x64 · 0.1.0 Beta 1 · r4
+## Public downloads · Windows x64 · 0.1.0 Beta 1 · r5
 
 Choose the installer to update Superior Bridge or the ZIP to run the portable edition.
 
-[**Download the installer**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r4-setup.exe) · [**Portable ZIP**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r4-portable.zip) · [Release notes and checksums](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1)
+[**Download the installer**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r5-setup.exe) · [**Portable ZIP**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r5-portable.zip) · [Release notes and checksums](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1)
 
 Use Windows 10 or 11 x64 with .NET Framework 4.8 and the [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). These beta executables do not have an Authenticode signature. Windows may show an unknown publisher warning.
 
 - **The installer** adds Superior Bridge to the current user's Start menu. Remove it from Installed apps.
 - **Portable ZIP** needs no setup. Extract the entire folder and open **BridgePC.exe**. Keep the support files beside the executable.
 
-Both downloads were built from [the same source commit](https://github.com/mexux0711-cyber/Bridge-PC/commit/89a75915f7bd50085905c104eca035c302353303).
+Both downloads were built from [the same source commit](https://github.com/mexux0711-cyber/Bridge-PC/commit/cd2d504f29d51d6c52bad5559505f21a862a4af7).
 
 ### Updating Superior Bridge or Bridge PC
 
-Close the editor and run the r4 installer under the same Windows account. It updates the existing installation in place. Look for **Superior Bridge** in Start. Your projects, settings and personal templates stay in the same profile. If you use the portable edition, extract the ZIP into a new folder and run **BridgePC.exe**.
+Close the editor and run the r5 installer under the same Windows account. It updates the existing installation in place. Look for **Superior Bridge** in Start. Your projects, settings and personal templates stay in the same profile. If you use the portable edition, extract the ZIP into a new folder and run **BridgePC.exe**.
 
 ## Import and repair scripts
 

@@ -1,15 +1,17 @@
 # Superior Bridge for Windows changelog
 
-## Windows Beta 1 r5 · Unreleased
+## 0.1.0-beta.1 r5 · Windows x64 · 29 December 2026
+
+[Download Windows r5](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) · [Build source](https://github.com/mexux0711-cyber/Bridge-PC/commit/cd2d504f29d51d6c52bad5559505f21a862a4af7) · [Windows setup](desktop/LIVE.md) · [Verification results](quality/LIVE-RESULTS.md)
 
 - Add [Minecraft Live Sync](quality/LIVE-SYNC.md) with explicit UUID matching, first-sync previews, incremental writes, recovery and a local history.
 - Compile saved project content in an isolated Dash worker. Support manual, on-save, project-refresh and watch triggers.
 - Discover GDK and UWP folders for Bedrock and Preview. Guard custom roots, locked files, reparse points and world directories.
-- Connect reload guidance, Project Diagnostics and Content Log Analyzer. See [review results](quality/LIVE-RESULTS.md).
+- Connect reload guidance, Project Diagnostics and Content Log Analyzer. See [test coverage and limits](quality/LIVE-RESULTS.md).
 
 ## 0.1.0-beta.1 r4 · Windows x64 · 29 December 2026
 
-[Download Windows r4](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) · [Build source](https://github.com/mexux0711-cyber/Bridge-PC/commit/89a75915f7bd50085905c104eca035c302353303) · [Release notes](quality/RELEASE.md) and [verification results](quality/RESULTS.md).
+Superseded by r5. [Build source](https://github.com/mexux0711-cyber/Bridge-PC/commit/89a75915f7bd50085905c104eca035c302353303) · [Release notes](quality/RELEASE.md) and [verification results](quality/RESULTS.md).
 
 - Correct block tag arrays from format 1.26.20 and entity timer ranges from 1.26.50 in the text and tree editors. Preserve older formats, item and biome tag objects, and fixed timer values. See [component changes](changes/BEDROCK.md).
 - Add Project Diagnostics with saved-file checks, upgrade previews, selected fixes, a backup and undo. Keep Script API checks tied to the declared dependencies.

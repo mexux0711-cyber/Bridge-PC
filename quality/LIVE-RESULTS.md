@@ -1,10 +1,10 @@
 # Minecraft Live Sync verification · 29 December 2026
 
-[Usage and recovery](LIVE-SYNC.md) · [Compiler checks](compile.md) · [Seven screenshots](https://github.com/mexux0711-cyber/Bridge-Movile/tree/review/live-sync-beta14/evidence/live-sync)
+[Usage and recovery](LIVE-SYNC.md) · [Compiler checks](compile.md) · [Seven screenshots](https://github.com/mexux0711-cyber/Bridge-Movile/tree/v2.7.54-beta14/evidence/live-sync)
 
-## Review artifacts
+## Release files
 
-Android source [65e53fb](https://github.com/mexux0711-cyber/Bridge-Movile/commit/65e53fb2defa555f70e8143b0fa04c53a73548ff) · Windows source [cd2d504](https://github.com/mexux0711-cyber/Bridge-PC/commit/cd2d504f29d51d6c52bad5559505f21a862a4af7). Both use editor snapshot `2026.12.29.2` with 166 shared inputs. These are review builds. Public release assets have not changed.
+Android source [65e53fb](https://github.com/mexux0711-cyber/Bridge-Movile/commit/65e53fb2defa555f70e8143b0fa04c53a73548ff) · Windows source [cd2d504](https://github.com/mexux0711-cyber/Bridge-PC/commit/cd2d504f29d51d6c52bad5559505f21a862a4af7). Both use editor snapshot `2026.12.29.2` with 166 shared inputs. [Android Beta 14](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta14) and [Windows Beta 1 r5](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) are available as pre-releases.
 
 | Artifact | SHA-256 |
 | --- | --- |

@@ -42,7 +42,14 @@ def verify(archive,prefix):
             dest.parent.mkdir(parents=True,exist_ok=True)
             dest.write_bytes(raw)
             if name!='packages.zip':
-                require(raw==(Path('app/assets')/name).read_bytes(),name+' differs from the reviewed source')
+                # Git normalizes tracked text on checkout. Compare the actual bytes
+                # across the two distributions and execute each extracted file as-is.
+                result.append(sha256(raw).digest())
+                source=(Path('app/assets')/name).read_bytes()
+                if name.endswith(('.js','.css')):
+                    raw=raw.replace(b'\r\n',b'\n')
+                    source=source.replace(b'\r\n',b'\n')
+                require(raw==source,name+' differs from the reviewed source')
         with ZipFile(root/'packages.zip') as z:
             require(z.read('packages/common/packIcon.png')==(root/'img/superior.png').read_bytes(),'Incorrect template icon')
         subprocess.run(['node','quality/live-test.cjs',temp],check=True,timeout=60)
@@ -53,7 +60,7 @@ def verify(archive,prefix):
 if __name__=='__main__':
     apk,portable,setup=map(Path,sys.argv[1:])
     check_desktop(setup,portable)
-    require(verify(apk,'assets/')==verify(portable,'BridgePC/assets/'),'Runtime diagnostics differ')
+    require(verify(apk,'assets/')==verify(portable,'BridgePC/assets/'),'Packaged assets or runtime diagnostics differ')
     print('Packaged diagnostics, repairs, logs, signed additions, rollback and default artwork match.')
     for f in [apk,portable,setup]:
         print(sha256(f.read_bytes()).hexdigest(),f.name)

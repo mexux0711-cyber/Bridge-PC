@@ -1,6 +1,6 @@
 # Build and test Superior Bridge for Windows
 
-**Windows Beta 1 r5 · review build** · Windows x64. See [Live Sync notes](quality/LIVE-SYNC.md) and [shared editor verification](#shared-editor-verification).
+**Windows Beta 1 r5 · pre-release** · Windows x64. See [Live Sync notes](quality/LIVE-SYNC.md) and [shared editor verification](#shared-editor-verification).
 
 [Project home](README.md) · [Spanish quick start](README.es.md) · [Installer details](desktop/installer/README.md)
 
@@ -22,7 +22,7 @@ Omit `--package` for a development build. The packages are unsigned. The portabl
 
 ### Windows identity and updates
 
-The [Windows Beta 1 release](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) offers the r4 installer and portable ZIP. Both downloads were built from commit [`89a75915f7bd50085905c104eca035c302353303`](https://github.com/mexux0711-cyber/Bridge-PC/commit/89a75915f7bd50085905c104eca035c302353303). Both packages use the shared Superior Bridge artwork. The Windows host, installer and uninstaller embed one ICO containing the prepared 16, 32, 192 and 256 px PNGs under `app/assets/img/icons`. The toolbar loads the 512 px `img/superior.png` from the local editor.
+The [Windows Beta 1 release](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) offers the r5 installer and portable ZIP. Both downloads were built from commit [`cd2d504f29d51d6c52bad5559505f21a862a4af7`](https://github.com/mexux0711-cyber/Bridge-PC/commit/cd2d504f29d51d6c52bad5559505f21a862a4af7). Both packages use the shared Superior Bridge artwork. The Windows host, installer and uninstaller embed one ICO containing the prepared 16, 32, 192 and 256 px PNGs under `app/assets/img/icons`. The toolbar loads the 512 px `img/superior.png` from the local editor.
 
 Keep the executable name `BridgePC.exe`, WebView2 origin `https://bridgepc.example/`, profile directory, installer inventory and registry key stable across revisions. The physical workspace remains `Bridge PC/projects`. The installer migrates unchanged shortcuts and leaves customized files in place. The isolated installer checks cover legacy inventories, conflicts and rollback.
 
@@ -50,7 +50,7 @@ The workspace suite tests cancellation and conflicts in an isolated browser stor
 
 ## Shared editor verification
 
-Use Node.js 22 or newer for the full quality suite. Run these checks after preparing the assets and before distributing a candidate. Each application includes a local copy of the editor and [reviewed definitions](changes/BEDROCK.md). The second checkout is needed only for the peer comparison. For this release, compare the [paired source revisions](quality/RESULTS.md).
+Use Node.js 22 or newer for the full quality suite. Run these checks after preparing the assets and before distributing a candidate. Each application includes a local copy of the editor and [reviewed definitions](changes/BEDROCK.md). The second checkout is needed only for the peer comparison. For this release, compare the [paired source revisions](quality/LIVE-RESULTS.md).
 
 ```powershell
 python quality/shared.py
@@ -68,7 +68,7 @@ With both local builds available, substitute their actual paths in the following
 python changes/test-packaged.py ../Bridge-Movile/SuperiorBridge-beta14.apk build/desktop/SuperiorBridge-0.1.0-beta.1-win-x64-r5-portable.zip
 ```
 
-See [release results](quality/RESULTS.md), the [schema audit](bedrock/AUDIT.md) and [how to review definition updates](quality/UPDATES.md). Keep signed definition data separate from application signing material. Never commit credentials or private keys.
+See [release results](quality/LIVE-RESULTS.md), the [schema audit](bedrock/AUDIT.md) and [how to review definition updates](quality/UPDATES.md). Keep signed definition data separate from application signing material. Never commit credentials or private keys.
 
 ## Release policy
 
@@ -78,7 +78,7 @@ See [release results](quality/RESULTS.md), the [schema audit](bedrock/AUDIT.md) 
 
 ## Inherited Android build
 
-Run the following Android steps in [Bridge-Movile at Beta 13](https://github.com/mexux0711-cyber/Bridge-Movile/tree/v2.7.54-beta13). The Android files inherited by this Windows checkout describe the older Beta 12 build.
+Run the following Android steps in [Bridge-Movile at Beta 14](https://github.com/mexux0711-cyber/Bridge-Movile/tree/v2.7.54-beta14). The Android files inherited by this Windows checkout describe the older Beta 12 build.
 
 [Project home](README.md) · [Creator guide](GUIDE.md) · [Contributing](CONTRIBUTING.md) · [Script API completions](script-update/SCRIPT-API.md)
 
@@ -103,13 +103,13 @@ bash build.sh
 
 Beta 9 starts a separate installation under `app.ime.bridgemobile`. Its public signing certificate has SHA-256 fingerprint `2260a257037a121715295a7964a1ec986c4c5f9a0858c5d70dbba3b488ba9a4b`. Android requires a matching signature to update an installed copy. A local build signed with a new key cannot update a release signed by IMe. Before uninstalling the existing app, [back up your projects](GUIDE.md#projects-and-backups) and export any private templates you want to keep.
 
-The build writes **`SuperiorBridge-beta13.apk`** and verifies it with `apksigner`. The [Android manifest](https://github.com/mexux0711-cyber/Bridge-Movile/blob/v2.7.54-beta13/app/AndroidManifest.xml) sets `versionName` to `2.7.54-beta13` and `versionCode` to `14`. Different signing keys or timestamps can produce different APK hashes.
+The build writes **`SuperiorBridge-beta14.apk`** and verifies it with `apksigner`. The [Android manifest](https://github.com/mexux0711-cyber/Bridge-Movile/blob/v2.7.54-beta14/app/AndroidManifest.xml) sets `versionName` to `2.7.54-beta14` and `versionCode` to `15`. Different signing keys or timestamps can produce different APK hashes.
 
 For unsigned checks run `bash build.sh --unsigned`. This creates `build/aligned.apk`, which Android cannot install until signed. For a public update, use `BRIDGE_KEYSTORE=/private/path/to/release.p12 bash build.sh --release`. The release path requires an existing keystore and compares the APK's signing certificate against the public release fingerprint. Keep an encrypted backup under the maintainer's control and verify restoration before publishing. Never put passwords or private keys in source control, release assets or chat.
 
 ## Windows checks
 
-From Git Bash on Windows, set JAVA_HOME to JDK 21 and put Python 3.10+, Node.js 20+, curl.exe and tar.exe on PATH. Use `bash build.sh --unsigned` to prepare and verify the inputs and build the APK. [The Windows helper](build-windows.py) downloads Google's Windows Build Tools 35.0.0 and checks its pinned digest. This path accepts only unsigned or release builds. The release mode uses the original external keystore with alias mobile and verifies the expected signer, v2 and v3 signatures, alignment, package name and version. The Android Beta 13 distribution filename is `SuperiorBridge-2.7.54-beta13.apk`.
+From Git Bash on Windows, set JAVA_HOME to JDK 21 and put Python 3.10+, Node.js 20+, curl.exe and tar.exe on PATH. Use `bash build.sh --unsigned` to prepare and verify the inputs and build the APK. [The Windows helper](https://github.com/mexux0711-cyber/Bridge-Movile/blob/v2.7.54-beta14/build-windows.py) downloads Google's Windows Build Tools 35.0.0 and checks its pinned digest. This path accepts only unsigned or release builds. The release mode uses the original external keystore with alias mobile and verifies the expected signer, v2 and v3 signatures, alignment, package name and version. The Android Beta 14 distribution filename is `SuperiorBridge-2.7.54-beta14.apk`.
 
 ## Source map
 
@@ -236,9 +236,9 @@ python changes/test_pack_import.py APP.apk PORTABLE.zip
 node quality/bench.mjs
 ```
 
-See [performance and compatibility](quality/RESULTS.md) for the comparison method and device checks.
+See [performance and compatibility](quality/LIVE-RESULTS.md) for the comparison method and device checks.
 
-## Live Sync checks for this branch
+## Live Sync checks
 
 Run `python desktop/build.py --offline --check --package` with cached dependencies. See [Windows host checks](desktop/LIVE.md).
 

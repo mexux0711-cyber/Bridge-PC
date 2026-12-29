@@ -6,7 +6,9 @@
 
 Pre-releases · 29 December 2026 · IMe and hirxs
 
-[Android APK](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta13) · [Windows installer and portable ZIP](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) · [Windows r4 source](https://github.com/mexux0711-cyber/Bridge-PC/commit/89a75915f7bd50085905c104eca035c302353303) · [Android Beta 13 source](https://github.com/mexux0711-cyber/Bridge-Movile/commit/5653aece4e21a38ffaec4c7347d2693ec42b898e)
+[Android APK](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta13) · [Current Windows downloads](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) · [Windows r4 source](https://github.com/mexux0711-cyber/Bridge-PC/commit/89a75915f7bd50085905c104eca035c302353303) · [Android Beta 13 source](https://github.com/mexux0711-cyber/Bridge-Movile/commit/5653aece4e21a38ffaec4c7347d2693ec42b898e)
+
+Windows r4 has been superseded by [Windows r5 with Minecraft Live Sync](LIVE-SYNC.md). The changes below describe the earlier release.
 
 ## What changed
 
