@@ -1,4 +1,16 @@
-# Bridge Mobile roadmap
+# Bridge PC roadmap
+
+## First desktop milestone
+
+- [ ] Open the local editor on a desktop and expose the workshop through a visible menu or toolbar.
+- [ ] Connect file selection, project storage, backups and exports to desktop file dialogs.
+- [ ] Check keyboard navigation, mouse input, window resizing and offline operation.
+- [ ] Round-trip a Beta 10 project and a private template between both platforms. Check saved files, editable cards, settings and generated scripts.
+- [ ] Define a separate desktop build and test its installer before publishing a PC release.
+
+## Inherited Android roadmap
+
+The entries below describe the [mobile baseline](https://github.com/mexux0711-cyber/Bridge-Movile/tree/v2.7.54-beta10). They record Android work and its outstanding checks.
 
 ## Custom pack settings · Beta 10
 

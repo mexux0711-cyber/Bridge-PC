@@ -1,124 +1,37 @@
-# Bridge Mobile
+# Bridge PC
 
-**English** · [Español](README.es.md)
+**English** · [Español](README.es.md) · [Bridge Mobile for Android](https://github.com/mexux0711-cyber/Bridge-Movile)
 
-Build Minecraft Bedrock add-ons on Android. Draw an item, give it a crafting recipe, and connect it to an event without writing code. You can also open the generated files in the bridge editor.
+Bridge PC is the desktop port of Bridge Mobile for creators of Minecraft Bedrock add-ons. Development starts from [Bridge Mobile 2.7.54 Beta 10](https://github.com/mexux0711-cyber/Bridge-Movile/tree/v2.7.54-beta10). **The desktop version is in development. There is no PC installer yet.**
 
-**[Download the Beta 10 APK](https://github.com/mexux0711-cyber/Bridge-Movile/releases/download/v2.7.54-beta10/BridgeMobile-2.7.54-beta10.apk)** · [Release notes](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta10) · Android 8 or later with an up-to-date Android System WebView
+## Working on both platforms
 
-[Creator guide](GUIDE.md) · [Roadmap](ROADMAP.md) · [Build and test](BUILD.md) · [Contributing](CONTRIBUTING.md) · [Credits](NOTICE.md) · [GPL v3](LICENSE)
+The two projects share their original Git history. Each repository has its own main branch, issue tracker and releases.
 
-Bridge Mobile is an independent Android adaptation of [bridge. v2.7.54](https://github.com/bridge-core/editor/tree/v2.7.54). The editor runs locally in Android System WebView. The file picker, export tools, and standalone text editor use native Android APIs.
-
-<a id="contribuidores"></a>
-
-## Contributors
-
-- [**IMe**](https://github.com/mexux0711-cyber) · Creator and developer
-- [**Hirxs**](https://github.com/Hirxs) · Developer
-
-## Beta 10 · Add-on settings
-
-Open **Create → Add-on settings** in a project. Choose the behavior pack for world rules or the resource pack for player preferences. Try a switch, slider, label, dropdown or multiselect. Preview the controls and review every file before saving. The editor keeps your existing manifest until you approve the migration.
-
-For a first example, add a toggle called **Enable abilities**. Save it in the behavior pack, open **Nodes** and pick the switch ability example. Connect the Yes branch to an effect. Test both values in the simulator. Resource packs offer Molang expressions instead. Learn more in the [settings guide](GUIDE.md#add-on-settings) and [version notes](changes/MANIFEST.md).
-
-**Updating from Beta 9** · Save open files and back up projects, then install the signed APK over the existing app. Keep the existing installation. See [changes and known limits](CHANGELOG.md). The settings change event needs a supported beta Script API. The editor leaves your experiments and API versions alone.
-
-## Beta 9 · Component suggestions
-
-**Moving from Beta 8 or earlier?** Keep the old installation until you have transferred your backups to Bridge Mobile 10. Beta 9 and Beta 10 share a signing identity and package ID (`app.ime.bridgemobile`).
-
-Open a behavior pack file, select `components` in the tree editor or type a property in the JSON editor. Both editors now offer suggestions through Bedrock 1.26.70, including the previously empty 1.26.30–1.26.70 range. Items also work in 1.26.20.
-
-- Choose a block's sound, configure a kinetic weapon or add freezing immunity to an entity.
-- Later file formats keep the last known suggestions offline. **Create → Review → Check compatibility** flags files that may need newer definitions.
-- The editor keeps your saved format. New Minecraft features still need [reviewed definitions](changes/COMPONENTS.md).
-
-## Languages
-
-Bridge Mobile now follows your Android language preferences offline. It uses the first supported language on your list and falls back to English if none match.
-
-- **Editor, toolbar and workshop** support English, Spanish, Brazilian Portuguese, French, German, Russian and Simplified Chinese.
-- **Editor only** also supports Japanese, Korean, Traditional Chinese and Dutch. The toolbar and workshop use English for these four choices.
-
-**Save your work before switching languages.** Tap **Language** on the toolbar or **Create → Data → Change language**. Pick a language or **Use system language**, then tap **Apply and restart**. The app remembers your choice. Switching languages leaves saved project files, names and scripts unchanged.
-
-## Your first add-on
-
-Make a Moon Gem that gives the player 30 seconds of night vision when they sneak while holding it. These steps use the English interface.
-
-1. Tap **Create** → **Follow an example · Moon Gem** → **Create project**. If a project is already open, pick **Quick start** → **Use an example** and give the new project a unique name.
-2. Draw a texture or import a square PNG if you like. Tap **Review changes** → **Add to project**. Copy the command with **Copy command** so you can get the gem in Minecraft.
-3. Tap **Create ability for Moon Gem**. Three connected nodes define the trigger, the item check, and the effect.
-4. Tap **Test**. Choose **Yes** to see the effect, then switch to **No** to see what happens when the player holds a different item. The simulator runs locally without launching Minecraft.
-5. Return to the editor, review the changes, and add the event to the project. Tap **Export .mcaddon**. Open the file in Minecraft, enable both packs in a test world with cheats enabled, run the copied command, hold the gem, and sneak.
-
-Prefer to start with a block? Choose **Create → Quick start**, name the project `Moon Valley`, and keep the suggested namespace. Create a **Block** called `Night Lantern`, set its light level to 12, review the files, and add it to the project. After exporting and enabling both packs, run `/give @s moon_valley:night_lantern 1`.
-
-## Reuse a template
-
-Open **Create → Templates**. The [template library](GUIDE.md#template-library) lets you move an ability between projects without copying the entire add-on.
-
-| Tab | What you can do |
+| Area | Where to work |
 | --- | --- |
-| **Built-in** | Browse 14 offline examples. Search by name or filter by category, difficulty, and Bedrock version. |
-| **My templates** | Save a private template, reuse it in another project, or share a single `.brtemplate.json` file. |
-| **Community** | Try four examples by IMe, check for updates, and save a separate copy. [Submit your own template](CONTRIBUTING.md#share-a-template) for review on GitHub. |
+| PC window, menus, keyboard, mouse and file access | [Bridge-PC](https://github.com/mexux0711-cyber/Bridge-PC) |
+| Android WebView, system picker, touch toolbar and APK | [Bridge-Movile](https://github.com/mexux0711-cyber/Bridge-Movile) |
+| Workshop, event nodes, pack settings, templates and validation | [Editor modules](app/assets), [schema patches](changes) and [tests](v3). Review shared changes in both projects. |
 
-### Try a cooldown
+Keep platform changes separate from shared fixes. To bring a shared fix to this checkout, fetch the mobile branch without its release tags, inspect the relevant commit, then cherry-pick it and run the affected tests. Use the same review process in the other direction. Preserve compatibility with `.brproject`, `.brtemplate.json` and `.mcaddon`.
 
-1. Select **Ability with cooldown**. Choose an item and an effect. Keep the default 30-second cooldown for this example.
-2. Tap **Test → Simulate player → Yes** to simulate a player holding the item. Tap **Activate again** to see why the ability is still on cooldown. **Wait 30 s and activate** advances the simulation immediately.
-3. Return to the template and tap **Use template**. Review and save the event, then tap **Save as template**.
-4. Open **My templates** in another project and select a different item, such as the **Solar Ring**. The original project keeps its own item and settings.
+## Check the starting point
 
-## Workshop tools
+The following tests run with Node.js 20 or newer and need no Android SDK or downloaded editor assets.
 
-| Editor | What you can customize |
-| --- | --- |
-| Item | Appearance, 16 × 16 pixel art, stack size, and enchantment glint |
-| Block | Material, texture, light level, and breaking time |
-| Recipe | Shaped or shapeless crafting, ingredients on a 3 × 3 grid, and output quantity |
-| Golem | Six materials, health, movement speed, and walking animation |
-| Event | Seven triggers, conditions, effects, messages, rewards, variables, delays, and loops |
-| Add-on settings | Behavior and resource controls, translations and a local preview |
-
-Switch between **Guided** and **Nodes** to edit the same event. Search by step name or number, connect distant nodes, duplicate actions, and undo edits. The [six event examples](GUIDE.md#choose-a-template) include a mining reward and a low-health rescue.
-
-**Review** checks manifests, UUIDs, dependencies, and some block and item compatibility issues. **IDs** searches 3,448 entries in the bundled catalog. **Data** lets you refresh that catalog from Mojang's samples or [change the app language](GUIDE.md#change-the-app-language).
-
-## Back up before updating
-
-1. In Beta 8, save open files and finish any draft events. For each project, use **Create → Projects → Save .brproject backup** and choose a folder outside the app.
-2. Export each private template as a separate `.brtemplate.json` file. Unsaved drafts and app preferences stay on the old installation.
-3. In **Bridge Mobile 10**, choose **Create → Projects → Open .brproject backup**. Import templates from **My templates**. Reopen the project and check your files and events before removing any older installation.
-
-| File | Use it for |
-| --- | --- |
-| `.brproject` | Reopen an editable project with **Open .brproject backup**. Backups from Beta 4 onward include up to 100 workshop entries per project. Beta 5 added node layouts and sequences. |
-| `.mcaddon` | Import the saved packs into Minecraft to play. |
-| `.brtemplate.json` | Move one template between devices or share it with another creator. |
-
-Event drafts stay on the device, grouped by project. Tap **Done** to confirm panel edits, then review and save the event to include it in backups and exports. Export private templates separately before clearing app data or changing devices.
-
-## Compatibility and testing
-
-- The workshop and bundled templates work offline. Gallery updates, online services, and some extensions need an internet connection.
-- New projects target Bedrock 1.26.70. Test new features in a separate world, especially those that require experiments.
-- Visual templates require a target of 1.21.130 or later. The entity editor currently creates golems. Material icons are approximate previews.
-- Events use stable `@minecraft/server` 2.12.0 and support up to 40 nodes. The editor includes [offline Script API types](script-update/SCRIPT-API.md) for supported stable 2.x versions of Server and Server UI.
-- Automated tests cover generators, event simulation, workshop controls, migration, and exports in Chromium. Gallery tests use simulated network responses. Testing on a physical Android device and in Minecraft is still pending.
-
-## Development
-
-Read the [build requirements](BUILD.md) first. The initial setup downloads pinned dependencies and checks their integrity. Keep signing keys private and outside version control.
-
-```bash
-git clone https://github.com/mexux0711-cyber/Bridge-Movile.git
-cd Bridge-Movile
-python3 bootstrap.py
-bash build.sh
+```sh
+git clone https://github.com/mexux0711-cyber/Bridge-PC.git
+cd Bridge-PC
+node validator/test.cjs
+node checks3.cjs
+node v3/pack-settings-test.cjs
+node v3/flow-settings-test.cjs
+node v3/template-settings-test.cjs
 ```
 
-We welcome [contributions](CONTRIBUTING.md), especially accessibility testing, small-screen feedback, translations, and Bedrock compatibility reports. See the [roadmap](ROADMAP.md) for outstanding checks.
+See the [desktop roadmap](ROADMAP.md). The inherited [build instructions](BUILD.md) and `build-windows.py` package Android APKs. Desktop packaging is still pending.
+
+## Credits
+
+[IMe](https://github.com/mexux0711-cyber) created and develops Bridge Mobile with [Hirxs](https://github.com/Hirxs). This independent port builds on [bridge. v2.7.54](https://github.com/bridge-core/editor/tree/v2.7.54). See the [GNU GPL v3 license](LICENSE) and [third-party notices](NOTICE.md).

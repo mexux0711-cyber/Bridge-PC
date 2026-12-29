@@ -1,5 +1,7 @@
 # Build and test Bridge Mobile
 
+> This document covers the inherited Android build. For Bridge PC, see the [desktop roadmap](ROADMAP.md) and [offline checks](README.md#check-the-starting-point).
+
 [Project home](README.md) · [Creator guide](GUIDE.md) · [Contributing](CONTRIBUTING.md) · [Script API completions](script-update/SCRIPT-API.md)
 
 ## Requirements
