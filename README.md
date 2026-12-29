@@ -6,7 +6,7 @@
 
 Create Minecraft Bedrock add-ons on Windows with Superior Bridge. The editor, workshop and schemas work offline. This desktop edition shares its editor with the [Android project](https://github.com/mexux0711-cyber/Bridge-Movile).
 
-**Having trouble installing on Android?** The optional [Android installation diagnostics](android-diagnostics/) tool explains installer codes offline and can run a read-only device check with the owner's permission. The Windows editor works without ADB.
+**Having trouble installing on Android?** The optional [Android installation diagnostics](android-diagnostics/) tool explains installer codes offline and can run a read-only device check with the owner's permission. The Windows editor works without ADB. [Download the Windows checker](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-Android-Diagnostics.zip).
 
 ## Minecraft Live Sync · Windows Beta 1 r5
 
@@ -14,7 +14,7 @@ Save your project, open **Projects → Link to Minecraft** and choose Bedrock or
 
 ## Checking your add-on
 
-Windows r5 and [Android Beta 14](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta14) share the same Bedrock validation rules. To switch devices, save your work and export a `.brproject` backup.
+Windows r5 and [Android Beta 15](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta15) share the same Bedrock validation rules. To switch devices, save your work and export a `.brproject` backup.
 
 Save your files, then open **Review → Project Diagnostics**. Check the suggested edits before applying a fix. For example, a block in format 1.26.20 or later needs a tag list such as `["dr:wood"]`. The same component on an item or biome keeps its nested list.
 

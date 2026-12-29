@@ -6,7 +6,7 @@
 
 Crea addons de Minecraft Bedrock en Windows con Superior Bridge. El editor, el taller y los esquemas funcionan sin conexión. Esta edición de escritorio comparte el editor con el [proyecto de Android](https://github.com/mexux0711-cyber/Bridge-Movile).
 
-**¿Problemas al instalar en Android?** La herramienta opcional [Diagnóstico de instalación de Android](android-diagnostics/) explica los códigos en español sin conexión y permite consultar el teléfono en modo de solo lectura con permiso de su propietario. El editor de Windows funciona sin ADB.
+**¿Problemas al instalar en Android?** La herramienta opcional [Diagnóstico de instalación de Android](android-diagnostics/) explica los códigos en español sin conexión y permite consultar el teléfono en modo de solo lectura con permiso de su propietario. El editor de Windows funciona sin ADB. [Descargar diagnóstico para Windows](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-Android-Diagnostics.zip).
 
 ## Minecraft Live Sync · Windows beta 1 r5
 
@@ -14,7 +14,7 @@ Guarda el proyecto, abre **Proyectos → Vincular con Minecraft** y elige Bedroc
 
 ## Revisión del addon
 
-Windows r5 y [Android beta 14](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta14) comparten las mismas reglas de validación de Bedrock. Para cambiar de dispositivo, guarda el proyecto y exporta una copia `.brproject`.
+Windows r5 y [Android beta 15](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta15) comparten las mismas reglas de validación de Bedrock. Para cambiar de dispositivo, guarda el proyecto y exporta una copia `.brproject`.
 
 Guarda los archivos y abre **Revisar → Diagnóstico del proyecto**. Revisa cada cambio antes de aplicarlo. Por ejemplo, los bloques con formato 1.26.20 o posterior usan una lista como `["dr:wood"]`. Los objetos y biomas conservan la lista dentro de un objeto.
 
