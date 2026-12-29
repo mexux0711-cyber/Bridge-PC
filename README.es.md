@@ -6,12 +6,18 @@ Bridge PC es la adaptación para computadora de Bridge Mobile, una herramienta p
 
 ## Windows x64 · 0.1.0 beta 1
 
-[**Descargar el instalador**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/BridgePC-0.1.0-beta.1-win-x64-setup.exe) · [**ZIP portátil**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/BridgePC-0.1.0-beta.1-win-x64-portable.zip) · [Notas y sumas de verificación](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1)
+[**Descargar el instalador**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/BridgePC-0.1.0-beta.1-win-x64-r2-setup.exe) · [**ZIP portátil**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/BridgePC-0.1.0-beta.1-win-x64-r2-portable.zip) · [Notas y sumas de verificación](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1)
 
 Necesitas Windows 10 u 11 x64, .NET Framework 4.8 y [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Los ejecutables de esta beta carecen de firma Authenticode. Windows puede mostrar un aviso de editor desconocido.
 
 - **El instalador** agrega Bridge PC al menú Inicio de tu cuenta. Puedes quitarlo desde Aplicaciones instaladas.
 - **Para usar el ZIP portátil**, extrae la carpeta completa y abre **BridgePC.exe**. Conserva los demás archivos junto al ejecutable.
+
+## Beta 1 · r2 · Importar y reparar scripts
+
+Usa los archivos **r2** de esta misma beta. Abre **Proyectos → Importar scripts** o **Importar carpeta**. El editor recomienda `BP/scripts/` para JavaScript y TypeScript de Minecraft y reserva `BP/commands/` para comandos de Dash. Comprueba las subcarpetas y los conflictos antes de confirmar.
+
+Para corregir una importación anterior, abre **Revisar → Revisar scripts**. Comprueba las referencias y el manifiesto, selecciona los movimientos y pulsa **Crear copia y aplicar**. En **Revisar** puedes deshacer la última operación del proyecto si los archivos afectados siguen intactos. [Pruebas y límites](changes/SCRIPT-VERIFICATION.md).
 
 ## Tu primer proyecto
 

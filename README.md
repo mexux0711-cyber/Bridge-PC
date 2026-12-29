@@ -6,12 +6,18 @@ Bridge PC is the desktop port of Bridge Mobile for creators of Minecraft Bedrock
 
 ## Windows x64 · 0.1.0 Beta 1
 
-[**Download the installer**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/BridgePC-0.1.0-beta.1-win-x64-setup.exe) · [**Portable ZIP**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/BridgePC-0.1.0-beta.1-win-x64-portable.zip) · [Release notes and checksums](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1)
+[**Download the installer**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/BridgePC-0.1.0-beta.1-win-x64-r2-setup.exe) · [**Portable ZIP**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/BridgePC-0.1.0-beta.1-win-x64-r2-portable.zip) · [Release notes and checksums](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1)
 
 Use Windows 10 or 11 x64 with .NET Framework 4.8 and the [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). These beta executables do not have an Authenticode signature. Windows may show an unknown publisher warning.
 
 - **Installer** adds Bridge PC to the current user's Start menu. Remove it from Installed apps.
 - **Portable ZIP** needs no setup. Extract the entire folder and open **BridgePC.exe**. Keep the support files beside the executable.
+
+## Beta 1 · r2 · Import and repair scripts
+
+Use the **r2** downloads from this beta. Choose **Projects → Import scripts** or **Import folder**. The editor recommends `BP/scripts/` for Minecraft JavaScript and TypeScript and reserves `BP/commands/` for Dash commands. Review subfolders and conflicts before you confirm.
+
+To fix a previous import, open **Review → Review scripts**. Check references and the manifest, select moves and choose **Back up and apply**. Use **Review** to undo the last operation in that project while the affected files are unchanged. [Tests and limits](changes/SCRIPT-VERIFICATION.md).
 
 ## First project
 

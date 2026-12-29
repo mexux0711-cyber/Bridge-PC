@@ -1,14 +1,14 @@
 # Bridge Mobile 2.7.54 beta 10
 
-[English guide](GUIDE.md) · **Español** · [Inicio del proyecto](README.es.md) · [Configuración del addon](#configuración-del-addon)
+[English guide](GUIDE.md) · **Español** · [Inicio del proyecto](README.es.md) · [Configuración del addon](#configuración-del-addon) · [Importar y reparar scripts](#importar-y-reparar-scripts)
 
 Guía para crear add-ons de Minecraft Bedrock en Android. **IMe** creó esta adaptación comunitaria de [bridge. v2.7.54](https://github.com/bridge-core/editor/tree/v2.7.54). **IMe** y **Hirxs** forman el equipo de desarrollo. [GPL v3](LICENSE) · [Créditos y licencias](NOTICE.md)
 
 ## Instalar o actualizar
 
-Necesitas Android 8 o posterior y Android System WebView actualizado. Busca `BridgeMobile-2.7.54-beta10.apk` en **Assets** de la [beta 10 para Android](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta10).
+Necesitas Android 8 o posterior y Android System WebView actualizado. Descarga [`BridgeMobile-2.7.54-beta10-build11.apk`](https://github.com/mexux0711-cyber/Bridge-Movile/releases/download/v2.7.54-beta10/BridgeMobile-2.7.54-beta10-build11.apk) desde la [beta 10 para Android](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta10). La compilación 11 incluye la [corrección de la importación de scripts](#importar-y-reparar-scripts).
 
-**Si ya tienes la beta 9, mantenla instalada.** Guarda los archivos y eventos. Para cada proyecto, pulsa **Crear → Proyectos → Guardar copia .brproject** y elige una carpeta fuera de la app. [Exporta las plantillas privadas](#compartir-e-importar) por separado. Abre la APK oficial y elige **Actualizar**. Android exige el mismo identificador (`app.ime.bridgemobile`) y certificado. Si rechaza la actualización, conserva la instalación actual y sus datos. Al terminar, abre un proyecto y comprueba los eventos, las plantillas y el idioma.
+**Si ya tienes la beta 9 o una compilación anterior de la beta 10, mantenla instalada.** Guarda los archivos y eventos. Para cada proyecto, pulsa **Crear → Proyectos → Guardar copia .brproject** y elige una carpeta fuera de la app. [Exporta las plantillas privadas](#compartir-e-importar) por separado. Abre la APK oficial y elige **Actualizar**. Android exige el mismo identificador (`app.ime.bridgemobile`) y certificado. Si rechaza la actualización, conserva la instalación actual y sus datos. Al terminar, abre un proyecto y comprueba los eventos, las plantillas y el idioma.
 
 **Si vienes de la beta 8**, su identificador y su certificado son distintos. Mantén las dos instalaciones durante la transferencia. Guarda los eventos en la beta 8, crea las copias como se indica arriba y exporta cada plantilla privada en un archivo `.brtemplate.json`. En la beta 10 pulsa **Crear → Proyectos → Abrir copia .brproject** e importa las plantillas desde **Mis plantillas**. Los borradores sin guardar y las preferencias quedan en la instalación anterior.
 
@@ -257,6 +257,28 @@ La app guarda los proyectos en almacenamiento privado, separado del navegador. G
 - **Guardar copia .brproject** conserva los archivos guardados y excluye la carpeta `builds`. Desde la beta 4, las copias del taller incluyen hasta 100 fichas con sus dibujos. La beta 5 guarda también los nodos, sus posiciones y las secuencias. Las copias de la beta 3 solo incluían los archivos.
 - **Abrir copia .brproject** recupera las fichas compatibles cuyo archivo principal sigue coincidiendo con el generado. Al importar proyectos antiguos se omiten los ajustes y extensiones globales.
 - **Exportar .mcaddon** prepara los paquetes para jugar. Incluye los scripts generados y deja fuera las fichas editables. Conserva también tu copia `.brproject` si quieres seguir trabajando en los nodos.
+
+## Importar y reparar scripts
+
+En Bridge PC r2 puedes abrir **Proyectos** y **Revisar** directamente en la barra superior. Las instrucciones de instalación y apertura desde Android solo se aplican al móvil.
+
+La compilación 11 de la beta 10 analiza la ruta, el contenido y las referencias del proyecto sin ejecutar el código importado. Los archivos JavaScript y TypeScript de Minecraft van en `BP/scripts/`, incluidos los módulos auxiliares, las llamadas a `runCommand()` y los comandos registrados mediante la Script API de Minecraft. Reserva `BP/commands/` para los comandos de Dash. Al instalar la actualización, los archivos existentes se quedan donde están.
+
+### Importar archivos o una carpeta
+
+1. Abre un proyecto con un paquete de comportamiento. Guarda y cierra las pestañas de los archivos que podrías reemplazar. En **Crear → Proyectos**, pulsa **Importar scripts** para elegir uno o varios archivos `.js`, `.ts` o `.mcfunction`. Usa **Importar carpeta** para conservar las subcarpetas de los módulos. Para un paquete o proyecto completo, usa la importación de proyectos.
+2. En **Revisar destinos**, comprueba cada ruta propuesta. Por ejemplo, si `main.js` importa `./lib/math.js`, conserva `math.js` en la subcarpeta `lib` junto a `main.js`. Revisa los módulos que falten antes de continuar. Puedes cambiar la categoría, **Elegir carpeta manualmente**, **Omitir** un archivo o **Cancelar** el lote. Si abriste un solo archivo desde Android, **Abrir sin importar** permite consultarlo por separado.
+3. Resuelve los conflictos de nombres, incluidos los archivos `.ts` y `.js` que producirían el mismo archivo. Las copias idénticas se omiten. Revisa la lista de archivos existentes antes de marcar **Confirmar reemplazo**. Pulsa **Importar archivos** para aplicar el plan. Si ya elegiste una carpeta en el explorador del paquete, un archivo sin avisos, conflictos ni reemplazos va directamente a esa carpeta.
+
+Puedes importar **hasta 256 archivos**, con un máximo de **2 MiB por archivo y 8 MiB por lote**. También cuentan los demás archivos de la carpeta elegida. Guarda el código en UTF-8. Las rutas admiten hasta 24 partes, incluido el nombre del archivo.
+
+### Reparar una importación anterior
+
+1. Guarda una [copia del proyecto](#copias-y-proyectos). Cierra las pestañas afectadas, incluida la de `manifest.json` si la reparación puede modificarlo. Pulsa **Crear → Revisar → Revisar scripts**.
+2. Selecciona solo los movimientos que reconozcas. Compara las rutas originales y propuestas, las referencias entrantes y salientes y los posibles cambios en el archivo de inicio indicado en `manifest.json`. Una referencia sin resolver o dinámica puede impedir el traslado. Revisa el código antes de intentarlo de nuevo.
+3. Pulsa **Crear copia y aplicar** para confirmar o **Cancelar** para dejar el proyecto como está. La app guarda una copia local de los archivos afectados antes de escribir.
+
+Encontrarás **Deshacer última operación** en la pantalla de confirmación y en **Crear → Revisar**. Comprueba la lista de archivos y confirma. Cada proyecto permite deshacer solo la última importación o reparación de scripts en este dispositivo. Si editas después un archivo afectado, la app bloquea la restauración. Si falla la escritura, intenta recuperar los originales. Si aparece **Reintentar restauración**, revisa los archivos y vuelve a intentarlo antes de iniciar otra importación.
 
 ## Herramientas de Android
 

@@ -1,4 +1,11 @@
-# Bridge Mobile changelog
+# Bridge PC changelog
+
+## 0.1.0 Beta 1 · Windows x64
+
+- **r2** adds offline classification of JS and TS, batch review, reference repair and undo. Monaco refreshes script completions as files and manifest dependencies change. See [checks and limitations](changes/SCRIPT-VERIFICATION.md).
+- The first build introduced the desktop toolbar, folder connections, backup transfer, setup and portable ZIP.
+
+# Inherited Bridge Mobile changelog
 
 ## 2.7.54-beta10 · Add-on settings and Manifest V3
 

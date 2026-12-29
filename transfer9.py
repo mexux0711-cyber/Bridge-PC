@@ -80,6 +80,7 @@ def launch(pw, profile, source, fresh=True):
     try:
         p = ctx.pages[0]
         p.set_default_timeout(18000)
+        p.set_default_navigation_timeout(60000)
         p.on("pageerror", lambda e: errors.append(str(e)))
         p.on("dialog", lambda d: d.accept() if d.type == "beforeunload" else d.dismiss())
         p.route("**/*", route)

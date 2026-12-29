@@ -18,13 +18,14 @@ These instructions use the English interface. Follow the arrows to tap controls 
 | Start from an example or share a creation | [**Create → Templates**](#template-library) |
 | Connect steps or resume a draft | [**Create → Nodes**](#edit-events) |
 | Switch projects or save a backup | [**Create → Projects**](#projects-and-backups) |
+| Import scripts or fix files placed in `commands` | [**Projects** or **Review**](#import-and-repair-scripts) |
 | Check a pack, look up an ID or update the catalog | [**Review**, **IDs** or **Data** in the workshop](#workshop-tools) |
 
 ## Install or update
 
-You need Android 8 or later and an up-to-date Android System WebView. Look for `BridgeMobile-2.7.54-beta10.apk` under **Assets** on the [Beta 10 release page](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta10).
+You need Android 8 or later and an up-to-date Android System WebView. Download [`BridgeMobile-2.7.54-beta10-build11.apk`](https://github.com/mexux0711-cyber/Bridge-Movile/releases/download/v2.7.54-beta10/BridgeMobile-2.7.54-beta10-build11.apk) from the [Beta 10 release page](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta10). Build 11 includes the [script import fix](#import-and-repair-scripts).
 
-**Already using Beta 9?** Keep it installed. Save your files and events, then use **Create → Projects → Save .brproject backup** for each project. Choose a folder outside the app and [export private templates](#share-or-import-one-template) separately. Open the official APK and choose **Update**. Android requires the same app ID (`app.ime.bridgemobile`) and signing certificate. If Android refuses the update, keep the existing app and its data. After updating, reopen a project and check your events, templates and language preference.
+**Already using Beta 9 or an earlier build of Beta 10?** Keep it installed. Save your files and events, then use **Create → Projects → Save .brproject backup** for each project. Choose a folder outside the app and [export private templates](#share-or-import-one-template) separately. Open the official APK and choose **Update**. Android requires the same app ID (`app.ime.bridgemobile`) and signing certificate. If Android refuses the update, keep the existing app and its data. After updating, reopen a project and check your events, templates and language preference.
 
 **Coming from Beta 8?** That release has a different app ID and certificate. Keep both installations while you transfer your projects. Save each event in Beta 8, back up each project as above and export each private template as a separate `.brtemplate.json`. In Beta 10 use **Create → Projects → Open .brproject backup**, then import templates under **My templates**. Unsaved drafts and app preferences stay in the older installation.
 
@@ -306,6 +307,28 @@ Bridge Mobile saves projects in private app storage, separate from your browser.
 | Restore a project | **Open .brproject backup** restores compatible cards when their main file still matches the generated version. Importing older projects skips global settings and extensions. |
 | Play in Minecraft | **Export .mcaddon** bundles both packs and the generated scripts for the game. Keep the `.brproject` backup for editable cards and nodes. |
 | Move a reusable template | Use [**Share template**](#share-or-import-one-template) to export a separate `.brtemplate.json` file. |
+
+## Import and repair scripts
+
+On Bridge PC r2 use **Projects** and **Review** directly from the toolbar. Android installation and file provider details below only apply to the mobile app.
+
+Beta 10 build 11 checks the path, source and project references without running the imported code. Ordinary JavaScript and TypeScript files belong in `BP/scripts/`, including helpers, calls to `runCommand()` and commands registered through the Minecraft Script API. Reserve `BP/commands/` for Dash commands. Installing the update leaves existing files in place.
+
+### Import files or a folder
+
+1. Open a project with a behavior pack. Save and close the tabs for files you might replace. Under **Create → Projects**, tap **Import scripts** for one or more `.js`, `.ts` or `.mcfunction` files. Use **Import folder** to keep nested modules together. Use project import for a complete pack or project.
+2. In **Review destinations**, check each suggested path. For example, if `main.js` imports `./lib/math.js`, keep `lib/math.js` beside it in the same folder tree. Check missing modules before continuing. Change the category, **Choose a folder manually**, **Skip** an entry or **Cancel** the batch. For a single file opened from Android, **Open without importing** lets you inspect it separately.
+3. Resolve name conflicts, including a `.ts` and a `.js` that would produce the same file. Identical copies are skipped. Review the list of existing files before checking **Confirm replacement**. Tap **Import files** to apply the plan. If you already chose a destination in the pack explorer, one file with no warnings, conflicts or replacements goes straight there.
+
+**Script import limits** are 256 files, 2 MiB per file and 8 MiB per batch, including other files in a selected folder. Use UTF-8 for source files. Paths can contain up to 24 parts, including the file name.
+
+### Repair a previous import
+
+1. Save a [project backup](#projects-and-backups). Close the affected tabs, including the manifest if it might change. Tap **Create → Review → Review scripts**.
+2. Select only the suggested moves you recognize. Compare the original and proposed paths, incoming and outgoing references, and any changes to the script entry in `manifest.json`. An unresolved or dynamic reference can block the move. Check the code before trying again.
+3. Tap **Back up and apply** to confirm, or **Cancel** to leave the project unchanged. The app saves a local copy of the affected files before writing.
+
+**Undo last operation** is available from the completion screen and **Create → Review**. Check the listed files and confirm. Each project keeps only its latest script import or repair for undo on this device. Later edits to affected files block restoration. If a write fails, the app tries to restore the originals. If **Retry restore** appears, check the files and retry before starting another import.
 
 ## Android tools
 

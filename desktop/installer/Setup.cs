@@ -13,7 +13,7 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("IMe and Hirxs")]
 [assembly: AssemblyProduct("Bridge PC")]
 [assembly: AssemblyVersion("0.1.0.1")]
-[assembly: AssemblyFileVersion("0.1.0.1")]
+[assembly: AssemblyFileVersion("0.1.0.2")]
 [assembly: AssemblyInformationalVersion("0.1.0-beta.1")]
 [assembly: AssemblyCopyright("IMe and Hirxs · GPL-3.0")]
 #if UNINSTALLER

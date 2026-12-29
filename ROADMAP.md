@@ -7,6 +7,7 @@
 - [x] Check keyboard navigation, mouse input, window resizing and offline operation.
 - [x] Round-trip a Beta 10 project and personal template in three isolated Chromium profiles. Check saved files, editable cards, settings and generated scripts.
 - [x] Define a separate desktop build and test its installer before publishing a PC release.
+- [x] Bring script detection, batch review, reference repair and undo to the desktop editor. Check the installer and portable files in the [r2 verification record](changes/SCRIPT-VERIFICATION.md).
 
 ## Manual checks for the Windows beta
 

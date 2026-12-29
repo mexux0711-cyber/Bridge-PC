@@ -13,8 +13,8 @@ python desktop/build.py --check --package
 The first build downloads missing inputs. The builder verifies the editor assets from [dependencies.json](dependencies.json), the [Script API declarations](script-update/sources.json) and the pinned [Microsoft WebView2 SDK](desktop/build.py). It skips Android build tools. It rebuilds the shared editor, applies desktop changes in a staging folder and compiles the x64 shell and setup program. Use `--offline` to require cached inputs. A mismatch stops the build. Do not change pins to work around a failed download.
 
 - `build/desktop/BridgePC/BridgePC.exe` launches the unpacked app. Keep this build folder disposable. Copy your work outside it.
-- `build/desktop/BridgePC-0.1.0-beta.1-win-x64-portable.zip` contains the full app folder.
-- `build/desktop/BridgePC-0.1.0-beta.1-win-x64-setup.exe` installs per user and includes a separate uninstaller.
+- `build/desktop/BridgePC-0.1.0-beta.1-win-x64-r2-portable.zip` contains the full app folder.
+- `build/desktop/BridgePC-0.1.0-beta.1-win-x64-r2-setup.exe` installs per user and includes a separate uninstaller.
 
 Omit `--package` for a development build. The packages are unsigned. The portable and installed copies use the same persistent per-user profile. Distribution files exclude profiles, test fixtures and the test executable.
 
@@ -180,3 +180,7 @@ python3 migration.py
 Install the APK on a test phone and create a sample project. Check the keyboard, screen rotation, Back button and draft recovery. Export a backup through the system file picker, reopen it and confirm that your edits survived. Check the gallery update on the device. Export the add-on and try it in a Minecraft Bedrock test world.
 
 Save your edits before switching languages. Tap **Language** in the Android toolbar, choose another language and tap **Apply and restart**. Check the toolbar, standalone text editor, workshop and bridge editor. Reopen the app to verify that the choice persists. Select **Use system language**, apply the change and confirm that the app follows the phone's preferred supported language.
+
+## Script imports
+
+See [how detection works](changes/SCRIPT-DETECTION.md) and [how to repeat the checks](changes/SCRIPT-VERIFICATION.md).
