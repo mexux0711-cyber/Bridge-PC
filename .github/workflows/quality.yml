@@ -1,0 +1,34 @@
+name: Verify shared Bedrock editor
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  shared:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python3 quality/shared.py
+      - run: python3 -X utf8 bootstrap.py
+      - run: |
+          node quality/test.mjs
+          node quality/definitions-test.cjs
+          node beta9.cjs
+          node changes/manifest-worker.cjs
+          node changes/bedrock-test.cjs
+          python3 -X utf8 changes/test_routing.py
+          python3 -X utf8 -m unittest discover -s bedrock
+      - name: Compare the independently checked-in editor after integration
+        if: github.ref == 'refs/heads/main'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ${{ github.repository == 'mexux0711-cyber/Bridge-PC' && 'mexux0711-cyber/Bridge-Movile' || 'mexux0711-cyber/Bridge-PC' }}
+          path: build/peer
+          persist-credentials: false
+      - if: github.ref == 'refs/heads/main'
+        run: python3 quality/shared.py --peer build/peer

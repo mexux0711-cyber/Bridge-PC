@@ -21,6 +21,9 @@ with zipfile.ZipFile(data) as z,zipfile.ZipFile(here/'updated.zip','w') as w:
  for f in z.infolist():
   name=f.filename
   raw=fix_entry(name,z.read(f))
+  # Only the built-in default for newly created packs. Existing pack icons are user data.
+  if name=='packages/common/packIcon.png': raw=(assets/'img/superior.png').read_bytes()
+  if name=='packages/minecraftBedrock/lightningCaches.json': raw=encode(bedrock.tag_index(json.loads(raw)))
   if name=='packages/minecraftBedrock/formatVersions.json':
    raw=encode(config)
   if name=='packages/minecraftBedrock/schemas.json':
@@ -37,6 +40,8 @@ with zipfile.ZipFile(data) as z,zipfile.ZipFile(here/'updated.zip','w') as w:
    raw=encode(d)
   w.writestr(f,raw)
 subprocess.run([sys.executable,'script-update/patch.py',str(here/'updated.zip'),str(assets/'packages.zip')],check=True)
+with zipfile.ZipFile(assets/'packages.zip') as prepared:
+ assert prepared.read('packages/common/packIcon.png')==(assets/'img/superior.png').read_bytes()
 size=str((assets/'packages.zip').stat().st_size)
 revision=hashlib.sha256((assets/'packages.zip').read_bytes()).hexdigest()[:16]
 def single(s,old,new):
@@ -78,6 +83,11 @@ export async function mobileOpenCopy(file){return hs({name:file.name,getFile:asy
 
   s+='\nexport async function mobileCompile(project){const service=await project.createDashService("production");await service.build();const folder=await project.fileSystem.getDirectoryHandle("builds/dist");return new rn(folder).package()}\n'
   s=script_index.patch(s)
+  import portable
+  s=portable.patch(s)
+  # Apply only authenticated, inert additions before Monaco and the tree share the data.
+  anchor='async loadStaticSchemas(t,i=!1){if(!hi){const n=await t.getFile(),a=JSON.parse(await n.text());'
+  s=single(s,anchor,anchor+'if(i)await globalThis.SuperiorDefinitions?.apply(a);')
  s=script_import.patch(path.name,s)
  (assets/'assets'/path.name).write_text(s)
 if Path('validator/multi.py').exists() and '--multi' in sys.argv:

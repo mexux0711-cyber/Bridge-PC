@@ -1,0 +1,274 @@
+{
+  "Diagnóstico del proyecto": {
+    "en": "Project Diagnostics",
+    "pt": "Diagnóstico do projeto",
+    "de": "Projektdiagnose",
+    "fr": "Diagnostic du projet",
+    "ru": "Диагностика проекта",
+    "zh": "项目诊断"
+  },
+  "Analizador de registros": {
+    "en": "Content Log Analyzer",
+    "pt": "Analisador de registros",
+    "de": "Protokollanalyse",
+    "fr": "Analyse des journaux",
+    "ru": "Анализ журнала",
+    "zh": "内容日志分析"
+  },
+  "Definiciones de Bedrock": {
+    "en": "Bedrock definitions",
+    "pt": "Definições do Bedrock",
+    "de": "Bedrock-Definitionen",
+    "fr": "Définitions Bedrock",
+    "ru": "Определения Bedrock",
+    "zh": "基岩版定义"
+  },
+  "Errores": {
+    "en": "Errors",
+    "pt": "Erros",
+    "de": "Fehler",
+    "fr": "Erreurs",
+    "ru": "Ошибки",
+    "zh": "错误"
+  },
+  "Avisos": {
+    "en": "Warnings",
+    "pt": "Avisos",
+    "de": "Warnungen",
+    "fr": "Avertissements",
+    "ru": "Предупреждения",
+    "zh": "警告"
+  },
+  "Sugerencias": {
+    "en": "Suggestions",
+    "pt": "Sugestões",
+    "de": "Vorschläge",
+    "fr": "Suggestions",
+    "ru": "Подсказки",
+    "zh": "建议"
+  },
+  "Compatibilidad": {
+    "en": "Compatibility",
+    "pt": "Compatibilidade",
+    "de": "Kompatibilität",
+    "fr": "Compatibilité",
+    "ru": "Совместимость",
+    "zh": "兼容性"
+  },
+  "Funciones obsoletas": {
+    "en": "Deprecated features",
+    "pt": "Recursos obsoletos",
+    "de": "Veraltete Funktionen",
+    "fr": "Fonctions obsolètes",
+    "ru": "Устаревшие функции",
+    "zh": "已弃用功能"
+  },
+  "Abrir archivo": {
+    "en": "Open file",
+    "pt": "Abrir arquivo",
+    "de": "Datei öffnen",
+    "fr": "Ouvrir le fichier",
+    "ru": "Открыть файл",
+    "zh": "打开文件"
+  },
+  "Analizando": {
+    "en": "Scanning",
+    "pt": "Analisando",
+    "de": "Prüfung",
+    "fr": "Analyse",
+    "ru": "Проверка",
+    "zh": "正在分析"
+  },
+  "Analizar texto": {
+    "en": "Analyze text",
+    "pt": "Analisar texto",
+    "de": "Text prüfen",
+    "fr": "Analyser le texte",
+    "ru": "Анализ текста",
+    "zh": "分析文本"
+  },
+  "Buscar actualizaciones": {
+    "en": "Check for updates",
+    "pt": "Verificar atualizações",
+    "de": "Updates suchen",
+    "fr": "Rechercher des mises à jour",
+    "ru": "Проверить обновления",
+    "zh": "检查更新"
+  },
+  "Buscar archivo o mensaje": {
+    "en": "Find a file or message",
+    "pt": "Buscar arquivo ou mensagem",
+    "de": "Datei oder Meldung suchen",
+    "fr": "Rechercher un fichier ou un message",
+    "ru": "Поиск файла или сообщения",
+    "zh": "查找文件或消息"
+  },
+  "Corregir automáticamente": {
+    "en": "Fix automatically",
+    "pt": "Corrigir automaticamente",
+    "de": "Automatisch beheben",
+    "fr": "Corriger automatiquement",
+    "ru": "Исправить автоматически",
+    "zh": "自动修复"
+  },
+  "Detalles": {
+    "en": "Details",
+    "pt": "Detalhes",
+    "de": "Details",
+    "fr": "Détails",
+    "ru": "Подробности",
+    "zh": "详细信息"
+  },
+  "Detener": {
+    "en": "Stop",
+    "pt": "Parar",
+    "de": "Stopp",
+    "fr": "Arrêter",
+    "ru": "Остановить",
+    "zh": "停止"
+  },
+  "Ignorar": {
+    "en": "Ignore",
+    "pt": "Ignorar",
+    "de": "Ignorieren",
+    "fr": "Ignorer",
+    "ru": "Игнорировать",
+    "zh": "忽略"
+  },
+  "Importar paquete": {
+    "en": "Import package",
+    "pt": "Importar pacote",
+    "de": "Paket importieren",
+    "fr": "Importer un paquet",
+    "ru": "Импорт пакета",
+    "zh": "导入包"
+  },
+  "Mostrar ignorados": {
+    "en": "Show ignored",
+    "pt": "Mostrar ignorados",
+    "de": "Ignorierte anzeigen",
+    "fr": "Afficher les éléments ignorés",
+    "ru": "Показать скрытые",
+    "zh": "显示已忽略"
+  },
+  "Más información": {
+    "en": "Learn more",
+    "pt": "Saiba mais",
+    "de": "Mehr erfahren",
+    "fr": "En savoir plus",
+    "ru": "Подробнее",
+    "zh": "了解更多"
+  },
+  "No hay actualizaciones disponibles.": {
+    "en": "No updates available.",
+    "pt": "Não há atualizações disponíveis.",
+    "de": "Keine Updates verfügbar.",
+    "fr": "Aucune mise à jour disponible.",
+    "ru": "Нет доступных обновлений.",
+    "zh": "暂无更新。"
+  },
+  "Pega el registro aquí": {
+    "en": "Paste a log here",
+    "pt": "Cole o registro aqui",
+    "de": "Protokoll hier einfügen",
+    "fr": "Coller le journal ici",
+    "ru": "Вставьте журнал",
+    "zh": "在此粘贴日志"
+  },
+  "Reabre el editor para aplicar los cambios.": {
+    "en": "Reopen the editor to apply changes.",
+    "pt": "Reabra o editor para aplicar as alterações.",
+    "de": "Editor zum Übernehmen neu öffnen.",
+    "fr": "Rouvrez l’éditeur pour appliquer les modifications.",
+    "ru": "Откройте редактор заново.",
+    "zh": "重新打开编辑器以应用更改。"
+  },
+  "Restaurar": {
+    "en": "Restore",
+    "pt": "Restaurar",
+    "de": "Wiederherstellen",
+    "fr": "Restaurer",
+    "ru": "Восстановить",
+    "zh": "恢复"
+  },
+  "Revisar archivo": {
+    "en": "Review file",
+    "pt": "Revisar arquivo",
+    "de": "Datei prüfen",
+    "fr": "Vérifier le fichier",
+    "ru": "Проверить файл",
+    "zh": "检查文件"
+  },
+  "Simular migración": {
+    "en": "Preview migration",
+    "pt": "Simular migração",
+    "de": "Migration prüfen",
+    "fr": "Simuler la migration",
+    "ru": "Проверить миграцию",
+    "zh": "预览迁移"
+  },
+  "Supervisar carpeta": {
+    "en": "Watch folder",
+    "pt": "Monitorar pasta",
+    "de": "Ordner überwachen",
+    "fr": "Surveiller le dossier",
+    "ru": "Следить за папкой",
+    "zh": "监视文件夹"
+  },
+  "Todos": {
+    "en": "All",
+    "pt": "Todos",
+    "de": "Alle",
+    "fr": "Tous",
+    "ru": "Все",
+    "zh": "全部"
+  },
+  "Usar definiciones": {
+    "en": "Use definitions",
+    "pt": "Usar definições",
+    "de": "Übernehmen",
+    "fr": "Utiliser les définitions",
+    "ru": "Применить",
+    "zh": "使用定义"
+  },
+  "Versión objetivo": {
+    "en": "Target version",
+    "pt": "Versão alvo",
+    "de": "Zielversion",
+    "fr": "Version cible",
+    "ru": "Целевая версия",
+    "zh": "目标版本"
+  },
+  "archivos revisados": {
+    "en": "files checked",
+    "pt": "arquivos analisados",
+    "de": "geprüfte Dateien",
+    "fr": "fichiers vérifiés",
+    "ru": "файлов проверено",
+    "zh": "个已检查文件"
+  },
+  "resultados": {
+    "en": "results",
+    "pt": "resultados",
+    "de": "Ergebnisse",
+    "fr": "résultats",
+    "ru": "результатов",
+    "zh": "个结果"
+  },
+  "Diagnóstico": {
+    "en": "Diagnostics",
+    "pt": "Diagnóstico",
+    "de": "Diagnose",
+    "fr": "Diagnostic",
+    "ru": "Анализ",
+    "zh": "诊断"
+  },
+  "Registros": {
+    "en": "Logs",
+    "pt": "Registros",
+    "de": "Protokolle",
+    "fr": "Journaux",
+    "ru": "Журналы",
+    "zh": "日志"
+  }
+}

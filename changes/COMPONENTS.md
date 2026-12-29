@@ -1,6 +1,8 @@
 # Bedrock component suggestions
 
-Bridge Mobile uses the JSON file's `format_version` to choose component suggestions. The project target controls project setup. Changing the target does not rewrite saved files.
+Superior Bridge uses the JSON file's `format_version` to choose component suggestions. The project target controls project setup. Changing the target does not rewrite saved files.
+
+See the [reviewed parser corrections](BEDROCK.md) for block tags, timer ranges, strict entity fields, collision arrays, migration instructions and checks against both compiled applications.
 
 ## What changed in Beta 9
 
@@ -27,7 +29,7 @@ The additions include seven block components, one item component, nine entity co
 - Between two reviewed 1.26 formats, a patch such as 1.26.45 uses the previous snapshot, 1.26.40.
 - A later three-part numeric format uses the last known snapshot. The editor compares major, minor and patch numbers separately, including three-digit patch numbers. Invalid strings do not match. The selector still lists reviewed versions only.
 - The workshop warns when a file is newer than the definitions. An unknown version may also display a version warning in the editor. Existing suggestions remain usable offline.
-- An ID catalog refresh does not fetch schemas, scripts or executable code. New component names, fields and rules need review before being included in a release.
+- The ID catalog and [reviewed definition updates](../bedrock/README.md) are separate. New component names, fields and rules require review. Keep structural migrations and legacy format changes in the tested package compiler.
 
 ## Updating the package
 

@@ -79,7 +79,15 @@ function output(kind,o){
   if(o.art){MobileArt.validate(o,kind);ArtFiles.apply(kind,options,data)}
   raw={['BP/'+kind+'s/'+o.slug+'.json']:data};
  }
- return Object.fromEntries(Object.entries(raw).map(([key,data])=>[key,JSON.stringify(data,null,2)+'\n']));
+ // Validate the generated document at its declared format before any preview
+ // or write. Older cards must still reproduce their original file bytes.
+ return Object.fromEntries(Object.entries(raw).map(([key,data])=>{
+  if(key.startsWith('BP/')&&globalThis.SuperiorBedrock){
+   const issue=SuperiorBedrock.inspect(data).find(x=>x.severity==='error');
+   if(issue)fail([key,issue.component,issue.message,issue.solution].join(' · '));
+  }
+  return [key,JSON.stringify(data,null,2)+'\n'];
+ }));
 }
 function matchesGenerated(kind,options,actual,expected){
  if(actual===expected)return true;

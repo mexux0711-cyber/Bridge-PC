@@ -153,7 +153,7 @@ namespace BridgePCSetup {
             title = new Label { Text = Text, Font = new Font("Segoe UI", 15, FontStyle.Bold),
                 Left = 74, Top = 16, Width = 408, Height = 34 };
             var version = new Label { Left = 76, Top = 50, Width = 409, Height = 24,
-                Text = Setup.VersionText + " r3    ·    Windows x64    ·    IMe & hirxs", ForeColor = Color.DimGray };
+                Text = Setup.VersionText + " r4    ·    Windows x64    ·    IMe & hirxs", ForeColor = Color.DimGray };
             message = new Label { Left = 24, Top = 87, Width = 458, Height = 52, Text = remove ?
                 T("Se quitarán la aplicación y sus accesos directos. Tus proyectos, plantillas y preferencias se conservarán.",
                   "The app and its shortcuts will be removed. Your projects, templates and preferences will be kept.") :

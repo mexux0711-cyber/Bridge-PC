@@ -99,6 +99,7 @@ async function review(token){
  const pr=project();
  if(!pr){p(tr('Abre un proyecto para revisar sus manifiestos.'));return}
  h(pr.displayName);
+ QualityUI.actions(main,pr,close);
  button(main,tr('Revisar scripts'),()=>ScriptImport.review(app));
  button(main,tr('Deshacer última operación'),()=>ScriptImport.undo(app));
  p(tr('Se revisan los archivos guardados. Toca una ruta para abrirla en el editor.'));
@@ -278,8 +279,8 @@ for(const tab of Object.keys(tabs)){
  if(tab==='Nodos')b.setAttribute('aria-label',tr('Editor de nodos'));
 }
 dialog.onclose=()=>{creator.reset();generation++};
-window.workshopBusy=()=>creator.locked()||ScriptImport.busy();
-window.closeWorkshop=()=>{if(ScriptImport.close())return true;if(BridgeLocale.close())return true;if(!dialog.open)return false;if(creator.onBack())return true;close();return true};
+window.workshopBusy=()=>QualityUI.busy()||creator.locked()||ScriptImport.busy();
+window.closeWorkshop=()=>{if(QualityUI.close())return true;if(ScriptImport.close())return true;if(BridgeLocale.close())return true;if(!dialog.open)return false;if(creator.onBack())return true;close();return true};
 window.openWorkshop=async preferred=>{
  if(ScriptImport.busy())return;
  if(BridgeLocale.close())return;

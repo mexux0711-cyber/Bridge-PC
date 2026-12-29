@@ -8,6 +8,12 @@ import re
 ROOT = 'file:///data/packages/minecraftBedrock/schema/'
 DATA = json.loads(Path(__file__).with_name('components.json').read_text())
 TARGETS = [f'1.26.{i}' for i in range(30, 71, 10)]
+# Parse only the reviewed data literal. The offline diagnostics and editor compiler
+# share inclusive boundaries without evaluating JavaScript during the build.
+RULES, _ = json.JSONDecoder().raw_decode(
+    (Path(__file__).resolve().parents[1] / 'app/assets/bedrock-rules.js')
+    .read_text(encoding='utf8').split('  const contract = ', 1)[1])
+assert RULES['stable'] == TARGETS[-1]
 
 
 def version(text):
@@ -42,7 +48,7 @@ def tree_support(js, patterns):
     # comparator here. Leave unrelated user and extension schemas untouched.
     anchor = 'const l=Vs.get(r);if(l===void 0){if(sp.has(r))'
     assert js.count(anchor) == 1
-    patch = '''const l=r==="pattern"&&%s.includes(o)?class extends de{
+    patch = '''const l=r==="pattern"&&(%s.includes(o)||globalThis.SuperiorDefinitions?.pattern?.(o))?class extends de{
       get types(){return []}
       getSchemasFor(){return []}
       getCompletionItems(){return []}
@@ -54,6 +60,95 @@ def tree_support(js, patterns):
 
 def relevant(entry, fmt):
     return version(entry['since']) <= fmt and ('until' not in entry or fmt < version(entry['until']))
+
+
+def tag_index(caches):
+    """Index both locations without disturbing tag: keys on older blocks."""
+    entries = caches['file:///data/packages/minecraftBedrock/lightningCache/block.json']
+    old, = [e for e in entries if e.get('cacheKey') == 'tag']
+    assert old['path'] == 'minecraft:block/components' and 'tag:' in old['script']
+    entries.append({'cacheKey': 'tag', 'path': [
+        'minecraft:block/components/minecraft:tags',
+        'minecraft:block/permutations/*/components/minecraft:tags']})
+    return caches
+
+
+def range_schema(kind='number'):
+    return {'type': 'object', 'additionalProperties': False, 'required': ['min', 'max'],
+            'properties': {'min': {'type': kind}, 'max': {'type': kind}}}
+
+
+def modern_box(component, array):
+    # 26.70 deprecated origin/size *inside arrays*. Their center-based
+    # coordinates are not interchangeable with the new corner coordinates.
+    def vector(value):
+        return {'type': 'array', 'minItems': 3, 'maxItems': 3, 'items': [
+            {'type': 'number', 'minimum': 0, 'maximum': maximum, 'default': value}
+            for maximum in RULES['bounds']]}
+    legacy = component['definitions']['box']
+    assert set(legacy['properties']) == {'origin', 'size'}
+    legacy['minProperties'] = 1
+    array['items'] = {'anyOf': [
+        {'type': 'object', 'additionalProperties': False, 'minProperties': 1,
+         'properties': {'min': vector(0), 'max': vector(16)}},
+        array['items']]}
+
+
+def reviewed_shapes(kind, fmt, index, clone):
+    """Strict parser corrections, applied before the group/permutation forks."""
+    if kind == 'block' and fmt >= version(RULES['blockTags']):
+        tags = clone('tags')
+        assert tags['type'] == 'object' and set(tags['properties']) == {'tags'}
+        # Dynamic enums supply suggestions. A creator's new tag won't be in the index yet.
+        item = tags.pop('properties')['tags']['items']
+        tags.update(type='array', description='Block tags, one namespace:name per entry.',
+                    items={'type': 'string', 'pattern': RULES['tagPattern'],
+                           'anyOf': [item, {'type': 'string'}]})
+        index.setdefault('patternProperties', {})['^tag:'] = {'not': {}}
+    if kind != 'entity' or fmt < version(RULES['timer']):
+        return
+    timer = clone('timer')
+    fields = timer['properties']
+    assert fields['time']['anyOf'][1]['type'] == 'array'
+    del fields['random_interval']
+    fields['time'].update(
+        description='Use seconds or a min/max object. Omit when using weighted choices.',
+        defaultSnippets=[{'body': {'min': 2, 'max': 5}}],
+        anyOf=[range_schema(), {'type': 'number'}])
+    fields['random_time_choices']['items']['properties']['weight']['type'] = 'integer'
+    event = fields['time_down_event']
+    event['anyOf'] = [{'$ref': event.pop('$ref')}, {'type': 'string'}]
+    timer['not'] = {'required': ['time', 'random_time_choices']}
+    if fmt < version(RULES['strictEntities']):
+        return
+    attack = clone('attack')['properties']['damage']
+    assert attack['anyOf'][-1]['type'] == 'array'
+    attack['anyOf'] = [{'type': 'number'}, range_schema()]
+    table = clone('economy_trade_table')['properties']
+    for key in RULES['discounts']:
+        assert table[key]['type'] == 'array'
+        table[key] = dict(range_schema('integer'), title=table[key]['title'])
+    transform = clone('transformation')['properties']
+    for key in RULES['sounds']:
+        sound = transform[key]
+        assert sound['type'] == 'string'
+        transform[key] = {'title': sound['title'], 'type': 'array',
+                          'items': {'type': 'string', 'anyOf': [sound, {'type': 'string'}]}}
+    delay = transform['delay']
+    obj, shorthand = delay.pop('anyOf')
+    assert obj['type'] == 'object' and shorthand['type'] == 'number'
+    delay.update(obj)
+    for key in RULES['nonNegative']:
+        delay['properties'][key]['minimum'] = 0
+    for key in RULES['probabilities']:
+        delay['properties'][key].update(minimum=0, maximum=1)
+    buoyant = clone('buoyant')['properties']
+    assert set(buoyant['movement_type']['enum']) == set(RULES['movements'])
+    buoyant['base_buoyancy']['type'] = 'number'
+    buoyant['liquid_blocks']['items'] = {
+        'anyOf': [{'$ref': '../../../general/blockDescriptor.json'},
+                  {'type': 'string', 'minLength': 1}],
+        'minLength': 1}
 
 
 def edit_object(doc, fields):
@@ -156,11 +251,16 @@ def snapshot(schemas, kind, source, text):
                     obj = {k: component.pop(k) for k in ('type', 'properties', 'required')}
                     component['oneOf'] = [obj, {'type': 'boolean'}]
         if group == 'components':
+            reviewed_shapes(kind, fmt, index,
+                            lambda name: fork(path, props['minecraft:' + name])[1])
             for name, entry in additions.get('variants', {}).items():
                 if relevant(entry, fmt):
                     _, component = fork(path, props[name])
                     array, = [x for x in component['oneOf'] if x.get('type') == 'array']
                     array.update(entry['arrayConstraints'])
+                    if name == 'minecraft:collision_box':
+                        assert entry['since'] == RULES['cornerBoxes']
+                        modern_box(component, array)
                     component['oneOf'].append(deepcopy(entry['schema']))
 
     if kind == 'block':
@@ -170,12 +270,37 @@ def snapshot(schemas, kind, source, text):
         for name, entry in additions['components'].items():
             if entry.get('baseOnly'):
                 perm['allOf'][0]['properties'].pop(name, None)
+                if relevant(entry, fmt):
+                    perm['allOf'].append({'not': {'required': [name]}})
         body['permutations']['items']['properties']['components']['allOf'] = refs
 
     return link['$ref']
 
 
 def patch(schemas, config):
+    # New item and biome tags are declarations. They can be created before
+    # the project cache knows them. Keep reference enums for suggestions.
+    for kind in ('item', 'biome'):
+        uri = ROOT + kind + '/v' + RULES[kind + 'Tags'] + '/components/tags.json'
+        field = schemas[uri]['properties']['tags']
+        assert field['type'] == 'array' and '$ref' in field['items']
+        field['items'] = {'type': 'string', 'anyOf': [field['items'], {'type': 'string'}]}
+    # These misspellings and scalar directions affect the upstream routes too.
+    for release in ('1.21.130', '1.26.0', '1.26.10', '1.26.20'):
+        props = schemas[ROOT + 'entity/v' + release + '/components/_main.json']['properties']
+        assert 'minecraft:vertical_movement_action' not in props
+        props['minecraft:vertical_movement_action'] = props.pop('mincraft:vertical_movement_action')
+    for suffix in ('1.21.130/components/experimental/', '1.26.0/components/'):
+        rule = schemas[ROOT + 'block/v' + suffix + 'connection_rule.json']['properties']
+        directions = rule['enabled_directions']
+        assert directions['type'] == 'string' and set(directions['enum']) == set(RULES['directions'])
+        rule['enabled_directions'] = {'title': directions['title'], 'type': 'array',
+                                      'items': {'type': 'string', 'enum': RULES['directions']}}
+    ids = schemas[ROOT + 'general/reference/identifiers.json']['definitions']
+    voxel = ids['voxel_shape_identifiers']['anyOf'][0]
+    assert voxel['$ref'] == '../../voxelShape/dynamic/identiferEnum.json'
+    assert ROOT + 'voxelShape/dynamic/identifierEnum.json' in schemas
+    voxel['$ref'] = '../../voxelShape/dynamic/identifierEnum.json'
     stable = config['currentStable']
     pattern = newer_than(stable)
     patterns = {pattern}

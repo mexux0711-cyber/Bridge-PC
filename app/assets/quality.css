@@ -1,0 +1,70 @@
+:host{--bg:var(--v-background-base,#fafafa);--surface:var(--v-toolbar-base,#eaeaea);--ink:var(--v-text-base,#222);--link:var(--v-accent-base,#A00012);--brand:var(--v-primary-base,#e50914);--line:#80808044;--bad:#a92a39;--ok:#167546;--warn:#884e07;color-scheme:light}
+:host([data-dark]){--bg:var(--v-background-base,#151515);--surface:var(--v-toolbar-base,#242424);--ink:var(--v-text-base,#eee);--link:var(--v-accent-base,#ff6272);--bad:#ff9298;--ok:#87dfa8;--warn:#ffc16d;color-scheme:dark}
+*{box-sizing:border-box}
+dialog{position:fixed;inset:auto 0 0;margin:auto;padding:0;width:min(100%,920px);max-width:none;height:min(87dvh,820px);max-height:100dvh;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px 12px 0 0;font:14px/1.45 Roboto,system-ui,sans-serif;box-shadow:0 -4px 28px #0003;overflow:hidden}
+dialog[open],main{display:flex;flex-direction:column;min-height:0}
+main{flex:1;overflow:auto}
+dialog::backdrop{background:#0007}
+:host([data-desktop]) dialog{inset:auto 8px 8px auto;width:calc(100% - 16px);height:52vh;min-width:min(460px,98vw);min-height:min(220px,94vh);max-width:99vw;max-height:95vh;resize:both;border-radius:6px;z-index:3000}
+header,nav,.tools,.commands,.path,label{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+header,nav{background:var(--surface);flex-wrap:nowrap;justify-content:space-between}
+nav{overflow:auto;justify-content:flex-start;gap:0}
+header button{border:0;border-bottom:3px solid transparent;white-space:nowrap;font-weight:500;background:none}
+button[aria-current=true]{border-color:var(--brand);color:var(--link)}
+button,input,textarea,select{font:inherit;border:1px solid var(--line);background:var(--surface);color:inherit;border-radius:4px;padding:7px 11px;min-height:36px;min-width:0;max-width:100%}
+[hidden]{display:none!important}
+button{cursor:pointer;overflow-wrap:anywhere}
+button:disabled{opacity:.6;cursor:default}
+button:hover:not(:disabled){box-shadow:inset 0 0 0 50px #80808020}
+:focus-visible{outline:2px solid var(--link);outline-offset:-2px}
+.close{font-size:22px;min-width:44px;padding:3px}
+.tools{padding:6px 14px}
+.tools input[type=search]{flex:1;min-width:170px}
+.version{width:100px}
+textarea{margin:5px 14px;min-height:65px;resize:vertical}
+.status,.note{padding:6px 14px;overflow-wrap:anywhere;font-size:13px}
+.status{border-bottom:1px solid var(--line)}
+.note{background:#8881;margin:0}
+.results{padding:6px 14px 20px;overflow-wrap:anywhere;flex:1;min-height:112px;overflow:auto;overscroll-behavior:contain}
+article{padding:10px 8px;border-bottom:1px solid var(--line)}
+article:last-of-type{border:0}
+article p{white-space:pre-wrap;margin:5px 0}
+article details{font-size:13px;padding:4px 0}
+summary{cursor:pointer}
+code,pre{font:13px/1.5 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+code{padding:2px 5px;background:#8882;border-radius:4px}
+.commands{margin-top:6px}
+.primary{background:var(--brand);color:#fff}
+.link,a{color:var(--link);background:transparent;border:none;text-align:left;padding:2px;min-height:24px}
+.error strong,.minus{color:var(--bad)}
+.warning strong,.compatibility strong,.deprecated strong{color:var(--warn)}
+.plus{color:var(--ok)}
+.diff{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+pre{padding:10px;background:#8881;min-width:0;margin:4px 0}
+label{cursor:pointer}
+input[type=checkbox]{width:20px;accent-color:var(--brand)}
+@media(max-width:670px),(pointer:coarse){
+ button,select,input{min-height:44px}
+ .link{min-height:36px}
+ .tools,.results{padding-inline:9px}
+ .tools button{flex:auto}
+ .tools input[type=search]{min-width:115px}
+ .tools select{max-width:45%}
+ .diff{grid-template-columns:1fr}
+ dialog{height:94dvh}
+ .results{flex:none;overflow:visible}
+ header button{padding-inline:10px}
+}
+@media(max-height:480px){dialog{height:100dvh} .results{flex:none;overflow:visible}}
+
+header nav button{flex:none;max-width:none}
+nav{scrollbar-width:thin}
+:host(:not([data-dark])){--link:#a00012;--bad:#87234f}
+:host([data-dark]){--link:#ff7f89;--bad:#ffadb9}
+@media(max-width:540px){
+ nav{flex:1;justify-content:space-evenly;scrollbar-width:none}
+ header nav button{padding-inline:6px;font-size:13px}
+ .status{font-size:12px}
+ .tools{gap:5px}
+ .tools button,.tools input,.tools select{font-size:13px}
+}

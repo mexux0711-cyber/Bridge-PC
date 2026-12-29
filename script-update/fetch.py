@@ -9,7 +9,8 @@ def fetch(j):
  f=name+'-'+j['version']+'.d.ts'
  assert j.get('license')=='MIT',f
  d=j['dist']
- b=subprocess.check_output(['curl','--max-time','30','--retry','1','-fsSL',d['tarball']])
+ assert d['tarball'].startswith('https://registry.npmjs.org/@minecraft/')
+ b=subprocess.check_output(['curl','--max-time','30','--retry','2','-fsSL',d['tarball']])
  assert 'sha512-'+base64.b64encode(hashlib.sha512(b).digest()).decode()==d['integrity']
  t=tarfile.open(fileobj=io.BytesIO(b))
  print(f,[k for k in t.getnames() if k.endswith('.d.ts')][:5],flush=True)

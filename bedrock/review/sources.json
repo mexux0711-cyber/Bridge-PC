@@ -1,0 +1,26 @@
+{
+  "preview": {
+    "samples": {
+      "changelog": "https://feedback.minecraft.net/hc/en-us/articles/51028856552845-Minecraft-Beta-Preview-27-0-22",
+      "sha256": "8ca5195617cefdcae5460332bdf76850372902ef2eb1ce36fb3b709271e3865c",
+      "tag": "v1.27.0.22-preview"
+    },
+    "schemas": {
+      "commit": "ac89596d9d311d116d34b7436cbefed8fe0fe2bb",
+      "content": "ae2547f73e5b0b6e45be6b818bb997bbb6ccef7d9c5f9037f34840984b0164d6",
+      "tag": "v1.27.0.20-preview"
+    }
+  },
+  "stable": {
+    "samples": {
+      "changelog": "https://feedback.minecraft.net/hc/en-us/articles/50315932701837-Minecraft-Bedrock-Edition-26-70-Changelog",
+      "sha256": "66a5119ac770ca0c3117f1bb2e16066b27fbde3293bb34abdc98ede9d5c3bc3b",
+      "tag": "v1.26.70.3"
+    },
+    "schemas": {
+      "commit": "8d61721e67cbb1f8be08d0a11fe1e82eb5a5cdca",
+      "content": "e9640675b76166eeb710474b518f809a405ecae6e9f749a20370c448042ceb68",
+      "tag": "v1.26.70.3"
+    }
+  }
+}

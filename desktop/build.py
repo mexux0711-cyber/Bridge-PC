@@ -21,7 +21,7 @@ SDK_URL = 'https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/1.0.440
 SDK_HASH = 'ce932a5fc2e49a050839434eec3d31f8ff0b7cb8e2ffcc79cb541b256f4b1f2b'
 COMPILER = Path(os.environ.get('WINDIR',r'C:\Windows')) / 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
 DIST = OUT / 'BridgePC'
-NAME = 'SuperiorBridge-' + VERSION + '-win-x64-r3'
+NAME = 'SuperiorBridge-' + VERSION + '-win-x64-r4'
 ICONS = {16:'favicon-16x16.png', 32:'favicon-32x32.png',
          192:'android-chrome-192x192.png', 256:'favicon-256x256.png'}
 

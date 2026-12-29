@@ -1,4 +1,4 @@
-"""Round-trip a real project and a separate personal template in three profiles.
+"""Round-trip a real project and a separate personal template in four profiles.
 
 Usage: python desktop/transfer_test.py [BridgeMobile-beta10.apk] [BridgePC/assets]
 Set CHROME to a Chromium executable. No sockets, personal files or native picker
@@ -90,6 +90,11 @@ def edit_settings(page, first):
 def audit_backup(page, backup, original, count):
     with ZipFile(BytesIO(backup['buffer'])) as z:
         assert z.testzip() is None
+        assert all(not n.startswith('/') and '\\' not in n and ':' not in n
+                   and '..' not in n.split('/') for n in z.namelist())
+        assert len({n.casefold() for n in z.namelist()}) == len(z.namelist())
+        for path, text in (SCRIPTS if count == 2 else SCRIPTS[:1]):
+            assert z.read(path) == text.encode('utf-8'), path
         manifest = json.loads(z.read('BP/manifest.json'))
         assert manifest['format_version'] == 3
         assert [s['text'] for s in manifest['settings']] == ['Activar habilidades','Intensidad'][:count]
@@ -104,6 +109,22 @@ def audit_backup(page, backup, original, count):
         assert current['files'] == files and current['cards'] == original['cards']
         print(f"Verified {len(files)} pack files, 4 cards, V2 backup and {count} V3 setting(s).", flush=True)
         return current
+
+
+SCRIPTS = [
+    ('BP/scripts/transfer/greeting.js', 'export const greeting = "Olá, ¡mundo! 🌉";\r\n'),
+    ('BP/scripts/transfer/show.ts',
+     'import { greeting } from "./greeting.js";\r\nexport const label: string = greeting;\r\n'),
+]
+
+
+def add_script(page, index):
+    assert page.evaluate("""async ([path,text])=>{
+      const pr=(await import('/assets/main-eeb31a7b.js')).A.instance.project;
+      const snapshot=await ScriptFiles.snapshot(pr);
+      if(snapshot.files.has(path))throw Error('Unexpected transfer fixture collision');
+      return ScriptJournal.commit(pr,snapshot,[{path,text}]);
+    }""", SCRIPTS[index])
 
 
 def restore(page, backup, template, expected, pc):
@@ -147,12 +168,14 @@ def download(page, locator, extension):
 def transfer(pw, temp):
     with mobile.launch(pw, temp/'from-android', APK) as source:
         _, template, original = mobile.prepare(source)
+        add_script(source, 0)
         edit_settings(source, True)
         tap(source, 'Proyectos')
         backup = mobile.export(source, 'Guardar copia .brproject', '.brproject')
         sent = audit_backup(source, backup, original, 1)
     with desktop(pw) as pc:
         restore(pc, backup, template, sent, pc=True)
+        add_script(pc, 1)
         edit_settings(pc, False)
         tap(pc, 'Crear')
         tap(pc, 'Plantillas')
@@ -168,6 +191,11 @@ def transfer(pw, temp):
         edited = audit_backup(pc, returned, original, 2)
     with mobile.launch(pw, temp/'to-android', APK) as dest:
         restore(dest, returned, shared, edited, pc=False)
+        tap(dest, 'Proyectos')
+        final = mobile.export(dest, 'Guardar copia .brproject', '.brproject')
+        assert audit_backup(dest, final, original, 2) == edited
+        tap(dest, 'Crear')
+        dest.get_by_text('Mis creaciones', exact=True).wait_for()
         tap(dest, 'Configuración del addon')
         dest.get_by_text('Intensidad', exact=True).first.wait_for()
         dest.get_by_text('Importar y restaurar', exact=True).click()
@@ -182,10 +210,16 @@ def transfer(pw, temp):
         tap(dest, 'Nodos')
         expect(dest.locator('.fc-node')).to_have_count(5)
         print('Android → PC → Android passed, including personal template, V2 recovery guard and editable graph.')
+    with desktop(pw) as final_pc:
+        restore(final_pc, final, shared, edited, pc=True)
+        final_pc.locator('.rowTitle').filter(has_text='Habilidad con recarga').first.click()
+        tap(final_pc, 'Nodos')
+        expect(final_pc.locator('.fc-node')).to_have_count(5)
+        print('PC → Android → PC passed, including UTF-8/CRLF JS and TS, relative import and editable graph.')
 
 
 if __name__ == '__main__':
     if not __debug__ or not APK.is_file() or not (PC/'desktop.js').is_file():
-        sys.exit('Run with assertions enabled, Android Beta 10 APK and built Windows assets.')
+        sys.exit('Run with assertions enabled, a built Android APK and built Windows assets.')
     with TemporaryDirectory(prefix='bridge-return-') as tmp, sync_playwright() as pw:
         transfer(pw, Path(tmp))

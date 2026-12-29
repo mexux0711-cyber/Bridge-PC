@@ -27,7 +27,7 @@ def patch(source: str) -> str:
             'const{languages:t,Uri:i}=await M();if(!active())return;')
     replace('await a.setup();let r=n.map(l=>{if(typeof l=="string")return[l];',
             'await a.setup();const deps=a.bpManifest?.dependencies;'
-            'a.bpManifest={dependencies:Array.isArray(deps)?deps.filter(x=>x&&typeof x==="object"):[]};'
+            'a.bpManifest={dependencies:globalThis.ScriptIndex.dependencies(deps,n)};'
             'let r=n.map(l=>{if(typeof l=="string")return[l];')
     replace('r.length===0&&(r=n.map(l=>{if(typeof l=="string")return[l];',
             'r.length===0&&!n.some(l=>l?.requires?.dependencies)&&(r=n.map(l=>{if(typeof l=="string")return[l];')

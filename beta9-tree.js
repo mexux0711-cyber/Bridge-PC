@@ -12,26 +12,43 @@ async () => {
     const editor = Object.assign(Object.create(op.prototype), {type:'treeEditor', parent:{getPath:()=>filename},updateSuggestions(){}})
     editor.createSchemaRoot()
     check(editor.schemaRoot?.location?.endsWith('/'+kind+'/main.json'),kind+' file type not recognized')
-    function suggest(version, body, keys) {
+    function suggestions(version, body, keys) {
       const doc = {format_version:version,[id]:{description:{identifier:'treecheck:example'},...body}}
       editor.tree = Ti(editor, doc)
       const node = editor.tree.get([id,...keys])
       editor.selections = [node]
-      return new Set(pi(editor.getSuggestions(node)).filter(x=>['object','array','value'].includes(x.type)).map(x=>x.value))
+      return pi(editor.getSuggestions(node)).filter(x=>['object','array','value'].includes(x.type))
+    }
+    function suggest(version, body, keys) {
+      return new Set(suggestions(version,body,keys).map(x=>x.value))
     }
     counts[kind] = {}
     for (const bad of ['bad', '1.26.80x', '1.27', '0.27.100', '1.26.070']) {
       check(!suggest(bad,{components:{}},['components']).has(newest),kind+' accepted invalid or older '+bad)
     }
-    for (const version of ['1.26.10','1.26.20','1.26.30','1.26.40','1.26.45','1.26.50','1.26.60','1.26.70','1.26.71','1.26.80','1.26.100','1.27.0','2.0.0']) {
+    for (const version of ['1.21.130','1.26.0','1.26.10','1.26.20','1.26.30','1.26.40','1.26.45','1.26.50','1.26.60','1.26.70','1.26.71','1.26.80','1.26.100','1.27.0','2.0.0']) {
       const name = kind+' '+version
       const values = suggest(version,{components:{}},['components'])
       counts[kind][version] = [...values].filter(x=>String(x).startsWith('minecraft:')).length
       check(values.has(basic), name+' missing '+basic)
       const [major,minor,patch] = version.split('.').map(Number)
-      const modern = major > 1 || minor > 26 || patch >= 70
+      const modern = major > 1 || minor > 26 || minor === 26 && patch >= 70
+      if (kind==='block' && (modern || minor===26 && patch>=20)) {
+        const main = suggestions(version,{components:{}},['components'])
+        const perm = suggestions(version,{permutations:[{condition:'true',components:{}}]},['permutations',0,'components'])
+        for(const items of [main,perm]) check(items.some(x=>x.type==='array' && x.value==='minecraft:tags'),name+' missing list tag suggestion')
+      }
+      if (kind==='entity' && (modern || minor===26 && patch>=50)) {
+        const timer='minecraft:timer'
+        const group = {component_groups:{'dr:group':{[timer]:{time:{}}}}}
+        const base = {components:{[timer]:{time:{}}}}
+        const ranges = [suggest(version,base,['components',timer,'time']),
+          suggest(version,group,['component_groups','dr:group',timer,'time'])]
+        for(const fields of ranges) check(fields.has('min') && fields.has('max'),name+' missing timer range keys')
+      }
+      if (kind==='item') check(suggestions(version,{components:{}},['components']).some(x=>x.type==='object' && x.value==='minecraft:tags'),name+' lost item tags object')
       if (kind!=='item') check(values.has(newest)===modern,name+' wrong version for '+newest)
-      if (kind==='item' && (modern || patch >= 30)) {
+      if (kind==='item' && (modern || minor===26 && patch >= 30)) {
         check(values.has(newest),name+' missing '+newest)
         const fields = suggest(version,{components:{[newest]:{damage_conditions:{}}}},['components',newest,'damage_conditions'])
         check(fields.has('min_relative_speed'),name+' missing nested kinetic speed')
