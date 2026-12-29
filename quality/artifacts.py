@@ -1,0 +1,58 @@
+"""Validate three locally built review artifacts, without installing the application."""
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from hashlib import sha256
+from zipfile import ZipFile
+from io import BytesIO
+import subprocess, sys
+
+def require(test,detail):
+    if not test:
+        raise ValueError(detail)
+
+def read_setup(path):
+    # The C# installer embeds the ZIP as a managed resource in the PE section.
+    # Locate its end record, then validate both the payload digest and member set.
+    data=path.read_bytes()
+    end=data.rindex(b'PK\x05\x06')
+    u32=lambda i:int.from_bytes(data[i:i+4],'little')
+    start=end-u32(end+12)-u32(end+16)
+    payload=data[start:end+22]
+    require(payload.startswith(b'PK\x03\x04') and sha256(payload).hexdigest().upper().encode() in data,'Setup payload checksum')
+    return ZipFile(BytesIO(payload))
+
+def check_desktop(setup,portable):
+    with read_setup(setup) as payload,ZipFile(portable) as zipped:
+        expected={k.replace('\\','/'):sha256(payload.read(k)).digest() for k in payload.namelist() if not k.endswith(('/','\\'))}
+        require('Uninstall.exe' in expected,'No uninstaller')
+        expected.pop('Uninstall.exe')
+        files={k.removeprefix('BridgePC/'):sha256(zipped.read(k)).digest() for k in zipped.namelist() if not k.endswith('/')}
+        require(files==expected,'Windows payloads differ')
+        print(len(files),'Windows files match, installer adds Uninstall.exe')
+
+def verify(archive,prefix):
+    common=['bedrock-rules','definitions','content-log','quality-core','quality-ui','script-diagnostics',
+            'script-worker','script-journal','script-files','pack-rules','validate','compat','assets/jsoncParser-9d3282e2']
+    result=[]
+    with TemporaryDirectory() as temp, ZipFile(archive) as pkg:
+        root=Path(temp)
+        for name in [x+'.js' for x in common]+['quality.css','packages.zip','img/superior.png']:
+            raw=pkg.read(prefix+name)
+            dest=root/name
+            dest.parent.mkdir(parents=True,exist_ok=True)
+            dest.write_bytes(raw)
+            if name!='packages.zip':
+                require(raw==(Path('app/assets')/name).read_bytes(),name+' differs from the reviewed source')
+        with ZipFile(root/'packages.zip') as z:
+            require(z.read('packages/common/packIcon.png')==(root/'img/superior.png').read_bytes(),'Incorrect template icon')
+        for test in ['quality/test.mjs','quality/definitions-test.cjs']:
+            result.append(subprocess.check_output(['node',test,temp],timeout=60))
+    return result
+
+if __name__=='__main__':
+    apk,portable,setup=map(Path,sys.argv[1:])
+    check_desktop(setup,portable)
+    require(verify(apk,'assets/')==verify(portable,'BridgePC/assets/'),'Runtime diagnostics differ')
+    print('Packaged diagnostics, repairs, logs, signed additions, rollback and default artwork match.')
+    for f in [apk,portable,setup]:
+        print(sha256(f.read_bytes()).hexdigest(),f.name)

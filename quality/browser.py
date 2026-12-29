@@ -75,6 +75,8 @@ def exercise(p,pc,out,locale):
         assert after==expected,after
         p.evaluate("window.confirm=()=>true")
         tap('Undo last operation','Deshacer última operación')
+        p.wait_for_function("!QualityUI.busy()")
+        panel.get_by_role('button',name='Deshacer última operación' if es else 'Undo last operation',exact=True).wait_for(state='detached')
         ready()
         assert p.evaluate('saved()')==before
         tap('Preview migration','Simular migración')
@@ -94,6 +96,8 @@ def exercise(p,pc,out,locale):
         assert '1.26.70' in saved['BP/entities/legacy.json'] and '"min": 1' in saved['BP/entities/legacy.json']
         assert saved['BP/blocks/oak.json']==before['BP/blocks/oak.json']
         tap('Undo last operation','Deshacer última operación')
+        p.wait_for_function("!QualityUI.busy()")
+        panel.get_by_role('button',name='Deshacer última operación' if es else 'Undo last operation',exact=True).wait_for(state='detached')
         ready()
         assert p.evaluate('saved()')==before
         panel.locator('[data-tab="1"]').click()
@@ -116,6 +120,13 @@ def exercise(p,pc,out,locale):
         if pc:
             p.keyboard.press('Control+Shift+M')
             ready()
+        else:
+            p.evaluate("openWorkshop('Revisar')")
+            p.locator('[data-quality="0"]').first.click()
+            ready()
+        panel.locator('[data-code="block.tags.shape"] button.link').first.click()
+        p.wait_for_function("""async()=>{const app=(await import('/assets/main-eeb31a7b.js')).A.instance;
+           return !!(await app.project.getFileTabWithPath(app.project.absolutePath('BP/blocks/oak.json')))}""")
         print('Verified visual diagnostics, JSONC apply, undo, migration preview, log, authentication and layout.',flush=True)
         return report
     except Exception:
@@ -136,7 +147,7 @@ def run(pw,source,pc,out):
         return req.fulfill(body=data,content_type=mimetypes.guess_type(path)[0] or 'application/octet-stream')
     browser=pw.chromium.launch(executable_path=str(transfer9.CHROME))
     locale='en-US' if pc else 'es-ES'
-    p=browser.new_page(locale=locale,viewport={'width':1366,'height':850} if pc else {'width':390,'height':808},has_touch=not pc,is_mobile=not pc,service_workers='block')
+    p=browser.new_page(locale=locale,color_scheme='dark' if pc else 'light',viewport={'width':1366,'height':850} if pc else {'width':390,'height':808},has_touch=not pc,is_mobile=not pc,service_workers='block')
     p.set_default_timeout(15000)
     errors=[]
     p.on('pageerror',lambda e:errors.append(str(e)))

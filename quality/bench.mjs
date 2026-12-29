@@ -29,6 +29,13 @@ for(const count of [20,250,2000]){
  async function scan(cache){
   const r=await analyze(ctx,{cache});assert.equal(r.results.length,0);return r.reused;
  }
+ // Beta 12's saved-file scan, with the same in-memory documents and no disk latency.
+ globalThis.CreationFiles={root:()=> 'BP'};
+ const fs={directoryExists:async dir=>dir==='BP/blocks',readFilesFromDir:async()=>[...files.keys()].map(path=>({path,name:path.slice(10)})),readJSON:async p=>JSON.parse(files.get(p))};
+ const legacy=await measure(async()=>{
+  const prior=await MobileChecks.scan({fileSystem:fs},()=>true,()=>{});
+  assert.equal(prior.total,count);assert.equal(prior.findings.length,0);
+ });
  const cold=await measure(()=>scan(new Map()));
  const repeat=await measure(()=>scan(cache));
  const reuse=await scan(cache);
@@ -40,5 +47,5 @@ for(const count of [20,250,2000]){
  const log=await measure(async()=>{
   const a=analyzer(ctx);await a.feed('[Block:error] demo:wood invalid minecraft:tags\n'.repeat(count*10));assert.equal(a.rows[0].count,count*10);
  });
- console.log(JSON.stringify({count,baseline,cold,repeat,incremental,reuse,log}));
+ console.log(JSON.stringify({count,baseline,legacy,cold,repeat,incremental,reuse,log}));
 }

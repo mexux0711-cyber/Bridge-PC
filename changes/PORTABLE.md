@@ -26,3 +26,7 @@ python3 desktop/transfer_test.py path/to/android.apk build/desktop/BridgePC/asse
 ```
 
 The exchange exports a backup on Android, opens and edits it on Windows, sends it back to a fresh Android profile, then exports it again to another fresh Windows profile. It compares pack file hashes, checks UTF-8 and CRLF scripts with relative imports, both V3 settings, the V2 recovery guard, a five-node graph, four cards and a separately exported template. These browser tests use simulated Android file selection and Windows browser downloads. They do not cover actual Android storage providers or Minecraft runtime loading.
+
+## Game pack import checks
+
+Run `python changes/test_pack_import.py APP.apk PORTABLE.zip` against both final packages. The fixture opens separate .mcpack files and .mcaddon archives containing folders or nested packs. The first import can reformat manifests and add generator metadata. It should preserve names, UUIDs, dependencies, recipes and language strings. Compare the post-import hashes after closing and reopening each project.

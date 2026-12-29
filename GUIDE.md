@@ -1,6 +1,19 @@
 # Superior Bridge · Creator guide
 
+## Checking a project before export · Windows r4 candidate
+
+These tools are available in the [review build](quality/RELEASE.md). The public Windows r3 download predates them.
+
+1. Save all open files and keep a separate `.brproject` backup. Export personal templates separately if you plan to move to another device.
+2. Choose **Review → Project Diagnostics**. Open a result to review its file, location and suggested change. A compatibility warning means you should check the project against the target Minecraft version.
+3. For a timer range in a 1.26.50 entity, compare `[2,5]` with `{"min":2,"max":5}`. A fixed number of seconds can stay as it is. Close affected tabs and approve only the changes you want. The next repair replaces the previous diagnostics undo point.
+4. Check the saved project again. After testing the add-on in Minecraft, paste or import the log in **Content Log Analyzer**. A possible match needs confirmation. On Windows, **Ctrl+Shift+M** opens diagnostics and **Ctrl+Shift+L** opens the log analyzer.
+
+See the [step-by-step guide](quality/GUIDE.md), [component migration notes](changes/BEDROCK.md) and [definition update guide](quality/UPDATES.md).
+
 On Windows, see the [desktop quick start](README.md#first-project). You can open Create, Projects, Nodes and Review from the toolbar. Android setup below describes the previous mobile edition.
+
+## Workshop guide
 
 [Project home](README.md) · [Español](LEEME.md) · [Beta 10 release](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta10)
 

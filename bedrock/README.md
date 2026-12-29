@@ -43,7 +43,7 @@ The samples input is the text-only `min.zip` asset with the published SHA-256. T
 
 ## CI and permissions
 
-The [upstream workflow](../.github/workflows/bedrock-upstream.yml) runs centrally on the Android repository's `main` branch on Tuesdays and Fridays at 09:17 UTC and supports manual dispatch on that branch. A copy in the PC repository is inert. This prevents duplicate proposals and allows both apps to run and build offline after their inputs have been prepared.
+The [upstream workflow](https://github.com/mexux0711-cyber/Bridge-Movile/blob/review/bedrock-beta13/.github/workflows/bedrock-upstream.yml) runs centrally on the Android repository's `main` branch on Tuesdays and Fridays at 09:17 UTC and supports manual dispatch on that branch. A copy in the PC repository is inert. This prevents duplicate proposals and allows both apps to run and build offline after their inputs have been prepared.
 
 The first job has read access. If metadata changes, it prepares both current editors, runs the worker, manifest and routing checks, compares package entries and checks candidate shape against each app. A separate job receives only review files and opens a draft PR under `automation/bedrock-…`. It cannot sign or automatically publish definitions. The PR never updates `stable.json` or the default branch directly.
 

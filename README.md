@@ -6,7 +6,17 @@
 
 Create Minecraft Bedrock add-ons on Windows with Superior Bridge. The editor, workshop and schemas work offline. This desktop edition shares its editor with the [Android project](https://github.com/mexux0711-cyber/Bridge-Movile).
 
-## Windows x64 · 0.1.0 Beta 1 · r3
+## In review · Windows r4
+
+This checkout builds `0.1.0-beta.1 r4` (Windows x64). The candidate is awaiting approval. The downloads below still point to **Windows r3**.
+
+Save your files, then open **Review → Project Diagnostics**. Check the suggested edits before applying a fix. For example, a block in format 1.26.20 or later needs a tag list such as `["dr:wood"]`. The same component on an item or biome keeps its nested list.
+
+**Content Log Analyzer** can group repeated messages and help find the affected file. **Bedrock definitions** lets you review signed data updates without replacing the app. On Windows, **Ctrl+Shift+M** opens diagnostics and **Ctrl+Shift+L** opens the log analyzer.
+
+[Candidate notes](quality/RELEASE.md) · [Using the new tools](quality/GUIDE.md) · [Checks and limits](quality/RESULTS.md) · [Component changes](changes/BEDROCK.md)
+
+## Public downloads · Windows x64 · 0.1.0 Beta 1 · r3
 
 Bridge PC is now **Superior Bridge**. Revision r3 brings the new icon and red highlights to the editor, toolbar and installer.
 
@@ -56,7 +66,7 @@ The two projects share their original Git history. Each repository has its own m
 | Android WebView, system picker, touch toolbar and APK | [Bridge-Movile](https://github.com/mexux0711-cyber/Bridge-Movile) |
 | Workshop, event nodes, pack settings, templates and validation | [Editor modules](app/assets), [schema patches](changes) and [tests](v3). Review shared changes in both projects. |
 
-Keep platform changes separate from shared fixes. To bring a shared fix to this checkout, fetch the mobile branch without its release tags, inspect the relevant commit, then cherry-pick it and run the affected tests. Use the same review process in the other direction. Preserve compatibility with `.brproject`, `.brtemplate.json` and `.mcaddon`.
+Both checkouts include the same [reviewed editor snapshot](quality/editor.lock.json). Use the [shared checks](BUILD.md#shared-editor-verification) to compare the snapshots before integration. Keep native host changes in the platform that owns them. Preserve compatibility with `.brproject`, `.brtemplate.json` and `.mcaddon`.
 
 ## Shared editor checks
 

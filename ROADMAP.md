@@ -1,5 +1,15 @@
 # Superior Bridge for Windows roadmap
 
+## Windows r4 · In review
+
+- [x] Correct the [versioned component rules](changes/BEDROCK.md) and test the packaged JSON worker and shared generation logic.
+- [x] Compare the Android and Windows editor packages and record [definition differences](bedrock/AUDIT.md).
+- [ ] Review the [diagnostics, migration and log workflow](quality/GUIDE.md) against the [test results and limits](quality/RESULTS.md).
+- [ ] Check an in-place update from r3 and the portable edition on a separate Windows account. Verify file dialogs and folder permissions.
+- [ ] Try a migrated project and its restored backup in a disposable Bedrock world. Confirm timer events and block tags in game.
+- [ ] Review upstream differences before approving any [definition update](quality/UPDATES.md).
+- [ ] Approve the [candidate](quality/RELEASE.md) before changing public downloads.
+
 ## Windows x64 · 0.1.0 Beta 1
 
 - [x] Open the local editor on a desktop and expose the workshop through a visible menu or toolbar.

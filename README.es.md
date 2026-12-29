@@ -6,7 +6,17 @@
 
 Crea addons de Minecraft Bedrock en Windows con Superior Bridge. El editor, el taller y los esquemas funcionan sin conexión. Esta edición de escritorio comparte el editor con el [proyecto de Android](https://github.com/mexux0711-cyber/Bridge-Movile).
 
-## Windows x64 · 0.1.0 beta 1 · r3
+## En revisión · Windows r4
+
+Esta rama prepara `0.1.0-beta.1 r4` (Windows x64). La publicación sigue pendiente de aprobación. Las descargas de abajo corresponden a la versión pública.
+
+Guarda los archivos y abre **Revisar → Diagnóstico del proyecto**. Revisa cada cambio antes de aplicarlo. Por ejemplo, los bloques con formato 1.26.20 o posterior usan una lista como `["dr:wood"]`. Los objetos y biomas conservan la lista dentro de un objeto.
+
+El **Analizador de registros** agrupa mensajes repetidos y ayuda a localizar el archivo afectado. En **Definiciones de Bedrock** puedes revisar actualizaciones de datos firmadas sin reinstalar la aplicación. En Windows, **Ctrl+Mayús+M** abre el diagnóstico y **Ctrl+Mayús+L** abre el analizador.
+
+En inglés · [Notas de la versión candidata](quality/RELEASE.md) · [Guía de herramientas](quality/GUIDE.md) · [Pruebas y límites](quality/RESULTS.md) · [Cambios en componentes](changes/BEDROCK.md)
+
+## Descargas públicas · Windows x64 · 0.1.0 beta 1 · r3
 
 Bridge PC ahora se llama **Superior Bridge**. La revisión r3 incorpora el nuevo icono y detalles en rojo en el editor, la barra de herramientas y el instalador.
 
@@ -56,7 +66,7 @@ Los dos proyectos comparten el historial inicial. Cada repositorio tiene su prop
 | WebView, controles táctiles, selector de Android y APK | [Bridge-Movile](https://github.com/mexux0711-cyber/Bridge-Movile) |
 | Taller, nodos, configuración del addon, plantillas y validación | [Módulos del editor](app/assets), [esquemas](changes) y [pruebas](v3). Los cambios compartidos se revisan en ambas plataformas. |
 
-Mantendremos la compatibilidad con los proyectos `.brproject`, las plantillas `.brtemplate.json` y los addons `.mcaddon`. Los cambios de cada plataforma se incorporan a la otra tras revisar el código y repetir las pruebas correspondientes.
+Mantendremos la compatibilidad con los proyectos `.brproject`, las plantillas `.brtemplate.json` y los addons `.mcaddon`. Ambos repositorios incluyen una [copia verificada del editor](quality/editor.lock.json). Compara las dos copias con las [pruebas compartidas](BUILD.md#shared-editor-verification) y conserva los cambios nativos en su propia plataforma.
 
 Consulta la [hoja de ruta](ROADMAP.md) y las [instrucciones de compilación para Windows](BUILD.md). El script heredado `build-windows.py` genera una APK de Android.
 

@@ -1,5 +1,15 @@
 # Superior Bridge for Windows changelog
 
+## 0.1.0-beta.1 r4 · Windows x64 · In review
+
+The Windows r4 candidate has no public download yet. See [candidate notes](quality/RELEASE.md) and [verification results](quality/RESULTS.md).
+
+- Correct block tag arrays from format 1.26.20 and entity timer ranges from 1.26.50 in the text and tree editors. Preserve older formats, item and biome tag objects, and fixed timer values. See [component changes](changes/BEDROCK.md).
+- Add Project Diagnostics with saved-file checks, upgrade previews, selected fixes, a backup and undo. Keep Script API checks tied to the declared dependencies.
+- Add local Content Log Analyzer filters and repeated-message counts. Match project files where possible and label uncertain matches.
+- Support reviewed definition packages with signature verification, local history and restoration of the bundled data. See [definition updates](quality/UPDATES.md).
+- Check packaged Android and Windows editor data together. Keep the portable project format separate from each device's storage and signing configuration.
+
 ## 0.1.0 Beta 1 · Windows x64
 
 - **[r3](https://github.com/mexux0711-cyber/Bridge-PC/commit/ef8267f7e81a02bdef7985e44ac15cab151a3bf9)** introduces Superior Bridge with new artwork and red highlights across the editor, Windows toolbar and installer. The update preserves the WebView2 profile, project directories and backup formats. Setup migrates the original shortcuts and keeps customized links.

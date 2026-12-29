@@ -1,5 +1,7 @@
 # Superior Bridge · Guía para creadores
 
+[**Windows r4 · 0.1.0-beta.1 r4 · Review candidate**](README.es.md) · [Project Diagnostics & Content Log Analyzer (EN)](quality/GUIDE.md)
+
 En Windows, empieza en [Tu primer proyecto](README.es.md#tu-primer-proyecto). La barra incluye Crear, Proyectos, Nodos y Revisar. Las instrucciones de instalación de Android que siguen corresponden a la edición móvil anterior.
 
 [English guide](GUIDE.md) · **Español** · [Inicio del proyecto](README.es.md) · [Configuración del addon](#configuración-del-addon) · [Importar y reparar scripts](#importar-y-reparar-scripts)
