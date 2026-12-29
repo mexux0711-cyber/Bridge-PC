@@ -11,6 +11,7 @@ const types={
  recipe:[tr('Receta'),tr('Elige los ingredientes y el resultado'),tr('Gema de la luna'),'var(--active)']
 };
 const drawings={
+ ui:'<g fill="none" stroke="currentColor" stroke-width="3"><rect x="3" y="6" width="34" height="28" rx="3"/><path d="M4 14h31M14 15v18M20 21h10M20 27h7"/></g>',
  settings:'<g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4 9h6m9 0h17M4 20h17m9 0h6M4 31h10m9 0h13"/><circle cx="14.5" cy="9" r="4"/><circle cx="25.5" cy="20" r="4"/><circle cx="18.5" cy="31" r="4"/></g>',
  templates:'<path fill="currentColor" d="M3 4h9v32H3zM15 4h7v32h-7zM24 7l7-2 7 29-7 2z"/><path d="M5 12h5m7 0h3M5 28h5m7 0h3" stroke="var(--surface)" stroke-width="2"/>',
  block:'<path d="m20 2 17 9v18l-17 9-17-9V11zm0 4-12 6 12 6 12-6zm-14 9v12l12 6V21zm28 0-12 6v12l12-6z" fill="currentColor" />',
@@ -139,12 +140,16 @@ function start(){
   button(main,tr('Seguir un ejemplo · Gema lunar'),()=>quick(true));
   button(main,tr('Plantillas'),()=>templates.open());
   importButton(main);
+  button(main,'UI Designer',()=>quick(false,()=>{close();return SBDesigner.open(project())}),'block');
   if(getApp().projects.length)button(main,tr('Abrir mis proyectos'),()=>show('Proyectos'));
   return;
  }
  const row=el(main,'div','','job'), name=el(row,'div','');
  el(name,'small',tr('PROYECTO ACTUAL'));el(name,'b',pr.displayName);
  button(row,tr('Cambiar'),()=>show('Proyectos'),'');
+ const design=button(main,'',()=>{close();return SBDesigner.open(pr)},'block pack-link');
+ design.setAttribute('aria-label','UI Designer');
+ symbol(design,'ui','var(--active)');el(design,'b','UI Designer');el(design,'span','HUD · JSON UI · DDUI  ›','meta');
  if(!F.root(pr,'BP')||!F.target(pr)){
   if(F.root(pr,'BP')||F.root(pr,'RP'))settingsButton(main,pr);
   info(tr('Para usar las plantillas necesitas un paquete de comportamiento y un objetivo de 1.21.130 o posterior. Puedes seguir editando tu proyecto en Superior Bridge.'));

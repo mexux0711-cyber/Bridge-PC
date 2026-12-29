@@ -49,7 +49,13 @@ try {
         $version = (Get-Item -LiteralPath $binary).VersionInfo
         Assert-BridgeSetupCheck ($version.ProductName -eq 'Superior Bridge') 'Wrong product name'
         Assert-BridgeSetupCheck ($version.CompanyName -ceq 'IMe and hirxs') 'Wrong developer credits'
-        Assert-BridgeSetupCheck ($version.FileVersion -eq '0.1.0.4') 'Wrong package revision'
+        Assert-BridgeSetupCheck ($version.FileVersion -eq '0.1.0.6') 'Wrong package revision'
+        Assert-BridgeSetupCheck ($version.ProductVersion -eq '0.1.0-beta.1') 'Wrong product version'
+    }
+    foreach ($file in @('ui-designer.js','ui-canvas.js','ui-canvas.css','ui-model.js','ui-json.js',
+            'ui-forms.js','ui-forms-worker.js','ui-strings.js','ui-project.js','ui-inspector.js','ui-studio.js')) {
+        $asset = Join-Path $install ('assets\' + $file)
+        Assert-BridgeSetupCheck ([IO.File]::Exists($asset) -and (Get-Item -LiteralPath $asset).Length -gt 0) "Missing $file"
     }
     foreach ($link in @($start,$desktop)) {
         $shortcut = $shell.CreateShortcut($link)

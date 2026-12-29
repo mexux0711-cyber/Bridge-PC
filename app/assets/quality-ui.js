@@ -102,6 +102,7 @@ async function scan(s,target=''){
  const signal=s.ctrl.signal;
  status(s,t('Analizando')+'…');
  const result=await s.api.analyze(s.ctx,{signal,target,cache:s.cache,progress:n=>status(s,t('Analizando')+' · '+n)});
+ if(!target&&globalThis.SBDesigner)try{result.results.push(...await SBDesigner.diagnose(s.ctx))}catch{ /* Keep other diagnostics available. */ }
  if(s!==session)return;
  const journal=await DiagnosticsJournal.history(s.pr);
  const bar=add(s.body,'div','','tools');
@@ -139,6 +140,7 @@ async function scan(s,target=''){
    if(s.ctx.files.has(item.path))button(path,item.path+':'+item.line+':'+item.column,()=>jump(s,item),'link',t('Abrir archivo'));
    else add(path,'span',item.path);
    if(item.component)add(path,'code',String(item.component));
+   if(item.ui)button(path,'UI Designer',()=>{close();return SBDesigner.open(s.pr,{path:item.ui,id:item.id})});
    add(card,'p',item.message);
    const more=add(card,'details');
    add(more,'summary',t('Detalles')+' · '+(item.version||'')+' · '+item.code);
@@ -232,6 +234,7 @@ async function logs(s,ids){
    if(x.related)add(card,'p',lang('Possible earlier cause · ','Posible causa anterior · ')+x.related,'note');
    if(x.hint)add(card,'p',fixes[x.hint]);
    if(x.path)button(card,x.path+':'+x.line+':'+x.column,()=>jump(s,x),'link',t('Abrir archivo'));
+   if(x.path&&s.ctx.rp&&x.path.startsWith(s.ctx.rp+'/ui/'))button(card,'UI Designer',()=>{close();return SBDesigner.open(s.pr,{path:'RP'+x.path.slice(s.ctx.rp.length)})});
   }
   if(found.length>limit)button(results,t('Mostrar más'),()=>{limit+=32;draw()});
  }

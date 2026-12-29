@@ -280,8 +280,8 @@ for(const tab of Object.keys(tabs)){
  if(tab==='Nodos')b.setAttribute('aria-label',tr('Editor de nodos'));
 }
 dialog.onclose=()=>{creator.reset();generation++};
-window.workshopBusy=()=>globalThis.LiveSyncUI?.busy()||QualityUI.busy()||creator.locked()||ScriptImport.busy();
-window.closeWorkshop=()=>{if(globalThis.LiveSyncUI?.close())return true;if(QualityUI.close())return true;if(ScriptImport.close())return true;if(BridgeLocale.close())return true;if(!dialog.open)return false;if(creator.onBack())return true;close();return true};
+window.workshopBusy=()=>globalThis.SBDesigner?.busy()||globalThis.LiveSyncUI?.busy()||QualityUI.busy()||creator.locked()||ScriptImport.busy();
+window.closeWorkshop=()=>{if(globalThis.SBDesigner?.close())return true;if(globalThis.LiveSyncUI?.close())return true;if(QualityUI.close())return true;if(ScriptImport.close())return true;if(BridgeLocale.close())return true;if(!dialog.open)return false;if(creator.onBack())return true;close();return true};
 window.openWorkshop=async preferred=>{
  if(ScriptImport.busy())return;
  if(BridgeLocale.close())return;

@@ -18,6 +18,10 @@ jobs:
         run: python3 android-sync/check.py
       - run: python3 -X utf8 bootstrap.py
       - run: |
+          node v3/ui-model-test.cjs
+          node v3/ui-json-test.cjs
+          node v3/ui-forms-test.cjs
+          node v3/ui-canvas-test.cjs
           node quality/live-test.cjs
           node quality/test.mjs
           node quality/definitions-test.cjs

@@ -16,12 +16,13 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'build/desktop'
 SOURCE = ROOT / 'desktop'
 VERSION = '0.1.0-beta.1'
+REVISION = 'r6'
 SDK = 'microsoft.web.webview2.1.0.4402.50.nupkg'
 SDK_URL = 'https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/1.0.4402.50/' + SDK
 SDK_HASH = 'ce932a5fc2e49a050839434eec3d31f8ff0b7cb8e2ffcc79cb541b256f4b1f2b'
 COMPILER = Path(os.environ.get('WINDIR',r'C:\Windows')) / 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
 DIST = OUT / 'BridgePC'
-NAME = 'SuperiorBridge-' + VERSION + '-win-x64-r5'
+NAME = 'SuperiorBridge-' + VERSION + '-win-x64-' + REVISION
 ICONS = {16:'favicon-16x16.png', 32:'favicon-32x32.png',
          192:'android-chrome-192x192.png', 256:'favicon-256x256.png'}
 
@@ -91,6 +92,14 @@ def copy_editor(dist,pins):
     for code in ['es','pt','de','fr','ru','zh-CN','zh-TW']:
         files.add(root/'assets'/(code+'-mobile.js'))
     files.discard(root/'android.js')
+    # The Designer loads these files on demand. Startup alone cannot prove
+    # that all of them made it into the installer and portable copy.
+    designer = {root/('ui-'+name+'.js') for name in (
+        'designer','canvas','model','forms','forms-worker','json','strings','project','action-board','inspector','studio'
+    )} | {root/'ui-canvas.css',root/'ui-studio.css',root/'img/sb_pixel.png',root/'img/sb_gem.png'}
+    missing = sorted(str(f) for f in designer if f not in files or not f.is_file() or not f.stat().st_size)
+    if missing:
+        raise ValueError('Missing or untracked UI Designer assets: '+', '.join(missing))
     for f in sorted(files):
         out = target/f.relative_to(root)
         out.parent.mkdir(exist_ok=True,parents=True)
@@ -110,7 +119,7 @@ def copy_editor(dist,pins):
         'const superiorRepository="https://github.com/mexux0711-cyber/Bridge-PC";')
     # The native toolbar already names the app. Keep the version control
     # next to the project menu concise and leave the upstream version in About.
-    source=replace_once(source,'e._v(" Superior Bridge ")',f'e._v(" v{VERSION} ")')
+    source=replace_once(source,'e._v(" Superior Bridge ")',f'e._v(" v{VERSION} {REVISION} ")')
     # The browser edition advertises another desktop installer in its toolbar.
     source=replace_once(source,'$y(s),Iy(s),ky(s),Dy(s),Ey(s),My()}','$y(s),Iy(s),ky(s),Dy(s),Ey(s)}')
     # Avoid the upstream welcome announcement request on each offline startup.

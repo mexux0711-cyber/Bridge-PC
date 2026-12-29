@@ -21,7 +21,7 @@ The installer records the SHA-256 digest of each installed file and shortcut, th
 
 ### Updating from Bridge PC
 
-The r5 installer keeps the installation directory and uninstall key. It checks the previous inventory before replacing a matching Bridge PC shortcut with a Superior Bridge shortcut. Customized shortcuts stay untouched. A conflicting Start menu entry causes the update to roll back.
+The r6 installer keeps the installation directory and uninstall key. It checks the previous inventory before replacing a matching Bridge PC shortcut with a Superior Bridge shortcut. Customized shortcuts stay untouched. A conflicting Start menu entry causes the update to roll back.
 
 ## Isolated checks
 
