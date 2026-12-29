@@ -1,0 +1,37 @@
+name: Verify optional Android diagnostics
+on:
+  push:
+    paths:
+      - android-diagnostics/**
+      - app/assets/img/superior.png
+      - .github/workflows/android-diagnostics.yml
+  pull_request:
+    paths:
+      - android-diagnostics/**
+      - app/assets/img/superior.png
+      - .github/workflows/android-diagnostics.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  portable:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Build, check both languages and exercise simulated ADB
+        shell: pwsh
+        run: ./android-diagnostics/Build.ps1
+  cli:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Smoke-test the portable CLI offline
+        run: |
+          dotnet build android-diagnostics/AndroidCheck.csproj -c Release -o /tmp/check
+          dotnet /tmp/check/AndroidCheck.dll --code INSTALL_FAILED_UPDATE_INCOMPATIBLE | grep -F 'signing certificate'

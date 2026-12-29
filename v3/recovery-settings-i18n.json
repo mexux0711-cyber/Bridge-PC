@@ -1,0 +1,130 @@
+{
+  "Recuperación": {
+    "en": "Recovery",
+    "pt": "Recuperação",
+    "de": "Wiederherstellung",
+    "fr": "Récupération",
+    "ru": "Восстановление",
+    "zh": "恢复"
+  },
+  "Comprobar WebView": {
+    "en": "Check WebView",
+    "pt": "Verificar WebView",
+    "de": "WebView prüfen",
+    "fr": "Vérifier WebView",
+    "ru": "Проверить WebView",
+    "zh": "检查 WebView"
+  },
+  "Exportar diagnóstico": {
+    "en": "Export diagnostics",
+    "pt": "Exportar diagnóstico",
+    "de": "Diagnose exportieren",
+    "fr": "Exporter le diagnostic",
+    "ru": "Экспортировать диагностику",
+    "zh": "导出诊断信息"
+  },
+  "Reintentar inicio": {
+    "en": "Retry startup",
+    "pt": "Tentar iniciar novamente",
+    "de": "Start erneut versuchen",
+    "fr": "Réessayer le démarrage",
+    "ru": "Повторить запуск",
+    "zh": "重新尝试启动"
+  },
+  "Iniciar en modo seguro": {
+    "en": "Start in safe mode",
+    "pt": "Iniciar em modo seguro",
+    "de": "Im abgesicherten Modus starten",
+    "fr": "Démarrer en mode sans échec",
+    "ru": "Запустить в безопасном режиме",
+    "zh": "以安全模式启动"
+  },
+  "Recuperar proyectos": {
+    "en": "Recover projects",
+    "pt": "Recuperar projetos",
+    "de": "Projekte wiederherstellen",
+    "fr": "Récupérer les projets",
+    "ru": "Восстановить проекты",
+    "zh": "恢复项目"
+  },
+  "Reiniciar editor": {
+    "en": "Restart editor",
+    "pt": "Reiniciar editor",
+    "de": "Editor neu starten",
+    "fr": "Redémarrer l’éditeur",
+    "ru": "Перезапустить редактор",
+    "zh": "重启编辑器"
+  },
+  "No se encontraron proyectos accesibles.": {
+    "en": "No accessible projects found.",
+    "pt": "Nenhum projeto acessível encontrado.",
+    "de": "Keine zugänglichen Projekte gefunden.",
+    "fr": "Aucun projet accessible trouvé.",
+    "ru": "Нет доступных проектов.",
+    "zh": "未找到可访问的项目。"
+  },
+  "Guarda los cambios antes de reiniciar. Se perderán los cambios sin guardar.": {
+    "en": "Save your changes before restarting. Unsaved changes will be lost.",
+    "pt": "Salve antes de reiniciar. Alterações não salvas serão perdidas.",
+    "de": "Vor dem Neustart speichern. Ungespeicherte Änderungen gehen verloren.",
+    "fr": "Enregistrez vos modifications avant de redémarrer. Les modifications non enregistrées seront perdues.",
+    "ru": "Сохраните изменения до перезапуска. Несохранённые изменения будут потеряны.",
+    "zh": "重启前请保存更改。未保存的更改将丢失。"
+  },
+  "Android cerró el editor o el proceso falló. Los cambios sin guardar pueden haberse perdido.": {
+    "en": "Android closed the editor or the process crashed. Unsaved changes may have been lost.",
+    "pt": "O Android fechou o editor ou o processo falhou. Alterações não salvas podem ter sido perdidas.",
+    "de": "Android hat den Editor geschlossen oder der Prozess ist abgestürzt. Ungespeicherte Änderungen könnten verloren sein.",
+    "fr": "Android a fermé l’éditeur ou le processus a échoué. Les modifications non enregistrées peuvent être perdues.",
+    "ru": "Android закрыл редактор или произошёл сбой процесса. Несохранённые изменения могли быть потеряны.",
+    "zh": "Android 关闭了编辑器或进程崩溃。未保存的更改可能已丢失。"
+  },
+  "El inicio tarda más de lo normal. Puedes cerrar este panel y seguir esperando.": {
+    "en": "Startup is taking longer than usual. You can close this panel and keep waiting.",
+    "pt": "A inicialização está demorando mais que o normal. Você pode fechar este painel e continuar aguardando.",
+    "de": "Der Start dauert länger als gewöhnlich. Du kannst dieses Fenster schließen und weiter warten.",
+    "fr": "Le démarrage prend plus de temps que prévu. Vous pouvez fermer ce panneau et patienter.",
+    "ru": "Запуск занимает больше времени, чем обычно. Можно закрыть эту панель и подождать.",
+    "zh": "启动时间比平常长。你可以关闭此面板并继续等待。"
+  },
+  "No se pudo iniciar el editor. Comprueba si hay actualizaciones de WebView en tu dispositivo.": {
+    "en": "The editor could not start. Check your device for WebView updates.",
+    "pt": "Não foi possível iniciar o editor. Verifique se há atualizações do WebView no dispositivo.",
+    "de": "Der Editor konnte nicht starten. Prüfe, ob WebView-Updates verfügbar sind.",
+    "fr": "Impossible de démarrer l’éditeur. Vérifiez les mises à jour de WebView sur votre appareil.",
+    "ru": "Не удалось запустить редактор. Проверьте наличие обновлений WebView на устройстве.",
+    "zh": "编辑器无法启动。请检查设备上是否有 WebView 更新。"
+  },
+  "Reducir efectos y liberar la caché inactiva al salir": {
+    "en": "Reduce effects and release idle cache in the background",
+    "pt": "Reduzir efeitos e liberar o cache ocioso em segundo plano",
+    "de": "Effekte reduzieren und ungenutzten Cache im Hintergrund freigeben",
+    "fr": "Réduire les effets et libérer le cache inutilisé en arrière-plan",
+    "ru": "Уменьшить эффекты и освобождать неактивный кеш в фоне",
+    "zh": "减少特效并在后台释放闲置缓存"
+  },
+  "El modo seguro omite la reapertura del proyecto y las pestañas. Recuperar crea una copia de los archivos guardados si WebView funciona.": {
+    "en": "Safe mode skips reopening the last project and tabs. Recover projects makes a copy of saved files if WebView works.",
+    "pt": "O modo seguro não reabre o projeto e as abas. Recuperar projetos cria uma cópia dos arquivos salvos se o WebView funcionar.",
+    "de": "Im abgesicherten Modus bleiben das letzte Projekt und die Tabs geschlossen. Die Wiederherstellung kopiert gespeicherte Dateien, wenn WebView funktioniert.",
+    "fr": "Le mode sans échec laisse le projet et les onglets fermés. La récupération copie les fichiers enregistrés si WebView fonctionne.",
+    "ru": "В безопасном режиме последний проект и вкладки не открываются. Восстановление создаёт копию сохранённых файлов, если WebView работает.",
+    "zh": "安全模式不会重新打开上次的项目和标签页。若 WebView 可用，恢复项目会复制已保存的文件。"
+  },
+  "Restablecer solo los intentos de inicio": {
+    "en": "Reset startup attempts only",
+    "pt": "Redefinir apenas tentativas de início",
+    "de": "Nur Startversuche zurücksetzen",
+    "fr": "Réinitialiser uniquement les tentatives de démarrage",
+    "ru": "Сбросить только попытки запуска",
+    "zh": "仅重置启动尝试记录"
+  },
+  "Historial de inicio restablecido. Se conservaron los proyectos y ajustes.": {
+    "en": "Startup history reset. Projects and settings are intact.",
+    "pt": "Histórico de início redefinido. Projetos e configurações preservados.",
+    "de": "Startverlauf zurückgesetzt. Projekte und Einstellungen bleiben erhalten.",
+    "fr": "Historique de démarrage réinitialisé. Projets et paramètres conservés.",
+    "ru": "История запуска сброшена. Проекты и настройки сохранены.",
+    "zh": "启动记录已重置。项目和设置均已保留。"
+  }
+}

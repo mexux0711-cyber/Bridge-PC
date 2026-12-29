@@ -6,6 +6,8 @@
 
 Create Minecraft Bedrock add-ons on Windows with Superior Bridge. The editor, workshop and schemas work offline. This desktop edition shares its editor with the [Android project](https://github.com/mexux0711-cyber/Bridge-Movile).
 
+**Having trouble installing on Android?** The optional [Android installation diagnostics](android-diagnostics/) tool explains installer codes offline and can run a read-only device check with the owner's permission. The Windows editor works without ADB.
+
 ## Minecraft Live Sync · Windows Beta 1 r5
 
 Save your project, open **Projects → Link to Minecraft** and choose Bedrock or Preview. Check the pack UUIDs and file changes before selecting **Back up and sync**. You can then enable **Synchronize on Save**. Use **Ctrl+Alt+M** to open the panel and **Ctrl+Alt+Y** to preview changes. [Guide](quality/LIVE-SYNC.md) · [Checks and limits](quality/LIVE-RESULTS.md).
