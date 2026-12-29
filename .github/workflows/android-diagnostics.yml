@@ -24,6 +24,14 @@ jobs:
       - name: Build, check both languages and exercise simulated ADB
         shell: pwsh
         run: ./android-diagnostics/Build.ps1
+      - name: Keep the optional checker separate from the editor
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: windows-android-diagnostics
+          path: build/android-diagnostics/SuperiorBridge-Android-Diagnostics.zip
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 14
   cli:
     runs-on: ubuntu-latest
     timeout-minutes: 10
