@@ -1,10 +1,12 @@
-# Bridge Mobile 2.7.54 Beta 10 · Creator guide
+# Superior Bridge · Creator guide
+
+On Windows, see the [desktop quick start](README.md#first-project). You can open Create, Projects, Nodes and Review from the toolbar. Android setup below describes the previous mobile edition.
 
 [Project home](README.md) · [Español](LEEME.md) · [Beta 10 release](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta10)
 
 Build a Minecraft Bedrock add-on on Android. Start with a [gem that grants night vision](#your-first-ability), [draw its texture and craft it](#draw-a-gem-and-create-its-recipe), or [make a glowing block](#create-a-block-from-scratch). You can try all three without writing code.
 
-[IMe](https://github.com/mexux0711-cyber) created this community adaptation of [bridge. v2.7.54](https://github.com/bridge-core/editor/tree/v2.7.54). The development team includes IMe and [Hirxs](https://github.com/Hirxs). See the [GPL v3 license](LICENSE) and [third-party credits](NOTICE.md).
+[IMe](https://github.com/mexux0711-cyber) created this community adaptation of [bridge. v2.7.54](https://github.com/bridge-core/editor/tree/v2.7.54). The development team includes IMe and [hirxs](https://github.com/Hirxs). See the [GPL v3 license](LICENSE) and [third-party credits](NOTICE.md).
 
 ## Using this guide on your phone
 
@@ -29,13 +31,13 @@ You need Android 8 or later and an up-to-date Android System WebView. Download [
 
 **Coming from Beta 8?** That release has a different app ID and certificate. Keep both installations while you transfer your projects. Save each event in Beta 8, back up each project as above and export each private template as a separate `.brtemplate.json`. In Beta 10 use **Create → Projects → Open .brproject backup**, then import templates under **My templates**. Unsaved drafts and app preferences stay in the older installation.
 
-Open Bridge Mobile and tap **Create** in the top bar. The workshop uses the same light or dark theme as bridge. **Quick start** links a behavior pack and a resource pack, with events enabled by default. For advanced options, open **Projects → + New project**. New projects target Bedrock 1.26.70. Existing projects keep their target version.
+Open Superior Bridge and tap **Create** in the top bar. The workshop uses the same light or dark theme as bridge. **Quick start** links a behavior pack and a resource pack, with events enabled by default. For advanced options, open **Projects → + New project**. New projects target Bedrock 1.26.70. Existing projects keep their target version.
 
 <a id="editor-language"></a>
 
 ## Change the app language
 
-On first launch, Bridge Mobile reads Android’s language list in order. It selects the first supported language or English if none match. All language files ship with the APK, so you can switch offline.
+On first launch, Superior Bridge reads Android’s language list in order. It selects the first supported language or English if none match. All language files ship with the APK, so you can switch offline.
 
 1. **Save open files and finish any exports.** Restarting discards unsaved edits.
 2. Tap **Language** in the top toolbar. On narrow screens, scroll the toolbar sideways. The same picker is available under **Create → Data → Change language**.
@@ -108,7 +110,7 @@ Each player can choose resource pack values independently. Open **Resources → 
 
 ### Translate and reuse settings
 
-**Add-on translations → Game language** edits the pack’s own text. Enter one line per translated label or option, tap **Apply to draft** for each language and choose **Preview** to switch languages. Review the proposed keys in `texts/<locale>.lang` and the locale list in `texts/languages.json` before saving. Changing Bridge Mobile’s interface language leaves these files untouched.
+**Add-on translations → Game language** edits the pack’s own text. Enter one line per translated label or option, tap **Apply to draft** for each language and choose **Preview** to switch languages. Review the proposed keys in `texts/<locale>.lang` and the locale list in `texts/languages.json` before saving. Changing Superior Bridge’s interface language leaves these files untouched.
 
 **Templates** in the settings editor offers nine offline starting points covering graphics, animations, difficulty, spawn rate, abilities, sounds, accessibility, visual effects and individual mechanics. **Use template** adds controls to the draft. Connect their behavior separately using nodes or Molang. **Save as template** keeps controls and their text in **My templates**. Translation files stay with the project. When reusing an event template, select matching controls in its destination pack.
 
@@ -299,7 +301,7 @@ Workshop templates require a target version of 1.21.130 or later. **My creations
 
 ## Projects and backups
 
-Bridge Mobile saves projects in private app storage, separate from your browser. Save and close open tabs before switching projects under **Projects**. Choose distinct project names to keep two versions.
+Superior Bridge saves projects in private app storage, separate from your browser. Save and close open tabs before switching projects under **Projects**. Choose distinct project names to keep two versions.
 
 | Goal | What to use |
 | --- | --- |
@@ -310,9 +312,9 @@ Bridge Mobile saves projects in private app storage, separate from your browser.
 
 ## Import and repair scripts
 
-On Bridge PC r2 use **Projects** and **Review** directly from the toolbar. Android installation and file provider details below only apply to the mobile app.
+On Windows use **Projects** and **Review** directly from the toolbar. Android installation and file provider details below only apply to the mobile app.
 
-Beta 10 build 11 checks the path, source and project references without running the imported code. Ordinary JavaScript and TypeScript files belong in `BP/scripts/`, including helpers, calls to `runCommand()` and commands registered through the Minecraft Script API. Reserve `BP/commands/` for Dash commands. Installing the update leaves existing files in place.
+Superior Bridge checks the path, source and project references without running the imported code. Ordinary JavaScript and TypeScript files belong in `BP/scripts/`, including helpers, calls to `runCommand()` and commands registered through the Minecraft Script API. Reserve `BP/commands/` for Dash commands. Installing the update leaves existing files in place.
 
 ### Import files or a folder
 
@@ -349,7 +351,7 @@ When creating a project in the advanced editor, enable **Behavior Pack**, choose
 
 ## Compatibility and testing
 
-Bridge Mobile runs a local copy of the [bridge. editor](https://editor.bridge-core.app) in Android System WebView. The Android layer uses Java. The workshop uses JavaScript and the internal APIs of bridge. Some extensions and remote services require internet access. Browser tests exercise the editors and simulate the Android picker. Installing the update on a physical phone and running the exported packs in Minecraft still need device testing.
+Superior Bridge runs a local copy of the [bridge. editor](https://editor.bridge-core.app) in Android System WebView. The Android layer uses Java. The workshop uses JavaScript and the internal APIs of bridge. Some extensions and remote services require internet access. Browser tests exercise the editors and simulate the Android picker. Installing the update on a physical phone and running the exported packs in Minecraft still need device testing.
 
 ### Component suggestions in Beta 9
 

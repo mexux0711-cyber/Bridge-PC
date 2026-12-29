@@ -3,7 +3,7 @@ from pathlib import Path
 import json, zipfile, subprocess, sys, hashlib
 import bedrock
 import manifest
-import script_import, script_index
+import script_import, script_index, identity
 from upstream_fixes import fix_entry,fix_locale
 here=Path('changes')
 assets=Path('app/assets')
@@ -82,3 +82,6 @@ export async function mobileOpenCopy(file){return hs({name:file.name,getFile:asy
  (assets/'assets'/path.name).write_text(s)
 if Path('validator/multi.py').exists() and '--multi' in sys.argv:
  subprocess.run([sys.executable,'validator/multi.py',str(assets/'assets'/'main-eeb31a7b.js')],check=True)
+# Apply branding after the last upstream rewrite. A changed anchor stops preparation.
+identity.apply(assets)
+subprocess.run([sys.executable, "-X", "utf8", "brand/check.py"], check=True)

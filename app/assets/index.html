@@ -6,39 +6,22 @@
 			name="viewport"
 			content="width=device-width,initial-scale=1.0,viewport-fit=cover,maximum-scale=1.0,user-scalable=0"
 		/>
-		<meta
-			name="description"
-			content="bridge. is a light-weight IDE for Minecraft Add-Ons"
-		/>
-		<meta name="og:title" content="bridge. v2" />
-		<meta
-			name="og:description"
-			content="bridge. is a light-weight IDE for Minecraft Add-Ons"
-		/>
-		<meta name="og:image" content="/img/social-preview.png" />
+		<title>Superior Bridge</title>
+		<meta name="application-name" content="Superior Bridge" />
+		<meta name="author" content="IMe and hirxs" />
+		<meta name="description" content="Create and edit Minecraft Bedrock add-ons in Superior Bridge." />
+		<meta property="og:title" content="Superior Bridge" />
+		<meta property="og:type" content="website" />
+		<meta property="og:description" content="Create and edit Minecraft Bedrock add-ons in Superior Bridge." />
+		<meta property="og:image" content="/img/social-preview.png" />
+		<meta property="og:image:alt" content="Superior Bridge" />
 		<meta property="og:image:width" content="1200" />
 		<meta property="og:image:height" content="630" />
 		<meta name="twitter:card" content="summary_large_image" />
-		<meta name="twitter:site" content="@bridgeIDE" />
-		<meta name="twitter:site" content="@solvedDev" />
 		<meta name="twitter:image" content="/img/social-preview.png" />
-		<meta name="twitter:title" content="bridge. v2" />
-		<meta
-			name="twitter:description"
-			content="bridge. is a light-weight IDE for Minecraft Add-Ons"
-		/>
-
-		<link
-			rel="icon"
-			href="img/icons/favicon.svg"
-			sizes="any"
-			type="image/svg+xml"
-		/>
-		<title></title>
-		<link
-			rel="stylesheet"
-		/>
-
+		<meta name="twitter:title" content="Superior Bridge" />
+		<meta name="twitter:description" content="Create and edit Minecraft Bedrock add-ons in Superior Bridge." />
+		<link rel="preload" as="image" href="/img/superior.png" />
 
 		<link
 			rel="icon"
@@ -52,15 +35,10 @@
 			sizes="16x16"
 			href="/img/icons/favicon-16x16.png"
 		/>
-		<meta name="apple-mobile-web-app-title" content="bridge v2" />
+		<meta name="apple-mobile-web-app-title" content="Superior Bridge" />
 		<link
 			rel="apple-touch-icon"
 			href="/img/icons/apple-touch-icon-152x152.png"
-		/>
-		<link
-			rel="mask-icon"
-			href="/img/icons/safari-pinned-tab.svg"
-			color="#1778D2"
 		/>
 		<meta
 			name="msapplication-TileImage"
@@ -94,11 +72,13 @@
 			}
 			.initial-boot {
 				background-color: #ececec;
-				display: grid;
-				grid-template-columns: 1fr;
-				grid-template-rows: 1fr;
-				grid-auto-rows: 0;
-				grid-auto-columns: 0;
+				color: #171717;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				justify-content: center;
+				gap: 18px;
+				font: 700 clamp(22px, 5vw, 30px)/1.1 system-ui, sans-serif;
 				position: absolute;
 				top: 0;
 				z-index: 10000;
@@ -112,62 +92,116 @@
 			}
 			.initial-boot.complete {
 				opacity: 0;
+				pointer-events: none;
 			}
 			.initial-boot img {
-				place-self: center;
+				width: clamp(80px, 28vmin, 160px);
+				height: auto;
 				-webkit-user-select: none;
 				   -moz-user-select: none;
 				        user-select: none;
 			}
 
-			.loader,
-			.loader:after {
-				border-radius: 50%;
-				width: 50px;
-				height: 50px;
-				box-sizing: content-box;
+			.initial-boot .loader {
+				width: 120px;
+				height: 3px;
+				background: #E5091426;
+				border-radius: 4px;
+				overflow: hidden;
 			}
-			.loader {
-				margin: 60px auto;
-				font-size: 10px;
-				position: relative;
-				top: -40em;
-				text-indent: -9999em;
-				border: 0.5em solid rgba(0, 0, 0, 0.1);
-				border-left: 0.5em solid #131313;
-				transform: translateZ(0);
-				animation: boot-anim 0.6s infinite linear;
+			.initial-boot .loader::after {
+				content: "";
+				display: block;
+				width: 45%;
+				height: 100%;
+				background: #E50914;
+				border-radius: inherit;
+				animation: boot-anim 1s ease-in-out infinite alternate;
 			}
 			@keyframes boot-anim {
-				0% {
-					transform: rotate(0deg);
-				}
-				100% {
-					transform: rotate(360deg);
-				}
+				to { transform: translateX(122%); }
 			}
-
+			@media (prefers-reduced-motion: reduce) {
+				.initial-boot .loader::after { animation: none; width: 100%; }
+				.initial-boot { transition: none; }
+			}
 			@media (prefers-color-scheme: dark) {
 				.initial-boot {
 					background-color: #131313;
+					color: #fff;
 				}
-				.loader {
-					border: 0.5em solid rgba(255, 255, 255, 0.2);
-					border-left: 0.5em solid #ffffff;
-				}
+				.initial-boot .loader::after { background: #FF3344; }
 			}
 		</style>
 		<script async type="module" crossorigin src="/assets/main-eeb31a7b.js"></script>
 		<link rel="modulepreload" crossorigin href="/assets/vendor-c4bd9d6f.js">
 		<link rel="stylesheet" href="/assets/vendor-a518cb42.css">
 		<link rel="stylesheet" href="/assets/index-b4d99291.css">
+		<style>
+			/* Use the existing space below the project picker logo for the name. */
+			#app .projects-container .superior-mark {
+				margin-top: -9rem;
+				margin-bottom: 12px;
+			}
+			#app .projects-container .superior-name {
+				text-align: center;
+				font-size: 24px;
+				line-height: 32px;
+				font-weight: 600;
+				margin: 0 0 36px;
+			}
+			#app .projects-container p.opacity-30 { opacity: .72; }
+			@media (max-height: 640px) {
+				body:not(:has(#pc-toolbar)) #app main:has(> .projects-container) {
+					flex: none;
+					height: calc(100dvh - 24px);
+					min-height: 0;
+					overflow: auto;
+					align-items: safe center;
+					padding: 10px 0;
+				}
+				#app .projects-container { margin-top: 0; }
+				#app .projects-container .superior-mark {
+					margin-top: 0;
+					margin-bottom: 4px;
+					width: clamp(44px, 19vh, 100px) !important;
+					height: auto !important;
+				}
+				#app .projects-container .superior-name { margin-bottom: 12px; font-size: 20px; }
+			}
+			@media (max-height: 420px) {
+				#app .projects-container .mt-8 { margin-top: 4px !important; }
+				#app .projects-container .superior-name { margin-bottom: 4px; }
+			}
+			.superior-about {
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				gap: 6px;
+			}
+			.superior-about strong { font-size: 1.25rem; }
+			body[data-superior-theme="light"] { --superior-link: #A00012; }
+			body[data-superior-theme="dark"] { --superior-link: #FF4455; }
+			body[data-superior-theme] #app .text-primary,
+			body[data-superior-theme] #app .primary--text,
+			body[data-superior-theme] #app a:not([class]) {
+				color: var(--superior-link) !important;
+			}
+			body[data-superior-theme] #app .v-btn.primary:not(.v-btn--disabled) {
+				color: #fff !important;
+			}
+			body[data-superior-theme] #app .app-version-display {
+				font-weight: 600;
+				white-space: nowrap;
+			}
+			body[data-superior-theme] #app .app-version-display:hover { color: var(--superior-link); }
+		</style>
 	</head>
 
 	<body>
 		<noscript>
 			<strong>
-				We're sorry but bridge. doesn't work properly without JavaScript
-				enabled. Please enable it to continue.
+				Enable JavaScript to use Superior Bridge.
 			</strong>
 		</noscript>
 		<div id="app"></div>
@@ -176,13 +210,15 @@
 		<div data-tauri-drag-region class="initial-boot">
 
 			<img
-				src="/img/icons/android-chrome-192x192.png"
+				src="/img/superior.png"
+				width="160"
+				height="160"
 				data-tauri-drag-region
 				draggable="false"
-				alt="bridge"
+				alt=""
 			/>
-
-			<div class="loader"></div>
+			<span>Superior Bridge</span>
+			<div class="loader" aria-hidden="true"></div>
 		</div>
 		<script>
 			window.addEventListener('load', () => {

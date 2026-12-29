@@ -1,4 +1,4 @@
-# Bridge PC roadmap
+# Superior Bridge for Windows roadmap
 
 ## Windows x64 · 0.1.0 Beta 1
 
@@ -8,8 +8,9 @@
 - [x] Round-trip a Beta 10 project and personal template in three isolated Chromium profiles. Check saved files, editable cards, settings and generated scripts.
 - [x] Define a separate desktop build and test its installer before publishing a PC release.
 - [x] Bring script detection, batch review, reference repair and undo to the desktop editor. Check the installer and portable files in the [r2 verification record](changes/SCRIPT-VERIFICATION.md).
+- [x] Give the Windows host, editor, installer and shortcuts the Superior Bridge name and artwork while keeping the existing profile and workspace paths.
 
-## Manual checks for the Windows beta
+## Manual checks for the r3 candidate
 
 - [ ] Test the native folder picker, Save As cancellation and a normal per-user setup on a second Windows PC.
 - [ ] Open a generated add-on in Minecraft Bedrock and check settings in a disposable world.

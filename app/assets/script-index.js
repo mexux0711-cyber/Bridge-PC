@@ -97,7 +97,7 @@ async function changed(project,absolutePaths){
  }
 }
 function notify(project,paths){
- changed(project,paths).catch(error=>console.warn('[Bridge Mobile] Script index',error));
+ changed(project,paths).catch(error=>console.warn('[Superior Bridge] Script index',error));
 }
 
 // The importer has already committed or reverted the file batch. Only inspect

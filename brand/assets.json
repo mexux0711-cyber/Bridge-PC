@@ -1,0 +1,19 @@
+{
+  "brand/Bridge-Red.png": "36de9da7774f9f55ed929d19ad5a10621b04659bf8b3f2fb698230f907bfcf5b",
+  "app/res/drawable/icon.png": "0cd4db7017ebf8830b15299b4b0d387f25c63a0653a90d9504fe0649167e4f42",
+  "app/res/drawable-xxxhdpi/ic_foreground.png": "2dbc647b1d1fd4b2994667d85d66d2ba84d8ca58423a78946fa3bed885d0aaf1",
+  "app/res/drawable-xxxhdpi/ic_monochrome.png": "ceedeb398fd8aafb1d2a1d70781840f772abff57b1b0f19ce8b3f5d3b3a68194",
+  "app/res/drawable-xxxhdpi/splash_mark.png": "272e53e8bfd0202f1aa0794f0461c7e86e7c182aba0c41269a13592afa84d037",
+  "app/res/mipmap-xxxhdpi/ic_launcher.png": "0cd4db7017ebf8830b15299b4b0d387f25c63a0653a90d9504fe0649167e4f42",
+  "app/assets/img/icons/android-chrome-192x192.png": "0cd4db7017ebf8830b15299b4b0d387f25c63a0653a90d9504fe0649167e4f42",
+  "app/assets/img/icons/android-chrome-512x512.png": "737836ae6d6bf1c2325977acb0b679b9dcaed2dcfd7ec8624bea63c4f932afbe",
+  "app/assets/img/icons/android-chrome-maskable-192x192.png": "cfa4369ac9242ea458cfd118303d01223eec1e1400448adb339e8c78d16972d7",
+  "app/assets/img/icons/android-chrome-maskable-512x512.png": "2b8db4c7f9ffd6f3aff24eb810e1b777ecf3df30a10b5813ac6b1468f3c04775",
+  "app/assets/img/icons/apple-touch-icon-152x152.png": "9bf8d5946b93de41819bfc8e8b15c5a080e1460b94539495250bb6f6dea22b50",
+  "app/assets/img/icons/favicon-16x16.png": "ad1c44a2192d1e35323b74686fcb3ee8c8f1859accb31b13c9aaa0925d37280e",
+  "app/assets/img/icons/favicon-256x256.png": "9db14f0e80c58fde47efeaa78ce6af55a4b16ffca0192ee37c4fe0e03558d4f2",
+  "app/assets/img/icons/favicon-32x32.png": "1b2340e04b08c98a5b4d6ddd9cea8eea9252fcbff10a8ee37bc8c03db05142a1",
+  "app/assets/img/icons/msapplication-icon-144x144.png": "8179054a784f378a0880b1628ab8a192d43e994f82ee55aad4f2a48c09b83f31",
+  "app/assets/img/social-preview.png": "18aa25c741322020f614574ddc73be9a7871da2f2a4bbb115942f815f7b7f625",
+  "app/assets/img/superior.png": "737836ae6d6bf1c2325977acb0b679b9dcaed2dcfd7ec8624bea63c4f932afbe"
+}

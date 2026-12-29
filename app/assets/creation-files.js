@@ -39,7 +39,7 @@ async function quick(app,{name,namespace,author,scripts}){
  if(!name||name.length>50||/[\/\\:*?"<>|~\x00-\x1f#=]/.test(name)||name.endsWith('.')||name.startsWith('.'))fail(tr('Escribe un nombre sencillo, sin símbolos de archivo.'));
  if(!valid(namespace))fail(tr('El prefijo debe comenzar por una letra. Usa letras minúsculas, números o guion bajo.'));
  const win=app.windows.createProject;
- if(win.isVisible||win.state?.isVisible)fail(tr('Cierra primero el formulario de proyecto de bridge.'));
+ if(win.isVisible||win.state?.isVisible)fail(tr('Cierra primero el formulario de proyecto de Superior Bridge.'));
  const orig=win.state.createOptions;
  const flags=[];
  try{
@@ -80,6 +80,14 @@ function output(kind,o){
   raw={['BP/'+kind+'s/'+o.slug+'.json']:data};
  }
  return Object.fromEntries(Object.entries(raw).map(([key,data])=>[key,JSON.stringify(data,null,2)+'\n']));
+}
+function matchesGenerated(kind,options,actual,expected){
+ if(actual===expected)return true;
+ if(kind!=='script'||!options?.flow||typeof expected!=='string')return false;
+ // Beta 11 emitted this exact warning with the former name. Reconstruct
+ // that version from generated text without normalizing user-authored JS.
+ const warning='\n      console.warn("[Superior Bridge] Nodo " + node + " · " + error);\n';
+ return actual===expected.replace(warning,warning.replace('[Superior Bridge]','[Bridge Mobile]'));
 }
 async function getManifest(pr,key){
  const path=root(pr,key);if(!path)fail(tr('Falta el paquete de ')+(key==='BP'?tr('comportamiento'):tr('recursos'))+tr('. Puedes empezar con un proyecto rápido.'));
@@ -188,11 +196,14 @@ async function plan(pr,kind,o,old,inventory){
  }
  for(const key of new Set([...Object.keys(next),...Object.keys(prior)])){
   const path=resolve(key), before=await read(fs,path), after=next[key]??null;
-  if(before!==(prior[key]??null)){
+  const expected=prior[key]??null;
+  if(!matchesGenerated(kind,old,before,expected)){
    if(!old)fail(tr('Ya existe ')+path+tr('. Cambia el nombre o el ID para conservarlo.'));
    fail(tr('El archivo ')+path+tr(' cambió fuera del asistente. Se conserva intacto. Crea una copia con otro nombre.'));
   }
-  if(before!==after)ops.push({path,before,after});
+  // Leave legacy bytes alone on layout-only edits. Keep the exact file
+  // contents as the precondition for writes and as the rollback value.
+  if(expected!==after)ops.push({path,before,after});
  }
  if((kind==='block'||kind==='item')&&(o.art||old?.art))await ArtFiles.plan({pr,kind,o,old,ops,paths,read});
  if(kind==='entity'){
@@ -316,7 +327,8 @@ async function recover(pr,freshImport=false){
    if(kind==='recipe'&&(!Array.isArray(o.grid)||o.grid.length!==9))continue;
    if(JSON.stringify(o).length>(kind==='script'?60000:8000))continue;
    const [path,expected]=Object.entries(output(kind,o))[0];
-   if(await read(pr.fileSystem,path.replace(/^BP\//,root(pr,'BP')+'/'))!==expected)continue;
+   const actual=await read(pr.fileSystem,path.replace(/^BP\//,root(pr,'BP')+'/'));
+   if(!matchesGenerated(kind,o,actual,expected))continue;
    rows.push({kind,options:o});
   }catch{/* One incompatible card must not prevent the rest from reopening. */}
  }

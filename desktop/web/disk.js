@@ -1,4 +1,4 @@
-// Bridge PC · IMe · GPL-3.0. Use the editor's archive format and the operating system chooser.
+// Superior Bridge · IMe · GPL-3.0. Use the editor's archive format and the operating system chooser.
 (() => {
  'use strict';
  const tr = message => BridgeLocale.text(message);

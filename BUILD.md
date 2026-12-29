@@ -1,4 +1,4 @@
-# Build and test Bridge PC
+# Build and test Superior Bridge for Windows
 
 [Project home](README.md) · [Spanish quick start](README.es.md) · [Installer details](desktop/installer/README.md)
 
@@ -13,12 +13,20 @@ python desktop/build.py --check --package
 The first build downloads missing inputs. The builder verifies the editor assets from [dependencies.json](dependencies.json), the [Script API declarations](script-update/sources.json) and the pinned [Microsoft WebView2 SDK](desktop/build.py). It skips Android build tools. It rebuilds the shared editor, applies desktop changes in a staging folder and compiles the x64 shell and setup program. Use `--offline` to require cached inputs. A mismatch stops the build. Do not change pins to work around a failed download.
 
 - `build/desktop/BridgePC/BridgePC.exe` launches the unpacked app. Keep this build folder disposable. Copy your work outside it.
-- `build/desktop/BridgePC-0.1.0-beta.1-win-x64-r2-portable.zip` contains the full app folder.
-- `build/desktop/BridgePC-0.1.0-beta.1-win-x64-r2-setup.exe` installs per user and includes a separate uninstaller.
+- `build/desktop/SuperiorBridge-0.1.0-beta.1-win-x64-r3-portable.zip` contains the full app folder.
+- `build/desktop/SuperiorBridge-0.1.0-beta.1-win-x64-r3-setup.exe` installs per user and includes a separate uninstaller.
 
 Omit `--package` for a development build. The packages are unsigned. The portable and installed copies use the same persistent per-user profile. Distribution files exclude profiles, test fixtures and the test executable.
 
+### Windows identity and updates
+
+Revision r3 is an unpublished candidate. The previous public revision is [Bridge PC r2](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1). The r3 build packages the shared Superior Bridge artwork. The Windows host, installer and uninstaller embed one ICO containing the prepared 16, 32, 192 and 256 px PNGs under `app/assets/img/icons`. The toolbar loads the 512 px `img/superior.png` from the local editor.
+
+Keep the executable name `BridgePC.exe`, WebView2 origin `https://bridgepc.example/`, profile directory, installer inventory and registry key stable across revisions. The physical workspace remains `Bridge PC/projects`. The installer migrates unchanged shortcuts and leaves customized files in place. The isolated installer checks cover legacy inventories, conflicts and rollback.
+
 ### Verification
+
+See the [visual identity checks](brand/README.md).
 
 `--check` runs a separate build of the same host with an isolated WebView2 profile. The test blocks external HTTP requests, opens the workshop, exports a project and a compiled add-on, validates both archives, reloads the editor and reads the saved file. The second page receives a temporary Windows directory handle from the test host in place of a human selection. It writes a project there and verifies both manifests on disk. Test-only messaging and scripted output paths are compiled out of BridgePC.exe. See `build/desktop/checks/check.log` and the local PNG captures.
 
@@ -40,11 +48,11 @@ The workspace suite tests cancellation and conflicts in an isolated browser stor
 
 ## Release policy
 
-**Windows.** Update the [existing Bridge PC release](https://github.com/mexux0711-cyber/Bridge-PC/releases) for each delivery. Upload the verified installer and portable ZIP under new revision filenames, keeping all previous downloads available at their original URLs. In the release notes, identify the latest revision and link to the exact source commit used to build both packages using its full Git SHA. Create a new Windows beta only when the project owner explicitly requests one.
+**Windows.** Update the [existing Windows release](https://github.com/mexux0711-cyber/Bridge-PC/releases) for each delivery. Upload the verified installer and portable ZIP under new revision filenames, keeping all previous downloads available at their original URLs. In the release notes, identify the latest revision and link to the exact source commit used to build both packages using its full Git SHA. Create a new Windows beta only when the project owner explicitly requests one.
 
-**Android.** For every Android delivery, build a new beta and publish its APK in a new [Bridge Mobile release](https://github.com/mexux0711-cyber/Bridge-Movile/releases) with its own version and tag.
+**Android.** For every Android delivery, build a new beta and publish its APK in a new [Android release](https://github.com/mexux0711-cyber/Bridge-Movile/releases) with its own version and tag.
 
-## Inherited Bridge Mobile build
+## Inherited Android build
 
 The remaining instructions describe the Android project that the PC port builds on. Use [Bridge-Movile](https://github.com/mexux0711-cyber/Bridge-Movile) for Android releases.
 
@@ -71,13 +79,13 @@ bash build.sh
 
 Beta 9 starts a separate installation under `app.ime.bridgemobile`. Its public signing certificate has SHA-256 fingerprint `2260a257037a121715295a7964a1ec986c4c5f9a0858c5d70dbba3b488ba9a4b`. Android requires a matching signature to update an installed copy. A local build signed with a new key cannot update a release signed by IMe. Before uninstalling the existing app, [back up your projects](GUIDE.md#projects-and-backups) and export any private templates you want to keep.
 
-The build writes **`BridgeMobile-beta10.apk`** and verifies it with `apksigner`. The [Android manifest](app/AndroidManifest.xml) sets `versionName` to `2.7.54-beta10` and `versionCode` to `10`. Different signing keys or timestamps can produce different APK hashes.
+The build writes **`SuperiorBridge-beta12.apk`** and verifies it with `apksigner`. The [Android manifest](app/AndroidManifest.xml) sets `versionName` to `2.7.54-beta12` and `versionCode` to `13`. Different signing keys or timestamps can produce different APK hashes.
 
 For unsigned checks run `bash build.sh --unsigned`. This creates `build/aligned.apk`, which Android cannot install until signed. For a public update, use `BRIDGE_KEYSTORE=/private/path/to/release.p12 bash build.sh --release`. The release path requires an existing keystore and compares the APK's signing certificate against the public release fingerprint. Keep an encrypted backup under the maintainer's control and verify restoration before publishing. Never put passwords or private keys in source control, release assets or chat.
 
 ## Windows checks
 
-From Git Bash on Windows, set JAVA_HOME to JDK 21 and put Python 3.10+, Node.js 20+, curl.exe and tar.exe on PATH. Use `bash build.sh --unsigned` to prepare and verify the inputs and build the APK. [The Windows helper](build-windows.py) downloads Google's Windows Build Tools 35.0.0 and checks its pinned digest. This path accepts only unsigned or release builds. The release mode uses the original external keystore with alias mobile and verifies the expected signer, v2 and v3 signatures, alignment, package name and version. Rename only the verified output to `BridgeMobile-2.7.54-beta10.apk` for distribution.
+From Git Bash on Windows, set JAVA_HOME to JDK 21 and put Python 3.10+, Node.js 20+, curl.exe and tar.exe on PATH. Use `bash build.sh --unsigned` to prepare and verify the inputs and build the APK. [The Windows helper](build-windows.py) downloads Google's Windows Build Tools 35.0.0 and checks its pinned digest. This path accepts only unsigned or release builds. The release mode uses the original external keystore with alias mobile and verifies the expected signer, v2 and v3 signatures, alignment, package name and version. The verified Android candidate is named `SuperiorBridge-2.7.54-beta12.apk`. Keep the candidate unpublished until the identity is approved.
 
 ## Source map
 

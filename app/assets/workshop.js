@@ -289,7 +289,7 @@ window.openWorkshop=async preferred=>{
   const {A}=await import('/assets/main-eeb31a7b.js');app=await A.getApp();
   await app.projectManager.projectReady.fired;
   if(dialog.open)await show(preferred||currentTab||'Proyectos');
- }catch{status(tr('Espera a que termine de cargar bridge y vuelve a abrir el taller.'))}
+ }catch{status(tr('Espera a que termine de cargar Superior Bridge y vuelve a abrir el taller.'))}
 };
 
 })();

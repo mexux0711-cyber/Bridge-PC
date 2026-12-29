@@ -1,4 +1,4 @@
-// IMe and Hirxs · Bridge PC · GPL-3.0
+// IMe and hirxs · Superior Bridge · GPL-3.0
 using Microsoft.Win32;
 using System;
 using System.Diagnostics;
@@ -10,16 +10,16 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
 
-[assembly: AssemblyCompany("IMe and Hirxs")]
-[assembly: AssemblyProduct("Bridge PC")]
+[assembly: AssemblyCompany("IMe and hirxs")]
+[assembly: AssemblyProduct("Superior Bridge")]
 [assembly: AssemblyVersion("0.1.0.1")]
-[assembly: AssemblyFileVersion("0.1.0.2")]
+[assembly: AssemblyFileVersion("0.1.0.3")]
 [assembly: AssemblyInformationalVersion("0.1.0-beta.1")]
-[assembly: AssemblyCopyright("IMe and Hirxs · GPL-3.0")]
+[assembly: AssemblyCopyright("IMe and hirxs · GPL-3.0")]
 #if UNINSTALLER
-[assembly: AssemblyTitle("Bridge PC Uninstaller")]
+[assembly: AssemblyTitle("Superior Bridge Uninstaller")]
 #else
-[assembly: AssemblyTitle("Bridge PC Setup")]
+[assembly: AssemblyTitle("Superior Bridge Setup")]
 #endif
 
 namespace BridgePCSetup {
@@ -116,7 +116,7 @@ namespace BridgePCSetup {
                 }
             } catch (Exception error) {
                 if (silent) Console.Error.WriteLine(error.Message);
-                else MessageBox.Show(error.Message, "Bridge PC", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                else MessageBox.Show(error.Message, "Superior Bridge", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return error is NotSupportedException ? 4 : 1;
             }
         }
@@ -137,7 +137,7 @@ namespace BridgePCSetup {
             install = installation;
             removing = remove;
             string action = remove ? T("Desinstalar", "Uninstall") : T("Instalar", "Install");
-            Text = action + " Bridge PC";
+            Text = action + " Superior Bridge";
             Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             AutoScaleDimensions = new SizeF(96, 96);
             AutoScaleMode = AutoScaleMode.Dpi;
@@ -147,26 +147,28 @@ namespace BridgePCSetup {
             MaximizeBox = false;
             ClientSize = new Size(508, 306);
             BackColor = Color.White;
-            var blue = Color.FromArgb(0, 99, 213);
+            var primary = Color.FromArgb(229, 9, 20);
             var logo = new PictureBox { Left = 24, Top = 27, Width = 38, Height = 38,
                 Image = Icon.ToBitmap(), SizeMode = PictureBoxSizeMode.Zoom };
             title = new Label { Text = Text, Font = new Font("Segoe UI", 15, FontStyle.Bold),
                 Left = 74, Top = 16, Width = 408, Height = 34 };
             var version = new Label { Left = 76, Top = 50, Width = 409, Height = 24,
-                Text = Setup.VersionText + "    ·    Windows x64    ·    IMe & Hirxs", ForeColor = Color.DimGray };
+                Text = Setup.VersionText + " r3    ·    Windows x64    ·    IMe & hirxs", ForeColor = Color.DimGray };
             message = new Label { Left = 24, Top = 87, Width = 458, Height = 52, Text = remove ?
                 T("Se quitarán la aplicación y sus accesos directos. Tus proyectos, plantillas y preferencias se conservarán.",
                   "The app and its shortcuts will be removed. Your projects, templates and preferences will be kept.") :
-                T("Disponible solo para tu cuenta de Windows. Encontrarás Bridge PC en el menú Inicio.",
-                  "Install for your Windows account only. Find Bridge PC in the Start menu.") };
+                T("Disponible solo para tu cuenta de Windows. Encontrarás Superior Bridge en el menú Inicio.",
+                  "Install for your Windows account only. Find Superior Bridge in the Start menu.") };
             var path = new TextBox { Left = 24, Top = 142, Width = 458, Text = install.Folder, ReadOnly = true, TabStop = false };
             desktop = new CheckBox { Left = 24, Top = 182, Width = 458, Height = 30, Visible = !remove,
                 Text = T("Crear un acceso directo en el escritorio", "Create a desktop shortcut") };
             progress = new ProgressBar { Left = 24, Top = 188, Width = 458, Height = 10, Visible = false,
                 Style = ProgressBarStyle.Marquee };
             accept = new Button { Left = 344, Top = 244, Width = 138, Height = 38, Text = action,
-                BackColor = blue, ForeColor = Color.White, FlatStyle = FlatStyle.Flat };
+                BackColor = primary, ForeColor = Color.White, FlatStyle = FlatStyle.Flat };
             accept.FlatAppearance.BorderSize = 0;
+            accept.FlatAppearance.MouseOverBackColor = Color.FromArgb(160, 0, 18);
+            accept.FlatAppearance.MouseDownBackColor = accept.FlatAppearance.MouseOverBackColor;
             cancel = new Button { Left = 206, Top = 244, Width = 128, Height = 38, Text = T("Cancelar", "Cancel") };
             Controls.AddRange(new Control[] { logo, title, version, message, path, desktop, progress, accept, cancel });
             AcceptButton = accept;
@@ -180,7 +182,7 @@ namespace BridgePCSetup {
             bool shortcut = desktop.Checked;
             desktop.Visible = cancel.Enabled = accept.Enabled = false;
             progress.Visible = true;
-            message.Text = removing ? T("Quitando Bridge PC…", "Removing Bridge PC…") :
+            message.Text = removing ? T("Quitando Superior Bridge…", "Removing Superior Bridge…") :
                 T("Verificando e instalando la aplicación…", "Verifying and installing the app…");
             var worker = new Thread(new ThreadStart(delegate {
                 Exception failure = null;
@@ -201,11 +203,11 @@ namespace BridgePCSetup {
             if (failure != null) {
                 title.Text = T("No se pudo completar la operación", "Operation failed");
                 message.Text = T("Revisa el mensaje y vuelve a intentarlo.", "Review the message and try again.");
-                MessageBox.Show(this, failure.Message, "Bridge PC", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(this, failure.Message, "Superior Bridge", MessageBoxButtons.OK, MessageBoxIcon.Error);
             } else {
-                title.Text = removing ? T("Bridge PC desinstalado", "Bridge PC uninstalled") : T("Bridge PC instalado", "Bridge PC installed");
+                title.Text = removing ? T("Superior Bridge desinstalado", "Superior Bridge uninstalled") : T("Superior Bridge instalado", "Superior Bridge installed");
                 message.Text = removing ? T("Tus proyectos y preferencias se han conservado.", "Your projects and preferences have been kept.") :
-                    T("Ya puedes abrir Bridge PC desde el menú Inicio.", "You can now open Bridge PC from the Start menu.");
+                    T("Ya puedes abrir Superior Bridge desde el menú Inicio.", "You can now open Superior Bridge from the Start menu.");
                 if (install.Preserved) message.Text += T(" Se conservaron los archivos modificados.", " Modified files were kept.");
             }
             accept.Focus();

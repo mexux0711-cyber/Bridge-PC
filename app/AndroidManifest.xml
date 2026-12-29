@@ -1,9 +1,24 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.ime.bridgemobile" android:versionName="2.7.54-beta10" android:versionCode="10">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.ime.bridgemobile" android:versionName="2.7.54-beta12" android:versionCode="13">
 <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
 <uses-permission android:name="android.permission.INTERNET"/>
-<application android:theme="@android:style/Theme.Material.NoActionBar" android:label="Bridge Mobile 10" android:icon="@drawable/icon" android:enableOnBackInvokedCallback="false" android:allowBackup="false" android:usesCleartextTraffic="false" android:hardwareAccelerated="true">
-<activity android:name=".Main" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|smallestScreenSize|uiMode" android:windowSoftInputMode="adjustResize" android:exported="true">
+<application android:theme="@android:style/Theme.Material.NoActionBar" android:label="Superior Bridge" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:enableOnBackInvokedCallback="false" android:allowBackup="false" android:usesCleartextTraffic="false" android:hardwareAccelerated="true">
+<activity android:name=".Main" android:theme="@style/SuperiorLaunch" android:launchMode="singleTop" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|smallestScreenSize|uiMode" android:windowSoftInputMode="adjustResize" android:exported="true">
 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+<intent-filter>
+ <action android:name="android.intent.action.VIEW"/>
+ <category android:name="android.intent.category.DEFAULT"/>
+ <data android:scheme="content"/>
+ <data android:mimeType="application/javascript"/>
+ <data android:mimeType="text/javascript"/>
+ <data android:mimeType="application/x-javascript"/>
+ <data android:mimeType="application/typescript"/>
+ <data android:mimeType="text/typescript"/>
+ <data android:mimeType="text/x-typescript"/>
+ <data android:mimeType="application/mcfunction"/>
+ <data android:mimeType="text/mcfunction"/>
+ <data android:mimeType="application/x-mcfunction"/>
+ <data android:mimeType="text/x-mcfunction"/>
+</intent-filter>
 </activity>
 <activity android:name=".TextEditor" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|keyboard|smallestScreenSize|uiMode" android:exported="false"/>
 </application></manifest>

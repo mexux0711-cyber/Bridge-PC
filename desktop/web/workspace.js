@@ -1,9 +1,10 @@
-// Bridge PC · IMe and Hirxs · GPL-3.0
+// Superior Bridge · IMe and hirxs · GPL-3.0
 // Capture the browser API before bridge installs its local-only fallback.
 (() => {
   'use strict';
   const picker = window.isSecureContext && typeof window.showDirectoryPicker === 'function'
     ? window.showDirectoryPicker.bind(window) : null;
+  // Keep the original physical directory and workspace marker across upgrades.
   const folder = 'Bridge PC', marker = '.bridge-pc-workspace.json';
   const identity = '{"format":"bridge-pc/workspace","version":1}';
   const access = {mode:'readwrite'};

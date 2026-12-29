@@ -1,4 +1,4 @@
-/* Bridge PC · IMe · GPL-3.0. Keep the two rows in sync with appToolbarHeightNumber
+/* Superior Bridge · IMe · GPL-3.0. Keep the two rows in sync with appToolbarHeightNumber
    in the PC build. bridge. lays out Monaco and its panes using that total. */
 body:has(#pc-toolbar) {
  --pc-height:44px;
@@ -7,9 +7,16 @@ body:has(#pc-toolbar) {
  --pc-bg:var(--v-background-base,#fafafa);
  --pc-surface:var(--v-toolbar-base,#e8e8e8);
  --pc-ink:var(--v-text-base,#212121);
- --pc-accent:var(--v-primary-base,#0073ff);
+ --pc-primary:#e50914;
+ --pc-primary-dark:#a00012;
+ --pc-accent:#ff4455;
  --pc-divider:color-mix(in srgb,var(--pc-ink) 14%,transparent);
  --pc-hover:color-mix(in srgb,var(--pc-ink) 9%,transparent);
+}
+body:not([data-superior-theme]):has(#pc-toolbar) {
+ --pc-primary:var(--v-primary-base,#e50914);
+ --pc-primary-dark:var(--v-primary-darken1,#a00012);
+ --pc-accent:var(--v-accent-base,#ff4455);
 }
 body:has(#app .v-system-bar.toolbar) { --pc-menu:24px }
 body:has(#pc-toolbar) #app .v-system-bar.toolbar { height:var(--pc-menu)!important }
@@ -21,7 +28,7 @@ body:has(#pc-toolbar) #app .v-application--wrap > main:has(.projects-container) 
 body:has(#pc-toolbar) .projects-container { max-width:min(480px,92vw); margin-top:0 }
 body:has(#pc-toolbar) .projects-container > img:first-child {
  width:clamp(72px,20vh,156px)!important; height:auto!important;
- margin-top:0!important; margin-bottom:clamp(18px,5vh,52px)!important;
+ margin-top:0!important; margin-bottom:10px!important;
 }
 body:has(#pc-toolbar) .projects-container p.opacity-30 { opacity:.72; text-wrap:balance; text-align:center }
 body:has(#pc-toolbar) .projects-container .sidebar-button { transition:filter .12s }
@@ -43,7 +50,7 @@ body:has(#pc-toolbar) .projects-container .sidebar-button:hover { filter:brightn
 }
 .pc-ui button:hover,.pc-ui button[aria-expanded=true] { background:var(--pc-hover) }
 .pc-ui button:active { background:var(--pc-divider) }
-.pc-ui button:focus-visible { outline:2px solid var(--pc-accent); outline-offset:1px }
+.pc-ui button:focus-visible { outline:2px solid var(--pc-primary); outline-offset:1px }
 .pc-ui svg {
  stroke:currentColor; fill:none; stroke-width:1.85;
  stroke-linecap:round; stroke-linejoin:round; width:18px; height:18px; flex:none;
@@ -60,10 +67,11 @@ body:has(#pc-toolbar) .projects-container .sidebar-button:hover { filter:brightn
 }
 .pc-brand img { width:25px; height:25px }
 #pc-toolbar button[data-action=create] {
- background:color-mix(in srgb,var(--pc-accent) 89%,#000);
+ background:var(--pc-primary);
  color:white; font-weight:500; padding-inline:12px 15px; margin-right:5px;
 }
-#pc-toolbar button[data-action=create]:hover { background:var(--pc-accent) }
+#pc-toolbar button[data-action=create]:hover { background:var(--pc-primary-dark) }
+body:has(#app.theme--dark) .pc-ui button:focus-visible { outline-color:var(--pc-accent) }
 #pc-toolbar button[data-action=create] svg { stroke-width:2.25 }
 #pc-toolbar .pc-files { gap:0; border-left:1px solid var(--pc-divider); padding-left:12px }
 #pc-toolbar .pc-files button { padding-inline:8px }
@@ -102,7 +110,7 @@ body:has(#pc-toolbar) .projects-container .sidebar-button:hover { filter:brightn
  display:flex; align-items:center; justify-content:space-between;
  padding:4px 0; gap:12px; min-height:32px; overflow-wrap:anywhere;
 }
-@media (max-width:1080px) {
+@media (max-width:1150px) {
  #pc-toolbar { padding-inline:8px; gap:8px }
  #pc-toolbar button { padding-inline:7px }
  #pc-toolbar .pc-brand { margin:0 }

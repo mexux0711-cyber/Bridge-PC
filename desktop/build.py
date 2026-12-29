@@ -21,7 +21,9 @@ SDK_URL = 'https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/1.0.440
 SDK_HASH = 'ce932a5fc2e49a050839434eec3d31f8ff0b7cb8e2ffcc79cb541b256f4b1f2b'
 COMPILER = Path(os.environ.get('WINDIR',r'C:\Windows')) / 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
 DIST = OUT / 'BridgePC'
-NAME = 'BridgePC-' + VERSION + '-win-x64-r2'
+NAME = 'SuperiorBridge-' + VERSION + '-win-x64-r3'
+ICONS = {16:'favicon-16x16.png', 32:'favicon-32x32.png',
+         192:'android-chrome-192x192.png', 256:'favicon-256x256.png'}
 
 
 def run(*args):
@@ -83,6 +85,8 @@ def copy_editor(dist,pins):
     tracked = subprocess.check_output(['git','ls-files','-z','app/assets']).decode().strip('\0').split('\0')
     files = {Path(f) for f in tracked} | {p for p in pins if p.is_relative_to(root)}
     files.update([root/'catalog.json',root/'packages.zip',root/'assets/mobile.js'])
+    files.add(root/'img/superior.png')
+    files.update(root/'img/icons'/name for name in ICONS.values())
     files.update(root/'assets'/x.name for x in pins if x.parent==Path('changes/original') and x.suffix=='.js')
     for code in ['es','pt','de','fr','ru','zh-CN','zh-TW']:
         files.add(root/'assets'/(code+'-mobile.js'))
@@ -95,11 +99,18 @@ def copy_editor(dist,pins):
     original=index.read_text(encoding='utf-8')
     scripts=''.join('<script src="/'+f+'.js"></script>' for f in ('workspace','disk','desktop'))
     html=replace_once(original,'<script src="/android.js"></script>',scripts)
-    html=replace_once(html,'<title></title>','<title>Bridge PC</title>')
+    if html.count('<title>Superior Bridge</title>') != 1 or not (target/'img/superior.png').is_file():
+        raise ValueError('Missing shared Superior Bridge title or artwork')
     html=replace_once(html,'</head>','<link rel="stylesheet" href="/desktop.css"></head>')
     index.write_text(html,encoding='utf-8',newline='\n')
     main=target/'assets/main-eeb31a7b.js'
     source=patch(main.read_text(encoding='utf-8'))
+    source=replace_once(source,
+        'const superiorRepository="https://github.com/mexux0711-cyber/Bridge-Movile";',
+        'const superiorRepository="https://github.com/mexux0711-cyber/Bridge-PC";')
+    # The native toolbar already names the app. Keep the version control
+    # next to the project menu concise and leave the upstream version in About.
+    source=replace_once(source,'e._v(" Superior Bridge ")',f'e._v(" v{VERSION} ")')
     # The browser edition advertises another desktop installer in its toolbar.
     source=replace_once(source,'$y(s),Iy(s),ky(s),Dy(s),Ey(s),My()}','$y(s),Iy(s),ky(s),Dy(s),Ey(s)}')
     # Avoid the upstream welcome announcement request on each offline startup.
@@ -109,7 +120,7 @@ def copy_editor(dist,pins):
     ru=target/'assets/ru-mobile.js'
     ru.write_text(replace_once(ru.read_text(encoding='utf-8'),
         '"selectBridgeFolder":{"name":"Select Root Folder","description":"Choose the main folder bridge. operates on"}',
-        '"selectBridgeFolder":{"name":"Выбрать корневую папку","description":"Выберите основную папку для работы в bridge."}'),
+        '"selectBridgeFolder":{"name":"Выбрать корневую папку","description":"Выберите основную папку для работы в Superior Bridge."}'),
         encoding='utf-8',newline='\n')
     source=replace_once(source,
         'appToolbarHeight(){return kt.value?"0px":{}.VITE_IS_TAURI_APP?"28px":`env(titlebar-area-height, ${this.$vuetify.breakpoint.mobile?0:24}px)`},appToolbarHeightNumber(){return kt.value?0:{}.VITE_IS_TAURI_APP?28:this.windowControlsOverlay?33:this.$vuetify.breakpoint.mobile?0:24}',
@@ -121,6 +132,21 @@ def copy_editor(dist,pins):
         shutil.copyfile(f,dist/('DESKTOP-NOTICE.md' if f=='desktop/NOTICE.md' else Path(f).name))
 
 
+def windows_icon(folder):
+    """Wrap the prepared PNGs unchanged in a Windows multi-resolution ICO."""
+    directory = bytearray(struct.pack('<HHH',0,1,len(ICONS)))
+    images = bytearray()
+    for size, name in ICONS.items():
+        image = (folder/name).read_bytes()
+        if (image[:8] != b'\x89PNG\r\n\x1a\n' or
+                struct.unpack('>II',image[16:24]) != (size,size)):
+            raise ValueError('Unexpected icon dimensions: '+name)
+        offset = 6 + len(ICONS)*16 + len(images)
+        directory.extend(struct.pack('<BBBBHHII',size%256,size%256,0,0,1,32,len(image),offset))
+        images.extend(image)
+    return directory + images
+
+
 def dependencies(dist):
     with ZipFile(OUT/SDK) as z:
         for entry in ['lib/net462/Microsoft.Web.WebView2.Core.dll',
@@ -130,12 +156,7 @@ def dependencies(dist):
             if name.endswith('.txt'):
                 name='WebView2-'+name
             (dist/name).write_bytes(z.read(entry))
-    image=Path('app/res/drawable/icon.png').read_bytes()
-    width,height=struct.unpack('>II',image[16:24])
-    if not (0<width<=256 and width==height):
-        raise ValueError('Unexpected app icon dimensions')
-    icon=struct.pack('<HHHBBBBHHII',0,1,1,width%256,height%256,0,0,1,32,len(image),22)+image
-    (OUT/'bridge.ico').write_bytes(icon)
+    (OUT/'bridge.ico').write_bytes(windows_icon(Path('app/assets/img/icons')))
 
 
 def compile_app(dist,verify):
@@ -170,7 +191,7 @@ def check_host(dist):
                 manifest=json.loads(archive.read(prefix+pack+'/manifest.json'))
                 if not manifest['header']['uuid']:
                     raise ValueError('Invalid manifest')
-            if suffix=='brproject' and archive.read('readme.txt')!=b'saved in Bridge PC':
+            if suffix=='brproject' and archive.read('readme.txt')!=b'saved in Superior Bridge':
                 raise ValueError('Missing backup content')
     (dist/'BridgeChecks.exe').unlink()
 

@@ -100,6 +100,13 @@ namespace BridgePC {
               await editor.projectManager.projectReady.fired;
               if(!isSecureContext || !nativePicker || !BridgeWorkspace.supported || !document.querySelector('#pc-toolbar [data-action=folder]'))throw Error('Folder support unavailable');
             ");
+            await Step("Superior Bridge identity",@"
+              const bar=document.querySelector('#pc-toolbar'), logo=bar.querySelector('.pc-brand img');
+              if(bar.getAttribute('aria-label')!=='Superior Bridge'||bar.querySelector('.pc-brand span').textContent!=='Superior Bridge')throw Error('Unexpected toolbar name');
+              await logo.decode();
+              if(logo.naturalWidth!==512 || logo.getAttribute('src')!=='/img/superior.png')throw Error('Unexpected toolbar logo');
+              if(getComputedStyle(bar.querySelector('[data-action=create]')).backgroundColor!=='rgb(229, 9, 20)')throw Error('Unexpected primary color');
+            ");
             await Task.Delay(700);
         }
 
@@ -124,7 +131,7 @@ namespace BridgePC {
             await Step("Create a local project",@"
               await CreationFiles.quick(editor,{name:'Luna',namespace:'luna',author:'Test',scripts:true});
               if(editor.project.name!=='Luna'||!editor.project.isLocal) throw Error('Missing project');
-              await editor.project.fileSystem.writeFile('readme.txt','saved in Bridge PC');
+              await editor.project.fileSystem.writeFile('readme.txt','saved in Superior Bridge');
               if(!await BridgePC.saveBackup())throw Error('Could not save');
             ");
             await Downloaded("brproject");
@@ -156,7 +163,7 @@ namespace BridgePC {
             await Step("Reopen and read",@"
               if(!editor.projectManager.getProject('Luna'))throw Error('Missing saved project');
               await editor.projectManager.selectProject('Luna');
-              if((await (await editor.project.fileSystem.readFile('readme.txt')).text())!=='saved in Bridge PC')throw Error('File changed');
+              if((await (await editor.project.fileSystem.readFile('readme.txt')).text())!=='saved in Superior Bridge')throw Error('File changed');
             ");
             await NoErrors();
             string parent=Path.Combine(output,"Chosen");

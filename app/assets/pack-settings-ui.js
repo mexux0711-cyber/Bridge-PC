@@ -298,7 +298,7 @@ async function open(pr,initial={},back=start){
   }
   function translate(){
    screen(list);head(tr('Traducciones del addon'));
-   note(tr('El idioma del juego es independiente del idioma de Bridge Mobile.'));
+   note(tr('El idioma del juego es independiente del idioma de Superior Bridge.'));
    let code='en_US';
    const langSelect=combo(main,tr('Idioma del juego'),options([...new Set([...locales,...knownLocales])]),code,v=>{code=v;render()});
    const body=el(main,'div','');

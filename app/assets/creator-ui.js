@@ -4,11 +4,11 @@ globalThis.installCreator = ({main,dialog,root,el,button,status,copy,project,sho
  const tr=globalThis.BridgeLocale?.text||(s=>s);
 const F=CreationFiles;
 const types={
- block:[tr('Bloque'),tr('Material, luz y dureza'),tr('Cristal lunar'),'#0073ff'],
+ block:[tr('Bloque'),tr('Material, luz y dureza'),tr('Cristal lunar'),'var(--active)'],
  item:[tr('Objeto'),tr('Diseño y brillo'),tr('Gema solar'),'#ff5252'],
  entity:[tr('Gólem'),tr('Vida y movimiento'),tr('Guardián de cobre'),'#4caf50'],
  script:[tr('Evento'),tr('Guiado o por nodos'),tr('Bienvenida'),'#fb8c00'],
- recipe:[tr('Receta'),tr('Elige los ingredientes y el resultado'),tr('Gema de la luna'),'#0073ff']
+ recipe:[tr('Receta'),tr('Elige los ingredientes y el resultado'),tr('Gema de la luna'),'var(--active)']
 };
 const drawings={
  settings:'<g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4 9h6m9 0h17M4 20h17m9 0h6M4 31h10m9 0h13"/><circle cx="14.5" cy="9" r="4"/><circle cx="25.5" cy="20" r="4"/><circle cx="18.5" cy="31" r="4"/></g>',
@@ -147,7 +147,7 @@ function start(){
  button(row,tr('Cambiar'),()=>show('Proyectos'),'');
  if(!F.root(pr,'BP')||!F.target(pr)){
   if(F.root(pr,'BP')||F.root(pr,'RP'))settingsButton(main,pr);
-  info(tr('Para usar las plantillas necesitas un paquete de comportamiento y un objetivo de 1.21.130 o posterior. Puedes seguir editando tu proyecto en bridge.'));
+  info(tr('Para usar las plantillas necesitas un paquete de comportamiento y un objetivo de 1.21.130 o posterior. Puedes seguir editando tu proyecto en Superior Bridge.'));
   button(main,tr('Inicio rápido'),quick,'primary block');button(main,tr('Plantillas'),()=>templates.open());return
  }
  const unfinished=book(pr).list();
@@ -370,7 +370,7 @@ function confirmPlan(k,pr,o,old,plan,key,slot){
    button(main,tr('Exportar .mcaddon'),()=>exportAddon(pr),'primary block');
    button(main,tr('Crear otra cosa'),start);
    button(main,tr('Guardar como plantilla'),()=>templates.capture(k,o));
-   button(main,tr('Abrir archivo en bridge'),async()=>{await pr.openFile(await pr.fileSystem.getFileHandle(plan.mainPath),{isTemporary:false});close()});
+   button(main,tr('Abrir archivo en Superior Bridge'),async()=>{await pr.openFile(await pr.fileSystem.getFileHandle(plan.mainPath),{isTemporary:false});close()});
    note(tr('Para editarlo de forma visual, vuelve a Crear y toca su nombre en Mis creaciones.'));
    button(main,tr('Deshacer este guardado'),()=>protect(async()=>{
      same(pr);status(tr('Restaurando archivos…'));

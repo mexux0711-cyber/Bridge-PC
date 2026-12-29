@@ -155,5 +155,46 @@ const plan=flow=>F.plan(pr,'script',card(flow),null);
   assert.ok(changePlan.ops.every(op=>op.path!==manifest));
   assert.match(changePlan.ops[0].after,/world\.afterEvents\.packSettingChange/);
  }
+ // Beta 11 (43adc7b) used a different diagnostic prefix. Both names in
+ // player-authored messages must stay literal, even when recovering a backup.
+ memory.clear();
+ const saved=card(structuredClone(multiple)),file='BP/scripts/taller_switch.js';
+ saved.flow.nodes.at(-1).message='[Superior Bridge] [Bridge Mobile]';
+ const current=E.build(saved);
+ const previous=current.replace('console.warn("[Superior Bridge] Nodo "','console.warn("[Bridge Mobile] Nodo "');
+ assert.equal(require('node:crypto').createHash('sha256').update(previous).digest('hex'),
+  '01cd731b2bd8ac092016656cbf110c04e01be50e4fb00e9f081ee4e18429d9cb');
+ assert.notEqual(previous,current);
+ docs.set(file,previous);docs.set('BP/scripts/main.js','import "./taller_switch.js";\n');
+ const cards={format:'bridge-mobile/1',rows:[{kind:'script',options:saved}]};
+ docs.set(F.cardsName,JSON.stringify(cards));
+ assert.equal(await F.recover(pr,true),1);
+ assert.deepEqual(F.backupCards(pr),cards);
+ assert.equal(docs.get(file),previous);
+ assert.equal(F.settingIssues(pr,list.slice(1))[0].id,toggle.name);
+ const recovered=F.records(pr)[0].options;
+ const template=T.parse(MobileTemplateStore.share(T.create('script',recovered),'Tester','CC0'));
+ assert.equal(T.settingRefs(template).length,3);
+ assert.equal(template.options.flow.nodes.at(-1).message,saved.flow.nodes.at(-1).message);
+ const layout=structuredClone(recovered);layout.flow.nodes[0].x+=20;
+ assert.deepEqual((await F.plan(pr,'script',layout,recovered)).ops,[]);
+ await assert.rejects(F.plan(pr,'script',recovered,recovered),/No hay cambios/);
+ const edited=structuredClone(saved);edited.flow.nodes.at(-1).message='edited';
+ const edit=await F.plan(pr,'script',edited,recovered);
+ assert.deepEqual(edit.ops,[{path:file,before:previous,after:E.build(edited)}]);
+ for(const altered of [previous+'\n',previous.replace('player.sendMessage("[Superior Bridge]','player.sendMessage("[Bridge Mobile]'),
+                       previous.replace('[Bridge Mobile] Nodo','[Other] Nodo')]){
+  docs.set(file,altered);
+  assert.equal(await F.recover(pr,true),0);
+  await assert.rejects(F.plan(pr,'script',edited,recovered),/cambió fuera/);
+  await assert.rejects(F.commit(pr,edit.ops),/Cambió/);
+  assert.equal(docs.get(file),altered);
+ }
+ docs.set(file,previous);
+ await F.commit(pr,edit.ops);
+ assert.equal(docs.get(file),E.build(edited));
+ docs.set(F.cardsName,JSON.stringify({...cards,rows:[{kind:'script',options:edited}]}));
+ assert.equal(await F.recover(pr,true),1);
+ console.log('Beta 11 script recovery, backup, templates, settings, layout edits and manual file guards passed.');
  console.log('Pack setting nodes passed. Typed branches, player variables, beta change signal, templates, draft restore and manifest guards.');
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -19,8 +19,6 @@ local.properties
 # Verified build inputs
 /app/assets/assets/*
 !/app/assets/assets/ServiceWorker-c4173ca5.js
-/app/assets/img/
-/app/res/drawable/icon.png
 /app/assets/packages.zip
 /app/assets/catalog.json
 /modern/*

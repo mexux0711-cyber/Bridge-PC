@@ -1,21 +1,29 @@
-# Bridge PC
+<img src="app/assets/img/superior.png" width="104" height="104" alt="Superior Bridge">
 
-[English](README.md) · **Español** · [Bridge Mobile para Android](https://github.com/mexux0711-cyber/Bridge-Movile)
+# Superior Bridge para Windows
 
-Bridge PC es la adaptación para computadora de Bridge Mobile, una herramienta para crear addons de Minecraft Bedrock. Parte de [Bridge Mobile 2.7.54 beta 10](https://github.com/mexux0711-cyber/Bridge-Movile/tree/v2.7.54-beta10). El editor, el taller y los esquemas funcionan sin conexión en una ventana propia de Windows.
+[English](README.md) · **Español** · [Superior Bridge para Android](https://github.com/mexux0711-cyber/Bridge-Movile)
+
+Crea addons de Minecraft Bedrock en Windows con Superior Bridge. El editor, el taller y los esquemas funcionan sin conexión. Esta edición de escritorio comparte el editor con el [proyecto de Android](https://github.com/mexux0711-cyber/Bridge-Movile).
 
 ## Windows x64 · 0.1.0 beta 1
+
+**La revisión r3 está en evaluación y aún no se ha publicado.** Presenta el nombre Superior Bridge, un icono nuevo y detalles en rojo. Las descargas corresponden a la revisión pública anterior, **Bridge PC r2**.
 
 [**Descargar el instalador**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/BridgePC-0.1.0-beta.1-win-x64-r2-setup.exe) · [**ZIP portátil**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/BridgePC-0.1.0-beta.1-win-x64-r2-portable.zip) · [Notas y sumas de verificación](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1)
 
 Necesitas Windows 10 u 11 x64, .NET Framework 4.8 y [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Los ejecutables de esta beta carecen de firma Authenticode. Windows puede mostrar un aviso de editor desconocido.
 
-- **El instalador** agrega Bridge PC al menú Inicio de tu cuenta. Puedes quitarlo desde Aplicaciones instaladas.
+- **El instalador anterior r2** agrega Bridge PC al menú Inicio de tu cuenta. Puedes quitarlo desde Aplicaciones instaladas.
 - **Para usar el ZIP portátil**, extrae la carpeta completa y abre **BridgePC.exe**. Conserva los demás archivos junto al ejecutable.
 
-## Beta 1 · r2 · Importar y reparar scripts
+### Actualizar desde Bridge PC cuando esté disponible r3
 
-Usa los archivos **r2** de esta misma beta. Abre **Proyectos → Importar scripts** o **Importar carpeta**. El editor recomienda `BP/scripts/` para JavaScript y TypeScript de Minecraft y reserva `BP/commands/` para comandos de Dash. Comprueba las subcarpetas y los conflictos antes de confirmar.
+Cierra el editor y ejecuta el instalador r3 con la misma cuenta de Windows. El instalador actualizará la aplicación en su ubicación actual. Busca **Superior Bridge** en Inicio. Tus proyectos, preferencias y plantillas personales se conservan en el mismo perfil. Si usas la edición portátil, extrae el ZIP en una carpeta nueva y abre **BridgePC.exe**.
+
+## Importar y reparar scripts
+
+Abre **Proyectos → Importar scripts** o **Importar carpeta**. El editor recomienda `BP/scripts/` para JavaScript y TypeScript de Minecraft y reserva `BP/commands/` para comandos de Dash. Comprueba las subcarpetas y los conflictos antes de confirmar.
 
 Para corregir una importación anterior, abre **Revisar → Revisar scripts**. Comprueba las referencias y el manifiesto, selecciona los movimientos y pulsa **Crear copia y aplicar**. En **Revisar** puedes deshacer la última operación del proyecto si los archivos afectados siguen intactos. [Pruebas y límites](changes/SCRIPT-VERIFICATION.md).
 
@@ -52,7 +60,7 @@ Consulta la [hoja de ruta](ROADMAP.md) y las [instrucciones de compilación para
 
 ## Créditos
 
-- [IMe](https://github.com/mexux0711-cyber) · Creador y desarrollador de Bridge Mobile.
-- [Hirxs](https://github.com/Hirxs) · Desarrollador.
+- [IMe](https://github.com/mexux0711-cyber) · Creador y desarrollador de Superior Bridge.
+- [hirxs](https://github.com/Hirxs) · Desarrollador.
 
 El proyecto parte del editor [bridge. v2.7.54](https://github.com/bridge-core/editor/tree/v2.7.54) y es independiente de bridge-core, Mojang y Microsoft. [Licencia GPL v3](LICENSE) · [Créditos y dependencias](NOTICE.md).

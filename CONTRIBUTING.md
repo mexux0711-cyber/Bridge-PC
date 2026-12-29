@@ -1,6 +1,6 @@
-# Contributing to Bridge PC
+# Contributing to Superior Bridge for Windows
 
-You can help by testing the app on Windows, sharing a template, or reviewing code. Report Windows issues in [Bridge-PC](https://github.com/mexux0711-cyber/Bridge-PC/issues). The template gallery is shared with Bridge Mobile. Aim to make add-on creation easier for people who have never written JSON or JavaScript.
+You can help by testing the app on Windows, sharing a template, or reviewing code. Report Windows issues in [Bridge-PC](https://github.com/mexux0711-cyber/Bridge-PC/issues). The template gallery is shared with Superior Bridge for Android. Aim to make add-on creation easier for people who have never written JSON or JavaScript.
 
 ## Share a template
 
@@ -45,7 +45,7 @@ The main bridge editor has a separate catalog. Use [v3/en.json](v3/en.json) for 
 
 ## Report a bug
 
-[Open an issue](https://github.com/mexux0711-cyber/Bridge-Movile/issues/new) with the versions of Bridge Mobile, Android, Android System WebView, and Minecraft you used. Describe the steps to reproduce the problem, what you expected, and what happened. If possible, attach a small example created for testing. Remove credentials, personal information, and private material from files and screenshots before sharing them.
+[Open a Windows issue](https://github.com/mexux0711-cyber/Bridge-PC/issues/new) with the versions of Superior Bridge, Windows, WebView2 and Minecraft you used. Include the package revision and whether you ran the installed or portable edition. Describe the steps to reproduce the problem, what you expected, and what happened. If possible, attach a small example created for testing. Remove credentials, personal information, and private material from files and screenshots before sharing them.
 
 ## Propose a code change
 

@@ -1,4 +1,4 @@
-// IMe and Hirxs · Bridge PC · GPL-3.0
+// IMe and hirxs · Superior Bridge · GPL-3.0
 using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
@@ -21,7 +21,8 @@ namespace BridgePCSetup {
         const string Header = "BridgePC/1";
         const string App = "BridgePC.exe";
         internal const string Remove = "Uninstall.exe";
-        const string Start = "@start", Desktop = "@desktop";
+        const string Start = "@superior-start", Desktop = "@superior-desktop";
+        const string LegacyStart = "@start", LegacyDesktop = "@desktop";
         const string Digest = "BridgePCInventory";
         static readonly string[] Fields = { "DisplayName", "DisplayVersion", "Publisher", "InstallLocation",
             "DisplayIcon", "UninstallString", "NoModify", "NoRepair", "EstimatedSize", Digest };
@@ -116,9 +117,9 @@ namespace BridgePCSetup {
                     if (hash == null) {
                         foreach (var name in Fields) key.DeleteValue(name, false);
                     } else {
-                        key.SetValue("DisplayName", "Bridge PC");
+                        key.SetValue("DisplayName", "Superior Bridge");
                         key.SetValue("DisplayVersion", Setup.VersionText);
-                        key.SetValue("Publisher", "IMe and Hirxs");
+                        key.SetValue("Publisher", "IMe and hirxs");
                         key.SetValue("InstallLocation", Folder);
                         key.SetValue("DisplayIcon", "\"" + Child(Folder, App) + "\",0");
                         key.SetValue("UninstallString", "\"" + Child(Folder, Remove) + "\"");
@@ -173,7 +174,7 @@ namespace BridgePCSetup {
                     foreach (var entry in zip.Entries) {
                         var name = entry.FullName.Replace('/', '\\');
                         if (name.EndsWith("\\")) continue;
-                        if (Names.Equals(name, Index) || Names.Equals(name, Start) || Names.Equals(name, Desktop)) throw Invalid();
+                        if (Names.Equals(name, Index) || IsShortcut(name)) throw Invalid();
                         var target = Child(work, "new\\" + name);
                         Directory.CreateDirectory(Path.GetDirectoryName(target));
                         temporary.Add(target);
@@ -188,12 +189,18 @@ namespace BridgePCSetup {
             return size;
         }
 
+        static bool IsShortcut(string name) {
+            return Names.Equals(name, Start) || Names.Equals(name, Desktop) ||
+                Names.Equals(name, LegacyStart) || Names.Equals(name, LegacyDesktop);
+        }
         void Shortcut(string id, bool want, Dictionary<string, string> old, Dictionary<string, string> next) {
             if (!want && !old.ContainsKey(id)) return;
-            string root = sandbox != null ? Child(sandbox, id == Start ? "Programs" : "Desktop") :
-                Environment.GetFolderPath(id == Start ? Environment.SpecialFolder.Programs : Environment.SpecialFolder.DesktopDirectory);
+            bool start = id == Start || id == LegacyStart;
+            bool legacy = id == LegacyStart || id == LegacyDesktop;
+            string root = sandbox != null ? Child(sandbox, start ? "Programs" : "Desktop") :
+                Environment.GetFolderPath(start ? Environment.SpecialFolder.Programs : Environment.SpecialFolder.DesktopDirectory);
             if (!Path.IsPathRooted(root)) throw Invalid();
-            var path = Child(root, "Bridge PC.lnk");
+            var path = Child(root, legacy ? "Bridge PC.lnk" : "Superior Bridge.lnk");
             if (File.Exists(path)) {
                 string expected;
                 if (!old.TryGetValue(id, out expected) || Hash(path) != expected) {
@@ -215,7 +222,7 @@ namespace BridgePCSetup {
                 try {
                     link.TargetPath = Child(Folder, App);
                     link.WorkingDirectory = Folder;
-                    link.Description = "Bridge PC";
+                    link.Description = "Superior Bridge";
                     link.Save();
                     undo.Push(() => File.Delete(path));
                     next.Add(id, Hash(path));
@@ -230,7 +237,7 @@ namespace BridgePCSetup {
                     catch (InvalidOperationException) { continue; }
                     catch (System.ComponentModel.Win32Exception) { continue; }
                     if (Names.Equals(path, Child(Folder, App)))
-                        throw new IOException(T("Cierra Bridge PC y vuelve a intentarlo.", "Close Bridge PC and try again."));
+                        throw new IOException(T("Cierra Superior Bridge y vuelve a intentarlo.", "Close Superior Bridge and try again."));
                 }
             }
         }
@@ -271,7 +278,7 @@ namespace BridgePCSetup {
                 }
                 foreach (var pair in old) {
                     var name = pair.Key;
-                    if (name == Start || name == Desktop) continue;
+                    if (IsShortcut(name)) continue;
                     var current = Child(Folder, name);
                     if (!File.Exists(current)) continue;
                     if (Hash(current) != pair.Value) {
@@ -287,8 +294,12 @@ namespace BridgePCSetup {
                     Move(current, previous);
                 }
                 foreach (var name in next.Keys) Move(Child(work, "new\\" + name), Child(Folder, name));
+                // Recreate only inventory-owned legacy links under the new name.
+                // A customized link is preserved, and rollback restores removed links.
+                Shortcut(LegacyStart, false, old, next);
+                Shortcut(LegacyDesktop, false, old, next);
                 Shortcut(Start, !removing, old, next);
-                Shortcut(Desktop, !removing && (desktop || old.ContainsKey(Desktop)), old, next);
+                Shortcut(Desktop, !removing && (desktop || old.ContainsKey(Desktop) || old.ContainsKey(LegacyDesktop)), old, next);
                 if (!removing) {
                     var index = Child(work, "inventory");
                     temporary.Add(index);

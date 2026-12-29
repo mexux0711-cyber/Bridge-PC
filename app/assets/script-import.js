@@ -4,7 +4,7 @@
 'use strict';
 const F=ScriptFiles,J=ScriptJournal,D=ScriptDetect;
 const tr=value=>BridgeLocale.text(value);
-const kinds={script:'Script de Minecraft',command:'Comando de Dash',component:'Componente de bridge',
+const kinds={script:'Script de Minecraft',command:'Comando de Dash',component:'Componente personalizado',
  molang:'Script Molang',generator:'Script generador',function:'Función de Minecraft',other:'Conservar estructura'};
 const reasons={folder:'Carpeta seleccionada',path:'Ubicación original',entry:'Entrada del manifiesto',manifest:'Entrada del manifiesto',
  reference:'Referencia desde otro módulo',linked:'Referencia desde otro módulo',api:'Módulo o API de Minecraft',
@@ -181,7 +181,7 @@ function choice(row,ctx,update){
  option(select,'manual',tr('Elegir carpeta manualmente'));
  option(select,'skip',tr('Omitir'));
  const category=el(card,'select');
- category.hidden=true;category.setAttribute('aria-label',tr('Componente de bridge'));
+ category.hidden=true;category.setAttribute('aria-label',tr('Componente personalizado'));
  for(const c of ['entity','block','item'])option(category,c,'components/'+c);
  const initial=F.base(F.parent(row.dest));
  if(['entity','block','item'].includes(initial))category.value=initial;

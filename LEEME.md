@@ -1,8 +1,10 @@
-# Bridge Mobile 2.7.54 beta 10
+# Superior Bridge · Guía para creadores
+
+En Windows, empieza en [Tu primer proyecto](README.es.md#tu-primer-proyecto). La barra incluye Crear, Proyectos, Nodos y Revisar. Las instrucciones de instalación de Android que siguen corresponden a la edición móvil anterior.
 
 [English guide](GUIDE.md) · **Español** · [Inicio del proyecto](README.es.md) · [Configuración del addon](#configuración-del-addon) · [Importar y reparar scripts](#importar-y-reparar-scripts)
 
-Guía para crear add-ons de Minecraft Bedrock en Android. **IMe** creó esta adaptación comunitaria de [bridge. v2.7.54](https://github.com/bridge-core/editor/tree/v2.7.54). **IMe** y **Hirxs** forman el equipo de desarrollo. [GPL v3](LICENSE) · [Créditos y licencias](NOTICE.md)
+Guía para crear add-ons de Minecraft Bedrock en Android. **IMe** creó esta adaptación comunitaria de [bridge. v2.7.54](https://github.com/bridge-core/editor/tree/v2.7.54). **IMe** y **hirxs** forman el equipo de desarrollo. [GPL v3](LICENSE) · [Créditos y licencias](NOTICE.md)
 
 ## Instalar o actualizar
 
@@ -12,7 +14,7 @@ Necesitas Android 8 o posterior y Android System WebView actualizado. Descarga [
 
 **Si vienes de la beta 8**, su identificador y su certificado son distintos. Mantén las dos instalaciones durante la transferencia. Guarda los eventos en la beta 8, crea las copias como se indica arriba y exporta cada plantilla privada en un archivo `.brtemplate.json`. En la beta 10 pulsa **Crear → Proyectos → Abrir copia .brproject** e importa las plantillas desde **Mis plantillas**. Los borradores sin guardar y las preferencias quedan en la instalación anterior.
 
-Abre Bridge Mobile y toca **Crear** en la barra superior. El taller sigue el tema claro u oscuro de bridge. **Inicio rápido** prepara los dos paquetes vinculados y permite crear eventos de forma predeterminada. Para elegir opciones avanzadas usa **Proyectos → Nuevo proyecto**. Los proyectos nuevos usan el objetivo 1.26.70 y los existentes conservan su versión.
+Abre Superior Bridge y toca **Crear** en la barra superior. El taller sigue el tema claro u oscuro de bridge. **Inicio rápido** prepara los dos paquetes vinculados y permite crear eventos de forma predeterminada. Para elegir opciones avanzadas usa **Proyectos → Nuevo proyecto**. Los proyectos nuevos usan el objetivo 1.26.70 y los existentes conservan su versión.
 
 ## Cómo cambiar el idioma
 
@@ -82,7 +84,7 @@ Cada jugador elige sus valores del paquete de recursos (RP). En el editor de con
 
 ### Traducir y reutilizar configuraciones
 
-En **Traducciones del addon → Idioma del juego**, escribe una línea por texto u opción. Pulsa **Aplicar al borrador** para cada idioma y cambia de idioma en **Vista previa** para comprobarlo. Antes de guardar, revisa las claves propuestas en `texts/<idioma>.lang` y la lista de idiomas en `texts/languages.json`. Cambiar el idioma de Bridge Mobile deja esos archivos intactos.
+En **Traducciones del addon → Idioma del juego**, escribe una línea por texto u opción. Pulsa **Aplicar al borrador** para cada idioma y cambia de idioma en **Vista previa** para comprobarlo. Antes de guardar, revisa las claves propuestas en `texts/<idioma>.lang` y la lista de idiomas en `texts/languages.json`. Cambiar el idioma de Superior Bridge deja esos archivos intactos.
 
 La sección **Plantillas** del editor de configuraciones ofrece nueve ejemplos sin conexión para gráficos, animaciones, dificultad, aparición de entidades, habilidades, sonidos, accesibilidad, efectos visuales y mecánicas individuales. **Usar plantilla** añade controles al borrador. Conecta su comportamiento con nodos o Molang. **Guardar como plantilla** conserva los controles y sus textos en **Mis plantillas**. Los archivos de traducción quedan en el proyecto. Al reutilizar una plantilla de evento, selecciona controles compatibles en el paquete de destino.
 
@@ -260,9 +262,9 @@ La app guarda los proyectos en almacenamiento privado, separado del navegador. G
 
 ## Importar y reparar scripts
 
-En Bridge PC r2 puedes abrir **Proyectos** y **Revisar** directamente en la barra superior. Las instrucciones de instalación y apertura desde Android solo se aplican al móvil.
+En Windows puedes abrir **Proyectos** y **Revisar** directamente en la barra superior. Las instrucciones de instalación y apertura desde Android solo se aplican al móvil.
 
-La compilación 11 de la beta 10 analiza la ruta, el contenido y las referencias del proyecto sin ejecutar el código importado. Los archivos JavaScript y TypeScript de Minecraft van en `BP/scripts/`, incluidos los módulos auxiliares, las llamadas a `runCommand()` y los comandos registrados mediante la Script API de Minecraft. Reserva `BP/commands/` para los comandos de Dash. Al instalar la actualización, los archivos existentes se quedan donde están.
+Superior Bridge analiza la ruta, el contenido y las referencias del proyecto sin ejecutar el código importado. Los archivos JavaScript y TypeScript de Minecraft van en `BP/scripts/`, incluidos los módulos auxiliares, las llamadas a `runCommand()` y los comandos registrados mediante la Script API de Minecraft. Reserva `BP/commands/` para los comandos de Dash. Al instalar la actualización, los archivos existentes se quedan donde están.
 
 ### Importar archivos o una carpeta
 

@@ -4,7 +4,7 @@
   "Revisar scripts": {"en":"Review scripts","pt":"Revisar scripts","de":"Skripte prüfen","fr":"Vérifier les scripts","ru":"Проверить скрипты","zh":"检查脚本"},
   "Comando de Dash": {"en":"Dash command","pt":"Comando do Dash","de":"Dash-Befehl","fr":"Commande Dash","ru":"Команда Dash","zh":"Dash 命令"},
   "Script de Minecraft": {"en":"Minecraft script","pt":"Script do Minecraft","de":"Minecraft-Skript","fr":"Script Minecraft","ru":"Скрипт Minecraft","zh":"Minecraft 脚本"},
-  "Componente de bridge": {"en":"bridge component","pt":"Componente do bridge","de":"bridge-Komponente","fr":"Composant bridge","ru":"Компонент bridge","zh":"bridge 组件"},
+  "Componente personalizado": {"en":"Custom component","pt":"Componente personalizado","de":"Benutzerdefinierte Komponente","fr":"Composant personnalisé","ru":"Пользовательский компонент","zh":"自定义组件"},
   "Función de Minecraft": {"en":"Minecraft function","pt":"Função do Minecraft","de":"Minecraft-Funktion","fr":"Fonction Minecraft","ru":"Функция Minecraft","zh":"Minecraft 函数"},
   "Script Molang": {"en":"Molang script","pt":"Script Molang","de":"Molang-Skript","fr":"Script Molang","ru":"Скрипт Molang","zh":"Molang 脚本"},
   "Script generador": {"en":"Generator script","pt":"Script gerador","de":"Generatorskript","fr":"Script générateur","ru":"Скрипт-генератор","zh":"生成器脚本"},

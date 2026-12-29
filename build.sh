@@ -53,4 +53,4 @@ if [[ "$mode" == --release ]]; then
     exit 1
   fi
 fi
-mv build/signed.apk BridgeMobile-beta10.apk
+mv build/signed.apk SuperiorBridge-beta12.apk

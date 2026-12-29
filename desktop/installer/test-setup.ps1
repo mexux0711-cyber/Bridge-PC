@@ -3,8 +3,8 @@
 param([Parameter(Mandatory)][string]$SetupFile)
 $ErrorActionPreference = 'Stop'
 $setup = (Get-Item -LiteralPath $SetupFile).FullName
-if ((Get-Item -LiteralPath $setup).VersionInfo.FileDescription -ne 'Bridge PC Setup') {
-    throw 'Expected a Bridge PC setup executable.'
+if ((Get-Item -LiteralPath $setup).VersionInfo.FileDescription -ne 'Superior Bridge Setup') {
+    throw 'Expected a Superior Bridge setup executable.'
 }
 $prefix = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\')
 $name = 'BridgePC-Setup-QA-' + [Guid]::NewGuid().ToString('N')
@@ -34,8 +34,8 @@ try {
     $uninstaller = Join-Path $install 'Uninstall.exe'
     $inventory = Join-Path $install 'BridgePC.inventory'
     $index = Join-Path $install 'assets\index.html'
-    $start = Join-Path $user 'Programs\Bridge PC.lnk'
-    $desktop = Join-Path $user 'Desktop\Bridge PC.lnk'
+    $start = Join-Path $user 'Programs\Superior Bridge.lnk'
+    $desktop = Join-Path $user 'Desktop\Superior Bridge.lnk'
     $project = Join-Path $install 'saved.brproject'
     $profile = Join-Path $user 'WebView2\preferences'
     $null = [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($profile))
@@ -45,13 +45,38 @@ try {
         Assert-BridgeSetupCheck ([IO.File]::Exists($path)) "Missing $path"
     }
     $shell = New-Object -ComObject WScript.Shell
+    foreach ($binary in @($setup,$application,$uninstaller)) {
+        $version = (Get-Item -LiteralPath $binary).VersionInfo
+        Assert-BridgeSetupCheck ($version.ProductName -eq 'Superior Bridge') 'Wrong product name'
+        Assert-BridgeSetupCheck ($version.CompanyName -ceq 'IMe and hirxs') 'Wrong developer credits'
+        Assert-BridgeSetupCheck ($version.FileVersion -eq '0.1.0.3') 'Wrong package revision'
+    }
     foreach ($link in @($start,$desktop)) {
         $shortcut = $shell.CreateShortcut($link)
         Assert-BridgeSetupCheck ($shortcut.TargetPath -eq $application) 'Unexpected shortcut target'
         Assert-BridgeSetupCheck ($shortcut.WorkingDirectory -eq $install) 'Unexpected working directory'
+        Assert-BridgeSetupCheck ($shortcut.Description -eq 'Superior Bridge') 'Wrong shortcut name'
     }
     [IO.File]::WriteAllText($project, 'saved project')
     $check = (Get-FileHash -LiteralPath $index -Algorithm SHA256).Hash
+    # Reproduce the previous inventory and link filenames inside this sandbox.
+    $oldStart = Join-Path $user 'Programs\Bridge PC.lnk'
+    $oldDesktop = Join-Path $user 'Desktop\Bridge PC.lnk'
+    [IO.File]::Move($start, $oldStart)
+    [IO.File]::Move($desktop, $oldDesktop)
+    $previous = [IO.File]::ReadAllText($inventory).Replace("@superior-start","@start").Replace("@superior-desktop","@desktop")
+    [IO.File]::WriteAllText($inventory, $previous)
+    [IO.File]::WriteAllText((Join-Path $user 'registration.txt'), (Get-FileHash -LiteralPath $inventory -Algorithm SHA256).Hash)
+    [IO.File]::WriteAllText($oldDesktop, 'customized old shortcut')
+    [IO.File]::WriteAllText($start, 'another program')
+    Invoke-BridgeInstallerCheck $case '--test-install' 1
+    Assert-BridgeSetupCheck ([IO.File]::Exists($oldStart)) 'Lost previous shortcut during rollback'
+    Assert-BridgeSetupCheck ([IO.File]::ReadAllText($start) -eq 'another program') 'Unrelated shortcut overwritten'
+    [IO.File]::Delete($start)
+    Invoke-BridgeInstallerCheck $case '--test-install'
+    Assert-BridgeSetupCheck (![IO.File]::Exists($oldStart)) 'Old Start shortcut was not migrated'
+    Assert-BridgeSetupCheck ([IO.File]::Exists($start) -and [IO.File]::Exists($desktop)) 'Missing new shortcuts'
+    Assert-BridgeSetupCheck ([IO.File]::ReadAllText($oldDesktop) -eq 'customized old shortcut') 'Customized link lost'
     Invoke-BridgeInstallerCheck $case '--test-install'
     Assert-BridgeSetupCheck ((Get-FileHash -LiteralPath $index -Algorithm SHA256).Hash -eq $check) 'Payload changed on reinstall'
     $receipt = [IO.File]::ReadAllBytes($inventory)
@@ -73,7 +98,7 @@ try {
     Assert-BridgeSetupCheck ([IO.File]::ReadAllText($desktop) -eq 'my shortcut') 'Modified shortcut lost'
 
     # A foreign Start shortcut causes a failure after all payload files have moved.
-    $collision = Join-Path $root 'Collision\Programs\Bridge PC.lnk'
+    $collision = Join-Path $root 'Collision\Programs\Superior Bridge.lnk'
     $null = [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($collision))
     [IO.File]::WriteAllText($collision, 'another program')
     Invoke-BridgeInstallerCheck 'Collision' '--test-install' 1

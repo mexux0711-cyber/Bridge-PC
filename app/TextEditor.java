@@ -41,10 +41,10 @@ public class TextEditor extends Activity {
   edit.setTextColor(dark?0xffededed:0xff272727);
   edit.setHintTextColor(dark?0xffbdbdbd:0xff656565);
   edit.setBackgroundColor(Main.background(dark));
-  edit.setHighlightColor(dark?0x770073ff:0x440073ff);
+  edit.setHighlightColor(dark?0x66ff3344:0x33e50914);
   if(Build.VERSION.SDK_INT>=29){
    android.graphics.drawable.GradientDrawable cursor=new android.graphics.drawable.GradientDrawable();
-   cursor.setColor(Main.BLUE);cursor.setSize(Main.dp(this,2),-1);
+   cursor.setColor(Main.active(dark));cursor.setSize(Main.dp(this,2),-1);
    edit.setTextCursorDrawable(cursor);
   }
  }
@@ -161,7 +161,7 @@ public class TextEditor extends Activity {
   AlertDialog.Builder dialog=Main.dialog(this,dark);
   EditText input=new EditText(dialog.getContext());input.setText(query);input.setSingleLine();
   input.setHint(tr("Texto que quieres buscar"));
-  input.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Main.BLUE));
+  input.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Main.active(dark)));
   int space=Main.dp(this,22);
   FrameLayout box=new FrameLayout(dialog.getContext());
   box.setPadding(space,0,space,0);box.addView(input,new FrameLayout.LayoutParams(-1,-2));

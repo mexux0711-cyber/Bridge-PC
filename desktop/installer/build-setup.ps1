@@ -1,4 +1,4 @@
-# Bridge PC, IMe and Hirxs. GPL-3.0.
+# Superior Bridge, IMe and hirxs. GPL-3.0.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$SourceDir,
@@ -24,10 +24,10 @@ foreach ($item in Get-ChildItem -LiteralPath $source -Force -Recurse) {
         throw ('Unexpected private, linked or generated content in the distribution: ' + $item.Name)
     }
 }
-if ((Test-Path -LiteralPath $remove) -and (Get-Item -LiteralPath $remove).VersionInfo.FileDescription -ne 'Bridge PC Uninstaller') {
+if ((Test-Path -LiteralPath $remove) -and (Get-Item -LiteralPath $remove).VersionInfo.FileDescription -ne 'Superior Bridge Uninstaller') {
     throw 'The distribution already contains an unrelated Uninstall.exe.'
 }
-if ((Test-Path -LiteralPath $target) -and (Get-Item -LiteralPath $target).VersionInfo.FileDescription -ne 'Bridge PC Setup') {
+if ((Test-Path -LiteralPath $target) -and (Get-Item -LiteralPath $target).VersionInfo.FileDescription -ne 'Superior Bridge Setup') {
     throw 'The output path is already occupied by an unrelated file.'
 }
 

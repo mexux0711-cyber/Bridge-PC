@@ -1,4 +1,4 @@
-# Bridge PC installer
+# Superior Bridge installer
 
 Build with `python desktop/build.py --package` from the project root. To package an existing clean distribution directly, run the following in Windows PowerShell 5.1 or PowerShell 7.
 
@@ -13,11 +13,15 @@ The builder uses the .NET Framework x64 C# compiler supplied with Windows. It ad
 
 Setup checks for Windows 10 or 11 on x64, .NET Framework 4.8 and the [Evergreen WebView2 Runtime](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution#detect-if-a-webview2-runtime-is-already-installed). It reads the per-machine and per-user runtime version entries. It never downloads a runtime or asks for elevation.
 
-- Run Setup normally for a confirmation screen in Spanish or English. It installs to `%LOCALAPPDATA%\Programs\BridgePC`, registers Bridge PC under the current user's Installed apps and creates a Start menu shortcut. The desktop shortcut is optional.
-- `--silent` performs a real installation for the current account. It skips the confirmation screen, keeps any existing desktop shortcut, and does not launch the editor. Close Bridge PC before installing or updating.
-- Use Installed apps or the installed `Uninstall.exe` to remove Bridge PC. Windows locks running executables, so removal runs from a small temporary copy in `%TEMP%`. That copy can remain until normal temporary-file cleanup. It contains no editor assets or user data.
+- Run Setup normally for a confirmation screen in Spanish or English. It installs to `%LOCALAPPDATA%\Programs\BridgePC`, registers Superior Bridge under the current user's Installed apps and creates a Start menu shortcut. The desktop shortcut is optional.
+- `--silent` performs a real installation for the current account. It skips the confirmation screen, keeps any existing desktop shortcut, and does not launch the editor. Close Superior Bridge before installing or updating.
+- Use Installed apps or the installed `Uninstall.exe` to remove Superior Bridge. Windows locks running executables, so removal runs from a small temporary copy in `%TEMP%`. That copy can remain until normal temporary-file cleanup. It contains no editor assets or user data.
 
 The installer records the SHA-256 digest of each installed file and shortcut, then records the digest of the inventory in the uninstall entry. Updates refuse to overwrite changed files or unrelated files at package paths. Uninstall keeps files that differ from the inventory and removes only empty directories. Both operations leave the separate `%LOCALAPPDATA%\BridgePC\WebView2` profile untouched. On a handled failure, Setup attempts to put original files back before returning an error. Keep regular project backups.
+
+### Updating from Bridge PC
+
+The r3 installer keeps the installation directory and uninstall key. It checks the previous inventory before replacing a matching Bridge PC shortcut with a Superior Bridge shortcut. Customized shortcuts stay untouched. A conflicting Start menu entry causes the update to roll back.
 
 ## Isolated checks
 

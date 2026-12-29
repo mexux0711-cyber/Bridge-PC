@@ -438,7 +438,7 @@ function build(o) {
        '        }',
        '      }',
        '    } catch (error) {',
-       '      console.warn("[Bridge Mobile] Nodo " + node + " · " + error);',
+       '      console.warn("[Superior Bridge] Nodo " + node + " · " + error);',
        '    }',
        '  }',
        '  run();',

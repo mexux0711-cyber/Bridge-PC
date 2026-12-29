@@ -1,4 +1,4 @@
-// Bridge PC · IMe · GPL-3.0. Loaded after language.js, before the shared workshop.
+// Superior Bridge · IMe · GPL-3.0. Loaded after language.js, before the shared workshop.
 (() => {
  'use strict';
  const locale = window.BridgeLocale;
@@ -29,7 +29,7 @@
  );
  function text(value) {
   let result = locale.text(value);
-  if (/Android|Bridge Mobile/i.test(value)) result = result.replace('Android','Windows').replace(/bridge mobile/i,'Bridge PC');
+  if (/Android|Bridge Mobile/i.test(value)) result = result.replace('Android','Windows').replace(/bridge mobile/i,'Superior Bridge');
   if (value.includes('la APK')) result = result.replace('la APK','la aplicación').replace('the APK','the app')
    .replace('do APK','do aplicativo').replace('zur APK','zur Anwendung').replace('l’APK','l’application')
    .replace('в APK','в приложение').replace(' APK ','应用');
@@ -97,14 +97,14 @@
   const bar = add(document.body, 'header', '', 'pc-ui');
   bar.id = 'pc-toolbar';
   bar.setAttribute('role','toolbar');
-  bar.setAttribute('aria-label','Bridge PC');
+  bar.setAttribute('aria-label','Superior Bridge');
   document.body.prepend(bar);
   const brand = add(bar, 'div', '', 'pc-brand');
   const logo = add(brand, 'img');
-  logo.src = '/img/icons/android-chrome-192x192.png';
+  logo.src = '/img/superior.png';
   logo.alt = '';
   logo.draggable = false;
-  add(brand, 'span', 'Bridge PC');
+  add(brand, 'span', 'Superior Bridge');
 
   // Reuse the existing themed workshop, including its own navigation, draft
   // lifecycle and close confirmation. Its styles live in an open shadow root.
@@ -200,7 +200,7 @@
     add(row,'kbd',key);
    }
   }
-  rows('Bridge PC',[...actions, {name:labels.focus,key:'Alt+0'}, {name:labels.back,key:'Esc'}]);
+  rows('Superior Bridge',[...actions, {name:labels.focus,key:'Alt+0'}, {name:labels.back,key:'Esc'}]);
   rows(text('Editor de nodos'), [
    {name:text('Buscar'),key:'Ctrl+F'}, {name:text('Deshacer'),key:'Ctrl+Z'}, {name:text('Rehacer'),key:'Ctrl+Y'},
    {name:text('Revisar cambios'),key:'Ctrl+S'}, {name:labels.zoom,key:labels.wheel + ' / + / −'},

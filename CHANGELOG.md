@@ -1,7 +1,8 @@
-# Bridge PC changelog
+# Superior Bridge for Windows changelog
 
 ## 0.1.0 Beta 1 · Windows x64
 
+- **r3** (unpublished candidate) introduces Superior Bridge with new artwork and red highlights across the editor, Windows toolbar and installer. The update preserves the WebView2 profile, project directories and backup formats. Setup migrates the original shortcuts and keeps customized links.
 - **r2** adds offline classification of JS and TS, batch review, reference repair and undo. Monaco refreshes script completions as files and manifest dependencies change. See [checks and limitations](changes/SCRIPT-VERIFICATION.md).
 - The first build introduced the desktop toolbar, folder connections, backup transfer, setup and portable ZIP.
 
@@ -10,7 +11,7 @@
 ## 2.7.54-beta10 · Add-on settings and Manifest V3
 
 **IMe** · Creator and developer
-**Hirxs** · Developer
+**hirxs** · Developer
 
 - Design behavior or resource pack settings in **Create → Add-on settings**. Add a label, toggle, slider, dropdown or multiselect. Drag to reorder, duplicate choices, undo edits and try values without running project code.
 - Review an optional V2 to V3 migration with the actual file contents. Keep UUIDs, custom fields and dependencies. Reverse the migration from a project backup while the affected files still match.

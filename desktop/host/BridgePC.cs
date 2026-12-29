@@ -1,4 +1,4 @@
-// Bridge PC, IMe and Hirxs. GPL-3.0.
+// Superior Bridge, IMe and hirxs. GPL-3.0.
 using System;
 using System.Diagnostics;
 using System.Drawing;
@@ -11,11 +11,11 @@ using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-[assembly: AssemblyTitle("Bridge PC")]
-[assembly: AssemblyProduct("Bridge PC")]
-[assembly: AssemblyCompany("IMe and Hirxs")]
+[assembly: AssemblyTitle("Superior Bridge")]
+[assembly: AssemblyProduct("Superior Bridge")]
+[assembly: AssemblyCompany("IMe and hirxs")]
 [assembly: AssemblyVersion("0.1.0.1")]
-[assembly: AssemblyFileVersion("0.1.0.2")]
+[assembly: AssemblyFileVersion("0.1.0.3")]
 [assembly: AssemblyInformationalVersion("0.1.0-beta.1")]
 
 namespace BridgePC {
@@ -34,7 +34,7 @@ namespace BridgePC {
 
         Host(string root) {
             profile=root;
-            Text="Bridge PC";
+            Text="Superior Bridge";
             Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             StartPosition=FormStartPosition.CenterScreen;
             var area=Screen.FromPoint(Cursor.Position).WorkingArea;
@@ -60,7 +60,7 @@ namespace BridgePC {
             bool owner;
             using(var mutex=new Mutex(true,@"Local\IMe.BridgePC.Desktop",out owner)) {
                 if(!owner){
-                    MessageBox.Show(Say("Bridge PC is already running.","Bridge PC ya está abierto.","Bridge PC já está aberto."),"Bridge PC");
+                    MessageBox.Show(Say("Superior Bridge is already running.","Superior Bridge ya está abierto.","Superior Bridge já está aberto."),"Superior Bridge");
                     return 0;
                 }
                 using(var window=new Host(root)) Application.Run(window);
@@ -99,7 +99,8 @@ namespace BridgePC {
                 };
                 core.DocumentTitleChanged+=(s,e)=>{
                     string title=core.DocumentTitle;
-                    Text=String.IsNullOrWhiteSpace(title)||title=="Bridge PC" ? "Bridge PC" : "Bridge PC  ·  "+title;
+                    Text=String.IsNullOrWhiteSpace(title) ? "Superior Bridge" :
+                        title.Contains("Superior Bridge") ? title : "Superior Bridge  ·  "+title;
                 };
                 // Every export still needs a separate Windows Save As confirmation.
                 core.PermissionRequested+=(s,e)=>{
@@ -145,7 +146,7 @@ namespace BridgePC {
             if(!Uri.TryCreate(address,UriKind.Absolute,out u)||u.Scheme!=Uri.UriSchemeHttps||IsLocal(address))return;
             BeginInvoke(new Action(()=>{
                 try { Process.Start(new ProcessStartInfo(u.AbsoluteUri){UseShellExecute=true}); }
-                catch(Exception ex) { MessageBox.Show(this,ex.Message,"Bridge PC"); }
+                catch(Exception ex) { MessageBox.Show(this,ex.Message,"Superior Bridge"); }
             }));
         }
 
@@ -155,7 +156,7 @@ namespace BridgePC {
 #if BRIDGE_CHECKS
             RecordFailure(message);
 #else
-            MessageBox.Show(this,message,"Bridge PC",MessageBoxButtons.OK,MessageBoxIcon.Error);
+            MessageBox.Show(this,message,"Superior Bridge",MessageBoxButtons.OK,MessageBoxIcon.Error);
 #endif
             BeginInvoke(new Action(Close));
         }
@@ -172,12 +173,12 @@ namespace BridgePC {
                     if(await Task.WhenAny(query,Task.Delay(1800))==query)state=await query;
                 } catch(Exception) { state=""; }
                 if(state=="\"busy\""||transfers!=0){
-                    MessageBox.Show(this,Say("Finish the file operation before closing.","Espera a que termine la operación antes de cerrar.","Aguarde a conclusão da operação antes de fechar."),"Bridge PC");
+                    MessageBox.Show(this,Say("Finish the file operation before closing.","Espera a que termine la operación antes de cerrar.","Aguarde a conclusão da operação antes de fechar."),"Superior Bridge");
                     return;
                 }
                 if(state!="\"ready\""&&MessageBox.Show(this,Say("Unsaved changes may be lost. Close anyway?",
                     "Podrías perder cambios sin guardar. ¿Cerrar de todos modos?",
-                    "Alterações não salvas podem ser perdidas. Fechar mesmo assim?"),"Bridge PC",
+                    "Alterações não salvas podem ser perdidas. Fechar mesmo assim?"),"Superior Bridge",
                     MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
                 allowClose=true;
                 BeginInvoke(new Action(Close));
@@ -228,7 +229,7 @@ namespace BridgePC {
 #if BRIDGE_CHECKS
             Fail(error);
 #else
-            MessageBox.Show(this,Say("Could not save the file.","No se pudo guardar el archivo.","Não foi possível salvar o arquivo.")+"\n"+error,"Bridge PC");
+            MessageBox.Show(this,Say("Could not save the file.","No se pudo guardar el archivo.","Não foi possível salvar o arquivo.")+"\n"+error,"Superior Bridge");
 #endif
         }
     }

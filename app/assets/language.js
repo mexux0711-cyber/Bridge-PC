@@ -31,14 +31,15 @@
   return value.replace(key,()=>dictionary[key]);
  }
  const home={
-  'zh-TW':['專案','你還沒有專案。','請選擇 bridge. 資料夾。'],
-  ja:['プロジェクト','プロジェクトがありません。','bridge. フォルダーを選択してください。'],
-  ko:['프로젝트','아직 프로젝트가 없습니다.','bridge. 폴더를 선택하세요.'],
-  nl:['Projecten','Je hebt nog geen projecten.','Selecteer een bridge.-map.']
+  'zh-TW':['專案','你還沒有專案。','請為 Superior Bridge 選擇資料夾。'],
+  ja:['プロジェクト','プロジェクトがありません。','Superior Bridge のフォルダーを選択してください。'],
+  ko:['프로젝트','아직 프로젝트가 없습니다.','Superior Bridge 폴더를 선택하세요.'],
+  nl:['Projecten','Je hebt nog geen projecten.','Selecteer een map voor Superior Bridge.']
  };
  function editorText(key){
   const index=['Proyectos','No hay proyectos.','Necesitas seleccionar una carpeta de bridge.'].indexOf(key);
-  return home[code]?.[index]||text(key);
+  // Keep the stable upstream lookup key shared with the desktop editor.
+  return home[code]?.[index]||(index===2?text('Selecciona una carpeta para Superior Bridge.'):text(key));
  }
  const decimals=new Intl.NumberFormat(document.documentElement.lang,{useGrouping:false,maximumFractionDigits:3});
  function number(value){return decimals.format(Number(value))}

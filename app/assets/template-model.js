@@ -52,7 +52,7 @@ function title(s){
  return s.trim();
 }
 function checkKind(kind){
- if(typeof kind!=='string'||!has(params,kind))fail(tr('Elige un archivo de plantilla compatible con bridge Mobile.'));
+ if(typeof kind!=='string'||!has(params,kind))fail(tr('Elige un archivo de plantilla compatible con Superior Bridge.'));
 }
 function resource(id){
  if(typeof id!=='string'||!/^[a-z0-9_-][a-z0-9_.-]{0,127}:[a-z0-9_-][a-z0-9_.-]{0,127}$/.test(id)||id.includes('..'))
@@ -162,7 +162,7 @@ function checkSize(s){
 function validate(t){return checkTemplate(t,false)}
 function checkTemplate(t,creating){
  record(t,keys);
- if(t.format!==FORMAT)fail(tr('Elige un archivo de plantilla compatible con bridge Mobile.'));
+ if(t.format!==FORMAT)fail(tr('Elige un archivo de plantilla compatible con Superior Bridge.'));
  checkKind(t.kind);
  if(typeof t.id!=='string'||!/^[a-z0-9_-]{1,80}$/.test(t.id)||reserved.includes(t.id))fail(tr('Usa un ID de plantilla con hasta 80 minúsculas, números y guiones.'));
  if(!Number.isSafeInteger(t.version)||t.version<1)fail(tr('La versión de la plantilla debe ser un número entero positivo.'));

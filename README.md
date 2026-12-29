@@ -1,27 +1,35 @@
-# Bridge PC
+<img src="app/assets/img/superior.png" width="104" height="104" alt="Superior Bridge">
 
-**English** · [Español](README.es.md) · [Bridge Mobile for Android](https://github.com/mexux0711-cyber/Bridge-Movile)
+# Superior Bridge for Windows
 
-Bridge PC is the desktop port of Bridge Mobile for creators of Minecraft Bedrock add-ons. It builds on [Bridge Mobile 2.7.54 Beta 10](https://github.com/mexux0711-cyber/Bridge-Movile/tree/v2.7.54-beta10). It runs in a Windows desktop window with the editor, workshop and schemas bundled for offline use.
+**English** · [Español](README.es.md) · [Superior Bridge for Android](https://github.com/mexux0711-cyber/Bridge-Movile)
+
+Create Minecraft Bedrock add-ons on Windows with Superior Bridge. The editor, workshop and schemas work offline. This desktop edition shares its editor with the [Android project](https://github.com/mexux0711-cyber/Bridge-Movile).
 
 ## Windows x64 · 0.1.0 Beta 1
+
+**Revision r3 is under review and has not been published.** It introduces the Superior Bridge name, a new icon and red highlights. The downloads below are for the previous public revision, **Bridge PC r2**.
 
 [**Download the installer**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/BridgePC-0.1.0-beta.1-win-x64-r2-setup.exe) · [**Portable ZIP**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/BridgePC-0.1.0-beta.1-win-x64-r2-portable.zip) · [Release notes and checksums](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1)
 
 Use Windows 10 or 11 x64 with .NET Framework 4.8 and the [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). These beta executables do not have an Authenticode signature. Windows may show an unknown publisher warning.
 
-- **Installer** adds Bridge PC to the current user's Start menu. Remove it from Installed apps.
+- **The previous r2 installer** adds Bridge PC to the current user's Start menu. Remove it from Installed apps.
 - **Portable ZIP** needs no setup. Extract the entire folder and open **BridgePC.exe**. Keep the support files beside the executable.
 
-## Beta 1 · r2 · Import and repair scripts
+### Updating from Bridge PC when r3 is available
 
-Use the **r2** downloads from this beta. Choose **Projects → Import scripts** or **Import folder**. The editor recommends `BP/scripts/` for Minecraft JavaScript and TypeScript and reserves `BP/commands/` for Dash commands. Review subfolders and conflicts before you confirm.
+Close the editor and run the r3 installer under the same Windows account. It updates the existing installation in place. Look for **Superior Bridge** in Start. Your projects, settings and personal templates stay in the same profile. If you use the portable edition, extract the ZIP into a new folder and run **BridgePC.exe**.
+
+## Import and repair scripts
+
+Choose **Projects → Import scripts** or **Import folder**. The editor recommends `BP/scripts/` for Minecraft JavaScript and TypeScript and reserves `BP/commands/` for Dash commands. Review subfolders and conflicts before you confirm.
 
 To fix a previous import, open **Review → Review scripts**. Check references and the manifest, select moves and choose **Back up and apply**. Use **Review** to undo the last operation in that project while the affected files are unchanged. [Tests and limits](changes/SCRIPT-VERIFICATION.md).
 
 ## First project
 
-1. Select **Create** to start a local project. To work in File Explorer, choose **Open folder** first, select a parent directory and confirm access. Bridge PC creates a dedicated **Bridge PC/projects** folder for new projects. It leaves existing local projects in place.
+1. Select **Create** to start a local project. To work in File Explorer, choose **Open folder** first, select a parent directory and confirm access. Superior Bridge creates a dedicated **Bridge PC/projects** folder for new projects. It leaves existing local projects in place.
 2. Use **Projects** to manage projects. After restarting, select **Open folder** to reconnect the last folder and allow access if Windows asks. Click again to choose a different location. Select the parent folder when reconnecting manually.
 3. Save open tabs before exporting. Use the arrow beside **Open folder** to save or open a **.brproject** backup. Give imported projects a unique name. Transfer personal templates separately as **.brtemplate.json**. Choose **Projects → Export .mcaddon** for Minecraft.
 
@@ -66,4 +74,4 @@ Build Windows packages with `python desktop/build.py --check --package`. The inh
 
 ## Credits
 
-[IMe](https://github.com/mexux0711-cyber) created and develops Bridge Mobile with [Hirxs](https://github.com/Hirxs). This independent port builds on [bridge. v2.7.54](https://github.com/bridge-core/editor/tree/v2.7.54). See the [GNU GPL v3 license](LICENSE) and [third-party notices](NOTICE.md).
+[IMe](https://github.com/mexux0711-cyber) created and develops Superior Bridge with [hirxs](https://github.com/Hirxs). This independent port builds on [bridge. v2.7.54](https://github.com/bridge-core/editor/tree/v2.7.54). See the [GNU GPL v3 license](LICENSE) and [third-party notices](NOTICE.md).
