@@ -1,8 +1,8 @@
 # Verification record · 29 December 2026
 
-[View nine screenshots from the packaged editors](https://github.com/mexux0711-cyber/Bridge-Movile/tree/review/bedrock-beta13/evidence/bedrock)
+[View nine screenshots from the packaged editors](https://github.com/mexux0711-cyber/Bridge-Movile/tree/v2.7.54-beta13/evidence/bedrock)
 
-## Candidate identity
+## Release files
 
 | Artifact | SHA-256 |
 | --- | --- |
@@ -10,7 +10,7 @@
 | SuperiorBridge-0.1.0-beta.1-win-x64-r4-setup.exe | `57df4ecd30543c4e5ab45fc239adbf60a7905cc13cc9fa11d6b3eb4c77893257` |
 | SuperiorBridge-0.1.0-beta.1-win-x64-r4-portable.zip | `c0de71a3b4c33f693f42b7f160092fa1dc5d10cd204a8175378140dc822fcd6a` |
 
-The application sources are captured in [Android 5653aec](https://github.com/mexux0711-cyber/Bridge-Movile/commit/5653aece4e21a38ffaec4c7347d2693ec42b898e) and [Windows 89a7591](https://github.com/mexux0711-cyber/Bridge-PC/commit/89a75915f7bd50085905c104eca035c302353303). Subsequent test, workflow and documentation changes do not alter the candidate applications. [Android CI](https://github.com/mexux0711-cyber/Bridge-Movile/actions/runs/52600975209) and [Windows CI](https://github.com/mexux0711-cyber/Bridge-PC/actions/runs/52600984730) passed on the review branches.
+The application sources are captured in [Android 5653aec](https://github.com/mexux0711-cyber/Bridge-Movile/commit/5653aece4e21a38ffaec4c7347d2693ec42b898e) and [Windows 89a7591](https://github.com/mexux0711-cyber/Bridge-PC/commit/89a75915f7bd50085905c104eca035c302353303). Subsequent test, workflow and documentation changes do not alter the packaged applications. [Android CI](https://github.com/mexux0711-cyber/Bridge-Movile/actions/runs/52602725424) and [Windows CI](https://github.com/mexux0711-cyber/Bridge-PC/actions/runs/52602739825) passed on the review branches.
 
 Android package `app.ime.bridgemobile` has version code 14. Zip alignment and APK signatures v2 and v3 passed. The release certificate SHA-256 is `2260a257037a121715295a7964a1ec986c4c5f9a0858c5d70dbba3b488ba9a4b`, matching Beta 9. No signing key belongs in either repository. The Windows installer payload checksum was verified. All 220 files in common matched the ZIP byte for byte. Setup additionally includes Uninstall.exe. Authenticode signing is absent.
 
@@ -32,7 +32,7 @@ The tested formats were 1.21.90, 1.21.130, 1.26.0, 1.26.10, 1.26.19, 1.26.20, 1.
 
 ## Exchange in both directions
 
-The [four-profile test](https://github.com/mexux0711-cyber/Bridge-PC/blob/review/bedrock-r4/desktop/transfer_test.py) passed **Android → Windows → Android → Windows**. This exercises both round trips. The fixture grew from 17 to 19 pack files as the test added a UTF-8 JavaScript module and a TypeScript file importing it through a relative path. The test compared file hashes, CRLF, four creation cards, an editable five-node graph, two V3 settings and the V2 recovery guard. It exported and imported one private template separately. These were fresh offline browser profiles using real app archives and simulated selection.
+The [four-profile test](https://github.com/mexux0711-cyber/Bridge-PC/blob/89a75915f7bd50085905c104eca035c302353303/desktop/transfer_test.py) passed **Android → Windows → Android → Windows**. This exercises both round trips. The fixture grew from 17 to 19 pack files as the test added a UTF-8 JavaScript module and a TypeScript file importing it through a relative path. The test compared file hashes, CRLF, four creation cards, an editable five-node graph, two V3 settings and the V2 recovery guard. It exported and imported one private template separately. These were fresh offline browser profiles using real app archives and simulated selection.
 
 A separate [pack test](../changes/test_pack_import.py) imported .mcpack by chooser and drop, plus a folder-style .mcaddon and an .mcaddon with nested packs. Four projects per application reopened with identical post-import hashes. On initial pack import bridge reformats the manifest and adds generator metadata for bridge 2.7.54 and Dash 0.11.7. The fixture retained UUIDs, names, versions, dependencies, recipes and translation content. Existing personal paths, filesystem permissions, local journals and native editor tabs do not travel between devices.
 
@@ -50,7 +50,7 @@ Before the cache change the new repeat pass at 2,000 files took 943.39 ms and re
 
 ## Reproduce
 
-From the prepared Android checkout, pass the actual candidate files as arguments. Set CHROME to Chromium or Edge. Install Python Playwright for browser tests. Run the [build guide](../BUILD.md) and the following checks.
+From the prepared Android checkout, pass the actual release files as arguments. Set CHROME to Chromium or Edge. Install Python Playwright for browser tests. Run the [build guide](../BUILD.md) and the following checks.
 
 ```sh
 python changes/test-packaged.py APP.apk PORTABLE.zip
@@ -74,4 +74,4 @@ An early desktop test raced the asynchronous undo and attempted to switch panels
 - The inventory covers every bundled schema document and available static references. Detailed registry comparisons focus on block, item, entity and biome components. Differences in defaults, conditions, enums and required properties are review findings. Dynamic Molang, JSON UI runtime bindings, generated assets, arbitrary script behavior and every possible extension cannot be inferred from the inventory. See [conflicts](../bedrock/EVIDENCE.md).
 - Diagnostics indexes saved BP/RP files. Only well-understood structures have automatic edits. The migration preview targets block, item and entity file formats. Dependencies, arbitrary custom components, old script execution models and experimental preferences need manual review. There is one diagnostics undo point per project per device.
 - Controls follow the existing locale selection and translated catalog. Some detailed diagnostic and compiler text falls back to English outside Spanish. Verify all locales, high-contrast themes, native focus and keyboard shortcuts on real devices.
-- The [update channel](UPDATES.md) supports signed component additions. A default-branch scheduled run, real bot-created draft and live signed distribution have not occurred on these review branches. Neither app release nor a definition update has been published.
+- The [update channel](UPDATES.md) supports signed component additions. The release checks covered isolated test packages. Scheduled runs, bot-created drafts and live distribution of separately signed data require independent verification.

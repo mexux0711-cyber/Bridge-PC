@@ -1,6 +1,6 @@
 # Superior Bridge for Windows roadmap
 
-## Windows r4 · In review
+## Windows r4 · Released and follow-up checks
 
 - [x] Correct the [versioned component rules](changes/BEDROCK.md) and test the packaged JSON worker and shared generation logic.
 - [x] Compare the Android and Windows editor packages and record [definition differences](bedrock/AUDIT.md).
@@ -8,7 +8,7 @@
 - [ ] Check an in-place update from r3 and the portable edition on a separate Windows account. Verify file dialogs and folder permissions.
 - [ ] Try a migrated project and its restored backup in a disposable Bedrock world. Confirm timer events and block tags in game.
 - [ ] Review upstream differences before approving any [definition update](quality/UPDATES.md).
-- [ ] Approve the [candidate](quality/RELEASE.md) before changing public downloads.
+- [x] Publish the [approved build](quality/RELEASE.md) as the current [Windows Beta 1 download](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1).
 
 ## Windows x64 · 0.1.0 Beta 1
 
@@ -20,7 +20,7 @@
 - [x] Bring script detection, batch review, reference repair and undo to the desktop editor. Check the installer and portable files in the [r2 verification record](changes/SCRIPT-VERIFICATION.md).
 - [x] Give the Windows host, editor, installer and shortcuts the Superior Bridge name and artwork while keeping the existing profile and workspace paths.
 
-## Manual checks for Windows r3
+## Windows device checks carried forward from r3
 
 - [ ] Test the native folder picker, Save As cancellation and a normal per-user setup on a second Windows PC.
 - [ ] Open a generated add-on in Minecraft Bedrock and check settings in a disposable world.

@@ -6,32 +6,32 @@
 
 Create Minecraft Bedrock add-ons on Windows with Superior Bridge. The editor, workshop and schemas work offline. This desktop edition shares its editor with the [Android project](https://github.com/mexux0711-cyber/Bridge-Movile).
 
-## In review · Windows r4
+## What’s new in Windows r4
 
-This checkout builds `0.1.0-beta.1 r4` (Windows x64). The candidate is awaiting approval. The downloads below still point to **Windows r3**.
+Windows r4 and [Android Beta 13](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta13) share the same Bedrock validation rules. To switch devices, save your work and export a `.brproject` backup.
 
 Save your files, then open **Review → Project Diagnostics**. Check the suggested edits before applying a fix. For example, a block in format 1.26.20 or later needs a tag list such as `["dr:wood"]`. The same component on an item or biome keeps its nested list.
 
 **Content Log Analyzer** can group repeated messages and help find the affected file. **Bedrock definitions** lets you review signed data updates without replacing the app. On Windows, **Ctrl+Shift+M** opens diagnostics and **Ctrl+Shift+L** opens the log analyzer.
 
-[Candidate notes](quality/RELEASE.md) · [Using the new tools](quality/GUIDE.md) · [Checks and limits](quality/RESULTS.md) · [Component changes](changes/BEDROCK.md)
+[Release notes](quality/RELEASE.md) · [Using the new tools](quality/GUIDE.md) · [Checks and limits](quality/RESULTS.md) · [Component changes](changes/BEDROCK.md)
 
-## Public downloads · Windows x64 · 0.1.0 Beta 1 · r3
+## Public downloads · Windows x64 · 0.1.0 Beta 1 · r4
 
-Bridge PC is now **Superior Bridge**. Revision r3 brings the new icon and red highlights to the editor, toolbar and installer.
+Choose the installer to update Superior Bridge or the ZIP to run the portable edition.
 
-[**Download the installer**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r3-setup.exe) · [**Portable ZIP**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r3-portable.zip) · [Release notes and checksums](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1)
+[**Download the installer**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r4-setup.exe) · [**Portable ZIP**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r4-portable.zip) · [Release notes and checksums](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1)
 
 Use Windows 10 or 11 x64 with .NET Framework 4.8 and the [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). These beta executables do not have an Authenticode signature. Windows may show an unknown publisher warning.
 
 - **The installer** adds Superior Bridge to the current user's Start menu. Remove it from Installed apps.
 - **Portable ZIP** needs no setup. Extract the entire folder and open **BridgePC.exe**. Keep the support files beside the executable.
 
-Both downloads were built from [the same source commit](https://github.com/mexux0711-cyber/Bridge-PC/commit/ef8267f7e81a02bdef7985e44ac15cab151a3bf9).
+Both downloads were built from [the same source commit](https://github.com/mexux0711-cyber/Bridge-PC/commit/89a75915f7bd50085905c104eca035c302353303).
 
-### Updating from Bridge PC
+### Updating Superior Bridge or Bridge PC
 
-Close the editor and run the r3 installer under the same Windows account. It updates the existing installation in place. Look for **Superior Bridge** in Start. Your projects, settings and personal templates stay in the same profile. If you use the portable edition, extract the ZIP into a new folder and run **BridgePC.exe**.
+Close the editor and run the r4 installer under the same Windows account. It updates the existing installation in place. Look for **Superior Bridge** in Start. Your projects, settings and personal templates stay in the same profile. If you use the portable edition, extract the ZIP into a new folder and run **BridgePC.exe**.
 
 ## Import and repair scripts
 

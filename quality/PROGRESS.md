@@ -1,6 +1,6 @@
 # Superior Bridge reliability review
 
-Owners: IMe and hirxs. Android review/bedrock-beta13 and Windows review/bedrock-r4. Do not publish review artifacts. Keep the Android package, certificate, Windows profile, installation and workspace identifiers unchanged.
+IMe and hirxs maintain [Android Beta 13](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta13) and [Windows Beta 1 r4](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1). Keep the Android package, certificate, Windows profile, installation and workspace identifiers unchanged.
 
 ## Baseline and scope
 
@@ -22,4 +22,4 @@ Owners: IMe and hirxs. Android review/bedrock-beta13 and Windows review/bedrock-
 - Added diagnostics, selected JSONC repairs with a separate journal, forward format simulation, local logs, signed data and a declaration-aware worker. All new interfaces use the existing editor and saved project directory.
 - Early packaging matched across 631 decompressed entries. The first UI check caught narrow navigation overlap. Short captions now use the same locale preferences. A repeat benchmark exposed cache eviction on every large-project pass. The final policy bounds both count and estimated bytes and yields according to elapsed work.
 - Review uncovered an unsafe filtered migration selection, a possible oversized write beyond the journal read limit, malformed-value scan failures and ambiguous repeated stack frames. Checks now include the complete unfiltered issue set, size before writing, malformed inputs and independent source locations.
-- See [results](RESULTS.md) for final artifact fingerprints, tests and outstanding verification. Continue on these branches until explicitly approved.
+- See [results](RESULTS.md) for final artifact fingerprints, tests and outstanding verification. The [approved releases](RELEASE.md) share the same editor snapshot. Definition updates require separate review.

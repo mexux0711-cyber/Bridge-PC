@@ -1,8 +1,8 @@
 # Superior Bridge · Guía para creadores
 
-[**Windows r4 · 0.1.0-beta.1 r4 · Review candidate**](README.es.md) · [Project Diagnostics & Content Log Analyzer (EN)](quality/GUIDE.md)
+[**Superior Bridge para Windows · 0.1.0-beta.1 r4**](README.es.md) · [Project Diagnostics & Content Log Analyzer (EN)](quality/GUIDE.md)
 
-En Windows, empieza en [Tu primer proyecto](README.es.md#tu-primer-proyecto). La barra incluye Crear, Proyectos, Nodos y Revisar. Las instrucciones de instalación de Android que siguen corresponden a la edición móvil anterior.
+En Windows, empieza en [Tu primer proyecto](README.es.md#tu-primer-proyecto). La barra incluye Crear, Proyectos, Nodos y Revisar. Las instrucciones de instalación de Android que siguen corresponden a la beta 13 para Android.
 
 [English guide](GUIDE.md) · **Español** · [Inicio del proyecto](README.es.md) · [Configuración del addon](#configuración-del-addon) · [Importar y reparar scripts](#importar-y-reparar-scripts)
 
@@ -10,11 +10,11 @@ Guía para crear add-ons de Minecraft Bedrock en Android. **IMe** creó esta ada
 
 ## Instalar o actualizar
 
-Necesitas Android 8 o posterior y Android System WebView actualizado. Descarga [`BridgeMobile-2.7.54-beta10-build11.apk`](https://github.com/mexux0711-cyber/Bridge-Movile/releases/download/v2.7.54-beta10/BridgeMobile-2.7.54-beta10-build11.apk) desde la [beta 10 para Android](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta10). La compilación 11 incluye la [corrección de la importación de scripts](#importar-y-reparar-scripts).
+Necesitas Android 8 o posterior y Android System WebView actualizado. Descarga [`SuperiorBridge-2.7.54-beta13.apk`](https://github.com/mexux0711-cyber/Bridge-Movile/releases/download/v2.7.54-beta13/SuperiorBridge-2.7.54-beta13.apk) desde la [beta 13 para Android](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta13). La beta 13 conserva la [corrección de la importación de scripts](#importar-y-reparar-scripts).
 
-**Si ya tienes la beta 9 o una compilación anterior de la beta 10, mantenla instalada.** Guarda los archivos y eventos. Para cada proyecto, pulsa **Crear → Proyectos → Guardar copia .brproject** y elige una carpeta fuera de la app. [Exporta las plantillas privadas](#compartir-e-importar) por separado. Abre la APK oficial y elige **Actualizar**. Android exige el mismo identificador (`app.ime.bridgemobile`) y certificado. Si rechaza la actualización, conserva la instalación actual y sus datos. Al terminar, abre un proyecto y comprueba los eventos, las plantillas y el idioma.
+**Si ya tienes una versión de la beta 9 a la 12, mantenla instalada.** Guarda los archivos y eventos. Para cada proyecto, pulsa **Crear → Proyectos → Guardar copia .brproject** y elige una carpeta fuera de la app. [Exporta las plantillas privadas](#compartir-e-importar) por separado. Abre la APK oficial y elige **Actualizar**. Android exige el mismo identificador (`app.ime.bridgemobile`) y certificado. Si rechaza la actualización, conserva la instalación actual y sus datos. Al terminar, abre un proyecto y comprueba los eventos, las plantillas y el idioma.
 
-**Si vienes de la beta 8**, su identificador y su certificado son distintos. Mantén las dos instalaciones durante la transferencia. Guarda los eventos en la beta 8, crea las copias como se indica arriba y exporta cada plantilla privada en un archivo `.brtemplate.json`. En la beta 10 pulsa **Crear → Proyectos → Abrir copia .brproject** e importa las plantillas desde **Mis plantillas**. Los borradores sin guardar y las preferencias quedan en la instalación anterior.
+**Si vienes de la beta 8**, su identificador y su certificado son distintos. Mantén las dos instalaciones durante la transferencia. Guarda los eventos en la beta 8, crea las copias como se indica arriba y exporta cada plantilla privada en un archivo `.brtemplate.json`. En la beta 13 pulsa **Crear → Proyectos → Abrir copia .brproject** e importa las plantillas desde **Mis plantillas**. Los borradores sin guardar y las preferencias quedan en la instalación anterior.
 
 Abre Superior Bridge y toca **Crear** en la barra superior. El taller sigue el tema claro u oscuro de bridge. **Inicio rápido** prepara los dos paquetes vinculados y permite crear eventos de forma predeterminada. Para elegir opciones avanzadas usa **Proyectos → Nuevo proyecto**. Los proyectos nuevos usan el objetivo 1.26.70 y los existentes conservan su versión.
 
@@ -294,7 +294,7 @@ Encontrarás **Deshacer última operación** en la pantalla de confirmación y e
 
 - **Revisar** examina los manifiestos guardados del proyecto, los UUID, las versiones, las referencias entre paquetes y la ruta del script inicial. Toca un archivo para abrirlo. El análisis es orientativo y no comprueba todas las reglas de Minecraft.
 - **IDs** busca por nombre en 3.448 entradas distribuidas en siete categorías. Un mismo identificador puede figurar en varias categorías. Toca una entrada para copiarla. Los resultados dependen del catálogo y no de la versión objetivo del proyecto.
-- **Datos** consulta la publicación estable más reciente de Mojang/bedrock-samples cuando pulsas Buscar actualización. Solo actualiza los datos del buscador. Descarga siete archivos JSON, valida las categorías y guarda la nueva versión localmente. Se puede restaurar la copia incluida. No descarga código ejecutable. El autocompletado, las plantillas incluidas y los esquemas se actualizan al compilar otra APK. La galería de la comunidad tiene su propio botón de actualización.
+- **Datos** consulta la publicación estable más reciente de Mojang/bedrock-samples cuando pulsas Buscar actualización. Solo actualiza los datos del buscador. Descarga siete archivos JSON, valida las categorías y guarda la nueva versión localmente. Se puede restaurar la copia incluida. No descarga código ejecutable. El editor incluye los esquemas base y las plantillas. En [Definiciones de Bedrock](quality/UPDATES.md) puedes revisar paquetes firmados con componentes adicionales. La galería de la comunidad tiene su propio botón de actualización.
 - Para crear un proyecto con scripts activa Behavior Pack, usa 1.26.70 y deja desactivada la opción experimental de GameTest. Activa Script API estable para generar un módulo JavaScript, un archivo inicial BP/scripts/main.js y dependencias de @minecraft/server 2.12.0 y @minecraft/server-ui 2.4.0. El flujo experimental antiguo es independiente. Revisa script-update/SCRIPT-API.md para las versiones incluidas.
 
 ## Datos y límites

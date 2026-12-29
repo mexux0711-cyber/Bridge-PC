@@ -1,8 +1,8 @@
 # Superior Bridge · Creator guide
 
-## Checking a project before export · Windows r4 candidate
+## Checking a project before export · Windows r4
 
-These tools are available in the [review build](quality/RELEASE.md). The public Windows r3 download predates them.
+[Download Windows r4](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) or [Android Beta 13](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta13). Both editions include [the same inspection tools](quality/RELEASE.md).
 
 1. Save all open files and keep a separate `.brproject` backup. Export personal templates separately if you plan to move to another device.
 2. Choose **Review → Project Diagnostics**. Open a result to review its file, location and suggested change. A compatibility warning means you should check the project against the target Minecraft version.
@@ -11,11 +11,11 @@ These tools are available in the [review build](quality/RELEASE.md). The public 
 
 See the [step-by-step guide](quality/GUIDE.md), [component migration notes](changes/BEDROCK.md) and [definition update guide](quality/UPDATES.md).
 
-On Windows, see the [desktop quick start](README.md#first-project). You can open Create, Projects, Nodes and Review from the toolbar. Android setup below describes the previous mobile edition.
+On Windows, see the [desktop quick start](README.md#first-project). You can open Create, Projects, Nodes and Review from the toolbar. The mobile instructions below cover Android Beta 13.
 
 ## Workshop guide
 
-[Project home](README.md) · [Español](LEEME.md) · [Beta 10 release](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta10)
+[Project home](README.md) · [Español](LEEME.md) · [Beta 13 release](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta13)
 
 Build a Minecraft Bedrock add-on on Android. Start with a [gem that grants night vision](#your-first-ability), [draw its texture and craft it](#draw-a-gem-and-create-its-recipe), or [make a glowing block](#create-a-block-from-scratch). You can try all three without writing code.
 
@@ -38,11 +38,11 @@ These instructions use the English interface. Follow the arrows to tap controls 
 
 ## Install or update
 
-You need Android 8 or later and an up-to-date Android System WebView. Download [`BridgeMobile-2.7.54-beta10-build11.apk`](https://github.com/mexux0711-cyber/Bridge-Movile/releases/download/v2.7.54-beta10/BridgeMobile-2.7.54-beta10-build11.apk) from the [Beta 10 release page](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta10). Build 11 includes the [script import fix](#import-and-repair-scripts).
+You need Android 8 or later and an up-to-date Android System WebView. Download [`SuperiorBridge-2.7.54-beta13.apk`](https://github.com/mexux0711-cyber/Bridge-Movile/releases/download/v2.7.54-beta13/SuperiorBridge-2.7.54-beta13.apk) from the [Beta 13 release page](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta13). Beta 13 retains the [script import fix](#import-and-repair-scripts).
 
-**Already using Beta 9 or an earlier build of Beta 10?** Keep it installed. Save your files and events, then use **Create → Projects → Save .brproject backup** for each project. Choose a folder outside the app and [export private templates](#share-or-import-one-template) separately. Open the official APK and choose **Update**. Android requires the same app ID (`app.ime.bridgemobile`) and signing certificate. If Android refuses the update, keep the existing app and its data. After updating, reopen a project and check your events, templates and language preference.
+**Already using Beta 9 through Beta 12?** Keep it installed. Save your files and events, then use **Create → Projects → Save .brproject backup** for each project. Choose a folder outside the app and [export private templates](#share-or-import-one-template) separately. Open the official APK and choose **Update**. Android requires the same app ID (`app.ime.bridgemobile`) and signing certificate. If Android refuses the update, keep the existing app and its data. After updating, reopen a project and check your events, templates and language preference.
 
-**Coming from Beta 8?** That release has a different app ID and certificate. Keep both installations while you transfer your projects. Save each event in Beta 8, back up each project as above and export each private template as a separate `.brtemplate.json`. In Beta 10 use **Create → Projects → Open .brproject backup**, then import templates under **My templates**. Unsaved drafts and app preferences stay in the older installation.
+**Coming from Beta 8?** That release has a different app ID and certificate. Keep both installations while you transfer your projects. Save each event in Beta 8, back up each project as above and export each private template as a separate `.brtemplate.json`. In Beta 13 use **Create → Projects → Open .brproject backup**, then import templates under **My templates**. Unsaved drafts and app preferences stay in the older installation.
 
 Open Superior Bridge and tap **Create** in the top bar. The workshop uses the same light or dark theme as bridge. **Quick start** links a behavior pack and a resource pack, with events enabled by default. For advanced options, open **Projects → + New project**. New projects target Bedrock 1.26.70. Existing projects keep their target version.
 
@@ -356,7 +356,7 @@ Superior Bridge checks the path, source and project references without running t
 - **Review** inspects saved project manifests, UUIDs, versions, references between packs and the script entry point. Tap a file to open it. This check covers a subset of Minecraft’s rules.
 - **Review → Check compatibility** checks blocks, items and entities for newer formats, duplicate IDs within each category and unreadable files. It also flags some older block and item components. Check the file’s format version before acting on a warning. The check leaves your files unchanged.
 - **IDs** searches by name across 3,448 entries in seven categories in the bundled catalog. An ID can appear in multiple categories. Tap an entry to copy it. Results reflect the installed catalog, regardless of your project’s target version.
-- **Data → Check for updates** checks the latest stable release of `Mojang/bedrock-samples`. When available, the app downloads seven JSON files, validates their categories and stores the new ID catalog locally. Use **Restore built-in catalog** to switch back. This update downloads only lookup data. Autocomplete, bundled templates and schemas ship with the APK. The [community gallery](#community-gallery) has a separate update button.
+- **Data → Check for updates** checks the latest stable release of `Mojang/bedrock-samples`. When available, the app downloads seven JSON files, validates their categories and stores the new ID catalog locally. Use **Restore built-in catalog** to switch back. This update downloads only lookup data. The base schemas and templates ship with the editor. Use [Bedrock definitions](quality/UPDATES.md) for signed component additions. The [community gallery](#community-gallery) has a separate update button.
 
 ### Advanced project setup for scripts
 

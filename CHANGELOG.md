@@ -1,8 +1,8 @@
 # Superior Bridge for Windows changelog
 
-## 0.1.0-beta.1 r4 · Windows x64 · In review
+## 0.1.0-beta.1 r4 · Windows x64 · 29 December 2026
 
-The Windows r4 candidate has no public download yet. See [candidate notes](quality/RELEASE.md) and [verification results](quality/RESULTS.md).
+[Download Windows r4](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) · [Build source](https://github.com/mexux0711-cyber/Bridge-PC/commit/89a75915f7bd50085905c104eca035c302353303) · [Release notes](quality/RELEASE.md) and [verification results](quality/RESULTS.md).
 
 - Correct block tag arrays from format 1.26.20 and entity timer ranges from 1.26.50 in the text and tree editors. Preserve older formats, item and biome tag objects, and fixed timer values. See [component changes](changes/BEDROCK.md).
 - Add Project Diagnostics with saved-file checks, upgrade previews, selected fixes, a backup and undo. Keep Script API checks tied to the declared dependencies.

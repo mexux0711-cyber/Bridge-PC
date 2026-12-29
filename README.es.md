@@ -6,32 +6,32 @@
 
 Crea addons de Minecraft Bedrock en Windows con Superior Bridge. El editor, el taller y los esquemas funcionan sin conexión. Esta edición de escritorio comparte el editor con el [proyecto de Android](https://github.com/mexux0711-cyber/Bridge-Movile).
 
-## En revisión · Windows r4
+## Novedades de Windows r4
 
-Esta rama prepara `0.1.0-beta.1 r4` (Windows x64). La publicación sigue pendiente de aprobación. Las descargas de abajo corresponden a la versión pública.
+Windows r4 y [Android beta 13](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta13) comparten las mismas reglas de validación de Bedrock. Para cambiar de dispositivo, guarda el proyecto y exporta una copia `.brproject`.
 
 Guarda los archivos y abre **Revisar → Diagnóstico del proyecto**. Revisa cada cambio antes de aplicarlo. Por ejemplo, los bloques con formato 1.26.20 o posterior usan una lista como `["dr:wood"]`. Los objetos y biomas conservan la lista dentro de un objeto.
 
 El **Analizador de registros** agrupa mensajes repetidos y ayuda a localizar el archivo afectado. En **Definiciones de Bedrock** puedes revisar actualizaciones de datos firmadas sin reinstalar la aplicación. En Windows, **Ctrl+Mayús+M** abre el diagnóstico y **Ctrl+Mayús+L** abre el analizador.
 
-En inglés · [Notas de la versión candidata](quality/RELEASE.md) · [Guía de herramientas](quality/GUIDE.md) · [Pruebas y límites](quality/RESULTS.md) · [Cambios en componentes](changes/BEDROCK.md)
+En inglés · [Notas de la versión](quality/RELEASE.md) · [Guía de herramientas](quality/GUIDE.md) · [Pruebas y límites](quality/RESULTS.md) · [Cambios en componentes](changes/BEDROCK.md)
 
-## Descargas públicas · Windows x64 · 0.1.0 beta 1 · r3
+## Descargas públicas · Windows x64 · 0.1.0 beta 1 · r4
 
-Bridge PC ahora se llama **Superior Bridge**. La revisión r3 incorpora el nuevo icono y detalles en rojo en el editor, la barra de herramientas y el instalador.
+Elige el instalador para actualizar Superior Bridge o el ZIP para usar la edición portátil.
 
-[**Descargar el instalador**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r3-setup.exe) · [**ZIP portátil**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r3-portable.zip) · [Notas y sumas de verificación](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1)
+[**Descargar el instalador**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r4-setup.exe) · [**ZIP portátil**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r4-portable.zip) · [Notas y sumas de verificación](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1)
 
 Necesitas Windows 10 u 11 x64, .NET Framework 4.8 y [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Los ejecutables de esta beta carecen de firma Authenticode. Windows puede mostrar un aviso de editor desconocido.
 
 - **El instalador** agrega Superior Bridge al menú Inicio de tu cuenta. Puedes quitarlo desde Aplicaciones instaladas.
 - **Para usar el ZIP portátil**, extrae la carpeta completa y abre **BridgePC.exe**. Conserva los demás archivos junto al ejecutable.
 
-Ambas descargas se compilaron a partir del [mismo código fuente](https://github.com/mexux0711-cyber/Bridge-PC/commit/ef8267f7e81a02bdef7985e44ac15cab151a3bf9).
+Ambas descargas se compilaron a partir del [mismo código fuente](https://github.com/mexux0711-cyber/Bridge-PC/commit/89a75915f7bd50085905c104eca035c302353303).
 
-### Actualizar desde Bridge PC
+### Actualizar Superior Bridge o Bridge PC
 
-Cierra el editor y ejecuta el instalador r3 con la misma cuenta de Windows. El instalador actualizará la aplicación en su ubicación actual. Busca **Superior Bridge** en Inicio. Tus proyectos, preferencias y plantillas personales se conservan en el mismo perfil. Si usas la edición portátil, extrae el ZIP en una carpeta nueva y abre **BridgePC.exe**.
+Cierra el editor y ejecuta el instalador r4 con la misma cuenta de Windows. El instalador actualizará la aplicación en su ubicación actual. Busca **Superior Bridge** en Inicio. Tus proyectos, preferencias y plantillas personales se conservan en el mismo perfil. Si usas la edición portátil, extrae el ZIP en una carpeta nueva y abre **BridgePC.exe**.
 
 ## Importar y reparar scripts
 
