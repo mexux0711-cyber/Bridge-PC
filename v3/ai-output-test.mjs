@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 const load=name=>import(pathToFileURL(resolve(process.argv[2]||'app/assets',name+'.js')))
-for(const name of ['script-files','creation-files','bedrock-rules','entity','entity-resources','entity-rules'])await load(name)
+for(const name of ['script-files','script-detect','creation-files','bedrock-rules','entity','entity-resources','entity-rules'])await load(name)
 globalThis.SBEntities={text:en=>en}
 globalThis.EntityJournal={}
 const P=await load('entity-project')
@@ -64,6 +64,36 @@ m.ai.layout.zoom=1.25
 const layout=await P.plan(ctx,m,old)
 assert.deepEqual(layout.rows.map(r=>r.path),[meta],'moving the graph must not recompile a pack')
 apply(layout)
+// A foreign import must prevent replacing or deleting a script. The managed
+// import itself, comments, and another module of the same basename are safe.
+const entry=bp+'/scripts/main.js',extra=bp+'/scripts/tools/extra.ts'
+const link='../superior_ai/7-islands_vigia.js',originalEntry=files.get(entry)
+files.set(entry,originalEntry+'import "./tools/extra.js";\n')
+files.set(extra,'export * from "'+link+'";')
+;[ctx,old,m]=await open()
+m.ai.settings.grace=9
+await assert.rejects(P.plan(ctx,m,old),/extra\.ts/)
+m.ai=null
+await assert.rejects(P.plan(ctx,m,old),/extra\.ts/)
+files.set(extra,'// import "'+link+'";\nimport "./7-islands_vigia.js";')
+;[ctx,old,m]=await open()
+m.ai.settings.grace=9
+const editScript=await P.plan(ctx,m,old)
+const journal=globalThis.EntityJournal
+journal.current=async (project,p)=>files.get(p)??null
+journal.same=(a,b)=>a===b
+journal.commit=()=>assert.fail('stale review reached the write boundary')
+files.set(entry,'// disconnected by hand')
+await assert.rejects(P.commit(ctx,[...editScript.rows]),/main\.js/)
+files.set(entry,originalEntry+'import "./tools/extra.js";\n')
+files.set(extra,'import "'+link+'";')
+await assert.rejects(P.commit(ctx,[...editScript.rows]),/extra\.ts/)
+files.delete(extra)
+files.set(entry,originalEntry+'import "./superior_ai/7-islands_vigia.js";\n')
+;[ctx,old,m]=await open()
+m.ai=null
+await assert.rejects(P.plan(ctx,m,old),/main\.js/)
+files.set(entry,originalEntry)
 ;[ctx,old,m]=await open()
 m.ai=null
 const remove=await P.plan(ctx,m,old)
@@ -103,3 +133,27 @@ m.ai.settings.signal='random.pop'
 apply(await P.plan(ctx,m,old))
 assert.match(files.get(rp+'/entity/vigia.entity.json'),/random.pop/)
 console.log('PASS · manual groups + new variant, custom height, missing resource and native NPC interaction')
+
+// A merchant can also share a table through another actor's component group.
+;[ctx,old,m]=await open()
+m.ai=(await P.aiPreset(ctx,'merchant')).ai
+apply(await P.plan(ctx,m,old))
+;[ctx,old,m]=await open()
+const trade='trading/superior_ai/7-islands_vigia.json'
+assert(files.has(bp+'/'+trade))
+m.ai=null
+const unlink=await P.plan(ctx,m,old)
+const buyer=bp+'/entities/customer.json'
+files.set(buyer,JSON.stringify({'minecraft:entity':{description:{identifier:'islands:customer'},
+ component_groups:{offers:{'minecraft:trade_table':{table:trade}}}}}))
+await assert.rejects(P.commit(ctx,unlink.rows),/customer\.json/)
+;[ctx,old,m]=await open()
+m.ai=null
+await assert.rejects(P.plan(ctx,m,old),/customer\.json/)
+assert(files.has(bp+'/'+trade))
+files.delete(buyer)
+;[ctx,old,m]=await open()
+m.ai=null
+apply(await P.plan(ctx,m,old))
+assert(!files.has(bp+'/'+trade))
+console.log('PASS · shared scripts, trading groups and new references after review protect the original files')

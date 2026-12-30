@@ -532,9 +532,78 @@ export function aiResources(c,m,version,events={}){
    event:new Set(Object.keys(events||{}))
   };
 }
+// The journal protects the bytes it writes. Also protect files read by the
+// behavior planner and consumers which could be added while reviewing a plan.
+const behaviorGuards=new WeakMap();
+async function checkConsumers(c,guard){
+ const {runtime,entry,table,actor,changes}=guard;
+ if(!runtime&&!table)return;
+ const fs=c.pr.fileSystem;
+ const shared=p=>fail('Another file uses this behavior resource. Check its references before changing it.',
+  'Otro archivo usa este recurso del comportamiento. Revisa sus referencias antes de cambiarlo.',p);
+ const scripts=new Set();
+ if(runtime){
+  scripts.add(F.key(runtime));
+  if(changes.get(entry)===null)scripts.add(F.key(entry));
+ }
+ function checkScript(p,raw){
+  if(!scripts.size||p===runtime||!raw)return;
+  if(p===entry){
+   // Allow only the exact import already verified by scriptPlan. A second
+   // import, including one through another module, keeps the runtime shared.
+   const depth=p.split('/').length-3;
+   const link=(depth?'../'.repeat(depth):'./')+runtime.slice('BP/scripts/'.length);
+   raw=raw.split(/\r?\n/).filter(line=>line!=='import '+JSON.stringify(link)+'; // Superior Bridge').join('\n');
+  }
+  if(![...scripts].some(path=>F.key(raw).includes(F.base(path).slice(0,-3))))return;
+  const refs=globalThis.ScriptDetect?.refs(raw);
+  if(!refs||refs.unsafe)conflict(p);
+  for(const {specifier} of refs){
+   const path=F.parent(p).split('/');
+   for(const part of specifier.replaceAll('\\','/').split(/[?#]/)[0].split('/')){
+    if(part==='..')path.pop();
+    else if(part&&part!=='.')path.push(part);
+   }
+   const target=F.key(path.join('/'));
+   if(scripts.has(target)||scripts.has(target+'.js')||scripts.has(target.replace(/\.ts$/,'.js')))shared(p);
+  }
+ }
+ function usesTable(value){
+  if(!value||typeof value!=='object')return false;
+  return Object.entries(value).some(([k,v])=>(k==='table'||k==='trade_table')&&typeof v==='string'&&
+   F.key(v.replaceAll('\\','/').replace(/^\.\//,''))===F.key(table.slice(3))||usesTable(v));
+ }
+ let count=0;
+ async function walk(label){
+  for(const h of await fs.readdir(actual(c,label),{withFileTypes:true})){
+   const p=label+'/'+h.name;
+   if(++count>50000||!F.valid(p))conflict(p);
+   if(count%48===0)await new Promise(ok=>setTimeout(ok,0));
+   if(h.kind==='directory'){await walk(p);continue}
+   const script=p.startsWith('BP/scripts/');
+   if(script?!/\.[cm]?[jt]s$/i.test(p):!bt(p))continue;
+   const file=await h.getFile();
+   if(file.size>F.limit.one)conflict(p);
+   const raw=F.decode(await file.arrayBuffer());
+   if(script)checkScript(p,raw);
+   else{
+    // Include any hand-authored component groups on the edited actor.
+    const doc=decode(p===actor&&changes.has(p)?changes.get(p):raw);
+    if(!doc)conflict(p);
+    if(usesTable(doc))shared(p);
+   }
+  }
+ }
+ if(runtime)await walk('BP/scripts');
+ if(table)await walk('BP/entities');
+}
 async function stageAI(c,m,previous,result){
  const {id,path,changes,log}=result,old=previous?.m?.ai,g=m.ai;
  if(!g&&!old)return;
+ const guard={actor:path,changes,inputs:new Map()};
+ const watch=p=>guard.inputs.set(p,c.files.get(p)??null);
+ watch(actual(c,path));
+ if(previous?.recordPath)watch(previous.recordPath);
  const [{validate},{nativeParts,scriptPlan,tradePlan,overlaps}]=await Promise.all([import('./entity-ai-model.js'),import('./entity-ai-output.js')]);
  const doc=decode(changes.get(path)??c.files.get(actual(c,path)));
  if(g){
@@ -556,19 +625,24 @@ async function stageAI(c,m,previous,result){
  if(was||now){
   const loc=(was||now).path,found=c.files.get(actual(c,loc));
   if(was?found!==was.text:found!==undefined)conflict(loc);
-  if(was?.text!==now?.text)changes.set(loc,now?.text??null);
+  watch(actual(c,loc));
+  if(was?.text!==now?.text){
+   changes.set(loc,now?.text??null);
+   if(was)guard.table=loc;
+  }
  }
  if(g?.mode==='script'||old?.mode==='script'){
   const read=async p=>{
    if(!c.files.has(p)){
     const handle=c.scriptHandles?.get(p);
-    if(!handle)return null;
+    if(!handle){watch(p);return null}
     const file=await handle.getFile();
     if(file.size>F.limit.one)conflict(p);
     c.files.set(p,F.decode(await file.arrayBuffer()));
    }
    const raw=c.files.get(p);
    if(typeof raw!=='string')conflict(p);
+   watch(p);
    return new TextEncoder().encode(raw);
   };
   const planned=await scriptPlan({graph:g,previous:old,id,pr:c.pr,read});
@@ -578,7 +652,16 @@ async function stageAI(c,m,previous,result){
    changes.set(label,op.after===null?null:F.decode(op.after));
   }
   result.scriptConsent=!!planned.changes.length;
+  if(old?.mode==='script'){
+   const runtime='BP/scripts/superior_ai/'+id.indexOf(':')+'-'+id.replace(':','_')+'.js';
+   if(changes.has(runtime)){
+    guard.runtime=runtime;
+    guard.entry='BP/'+c.docs.get('BP/manifest.json').modules.find(v=>v.type==='script').entry;
+   }
+  }
  }
+ await checkConsumers(c,guard);
+ return guard;
 }
 function sidecar(id){return meta+'/actor-'+id.replace(':','_')+'.json'}
 function lang(c,key){
@@ -907,7 +990,7 @@ export async function plan(c,m,previous,paintBytes){
   if(!safePNG(paintBytes)||changes.has(dest)||c.handles.has(dest))conflict(dest);
   changes.set(dest,paintBytes);
  }
- await stageAI(c,m,previous,result);
+ const guard=await stageAI(c,m,previous,result);
  const v2=!!m.ai||previous?.recordPath===actorPath(id)||(!previous&&c.files.has(sidecar(id)));
  const metaFile=v2?actorPath(id):sidecar(id),fields=Object.fromEntries(R.fields.map(f=>[f.key,m[f.key]]));
  const source=changes.get(path)??c.files.get(actual(c,path));
@@ -924,12 +1007,19 @@ export async function plan(c,m,previous,paintBytes){
   rows.push({path:p,label,text,before:c.files.get(p)??null});
  }
  if(!rows.length)fail('No changes to save.','No hay cambios para guardar.');
+ if(guard)behaviorGuards.set(rows[0],guard);
  return {...result,rows};
 }
 export async function commit(c,rows){
  // Only roots from the active project and approved sidecar directory are eligible.
  if(c.pr.app&&(c.pr.app.project!==c.pr||c.pr.app.isNoProjectSelected))conflict(c.pr.name);
  if(c.target!==c.pr.config.get().targetVersion||c.bp!==CreationFiles.root(c.pr,'BP')||c.rp!==CreationFiles.root(c.pr,'RP'))conflict(c.pr.name);
+ const guard=behaviorGuards.get(rows[0]);
+ if(guard){
+  await checkConsumers(c,guard);
+  for(const [p,raw] of guard.inputs)if(!J.same(await J.current(c.pr,p),raw))conflict(p);
+  if(c.pr.app&&(c.pr.app.project!==c.pr||c.pr.app.isNoProjectSelected))conflict(c.pr.name);
+ }
  return J.commit(c.pr,{files:c.files,dirs:c.dirs,roots:[c.bp,c.rp,meta]},rows,rows.map(r=>r.path));
 }
 export function templateRow(c,m,title){
