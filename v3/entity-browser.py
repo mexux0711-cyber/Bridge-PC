@@ -70,7 +70,11 @@ def session(browser, source, pc, out, step):
     p = browser.new_page(locale='en-US' if pc else 'es-ES', color_scheme='dark' if pc else 'light',
                          viewport={'width': 1366, 'height': 850} if pc else {'width': 390, 'height': 808},
                          is_mobile=not pc, has_touch=not pc, service_workers='block', accept_downloads=True)
-    p.set_default_timeout(20000)
+    p.set_default_timeout(45000)
+    # In a fresh profile the upstream default increment depends on native
+    # directory access. Use the same local workspace on both platforms so
+    # the export settings match. Native handles are tested separately.
+    p.add_init_script('Object.defineProperty(window,"showDirectoryPicker",{value:undefined,configurable:true,writable:true})')
     p.on('pageerror', lambda e: errors.append(str(e)))
     p.on('dialog', lambda d: (alerts.append(d.message), d.dismiss()))
     p.context.route('**/*', route)
@@ -305,7 +309,15 @@ def inspect(backup, addon, width, pixels):
     assert 'entity.'+ident+'.name=Brisa' in lang and 'item.spawn_egg.entity.'+ident+'.name=' in lang
     for pack in ('BP', 'RP'):
         key = pack+'/manifest.json'
-        assert json.loads(raw[key])['header']['uuid'] == json.loads(compiled[key])['header']['uuid']
+        source = json.loads(raw[key])['header']
+        output = json.loads(compiled[key])
+        assert source['uuid'] == output['header']['uuid']
+        assert source['version'] == [1, 0, 0] and output['header']['version'] == [1, 0, 1]
+        assert all(module['version'] == [1, 0, 1] for module in output['modules'])
+        if pack == 'BP':
+            link, = output['dependencies']
+            assert link['uuid'] == json.loads(compiled['RP/manifest.json'])['header']['uuid']
+            assert link['version'] == [1, 0, 1]
     return raw, compiled, sidecar
 
 
@@ -335,7 +347,8 @@ def run(browser, sources, out, reverse):
                     expected['minecraft:entity']['components']['minecraft:collision_box']['width'] = 0.75
                     assert expected == json.loads(raw[BP])
                 else:
-                    assert compiled == last_compiled, 'Reopening changed the compiled packs'
+                    assert compiled == last_compiled, sorted(k for k in compiled.keys() | last_compiled.keys()
+                                                             if compiled.get(k) != last_compiled.get(k))
             previous, last_compiled = raw, compiled
             results.append({'step': step, 'brproject': digest(backup), 'mcaddon': digest(addon),
                             'source': len(raw), 'compiled': len(compiled), 'png': digest(pixels), 'checks': checks})

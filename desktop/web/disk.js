@@ -7,7 +7,7 @@
  const busy=()=>working||!!pending||!!window.workshopBusy?.()||!!window.LiveSyncUI?.busy()||!!window.SBDesigner?.busy();
  const edited=()=>!!app?.projects?.some(pr=>pr.tabSystems.some(t=>t.hasUnsavedTabs));
  // The workshop also holds drafts that the file editor cannot see.
- const workshopOpen=()=>!!window.SBStudio?.active()||Array.from(document.querySelectorAll('[data-bridge-pc]'))
+ const workshopOpen=()=>!!window.SBStudio?.active()||!!window.SBEntityStudio?.active()||Array.from(document.querySelectorAll('[data-bridge-pc]'))
   .some(host=>host.shadowRoot?.querySelector('dialog[open]'));
  // On Windows a click only requests a chooser. A completed transfer is the
  // sole success signal, including when a second export is requested rapidly.
@@ -62,7 +62,7 @@
   if(!file)return false;
   if(!/\.brproject$/i.test(file.name))throw Error(tr('Elige una copia que termine en .brproject.'));
   const {mobileOpenCopy}=await ready();
-  if(edited()||window.SBStudio?.active()){
+  if(edited()||window.SBStudio?.active()||window.SBEntityStudio?.active()){
    const messages={
     es:'Guarda los archivos abiertos antes de importar la copia.',
     pt:'Salve os arquivos abertos antes de importar a cópia.',

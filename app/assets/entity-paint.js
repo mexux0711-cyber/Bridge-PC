@@ -1,5 +1,7 @@
 // Superior Bridge · IMe and Hirxs · GPL-3.0
 // Arbitrary-size entity textures use the workshop canvas without changing 16 px block art.
+// The launcher starts the viewer and project index concurrently.
+import './entity-resources.js';
 const A=SuperiorEntityResources;
 export function surface(source=null,material=null){
  const canvas=document.createElement('canvas');

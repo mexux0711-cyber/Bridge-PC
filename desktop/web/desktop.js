@@ -110,9 +110,8 @@
   // lifecycle and close confirmation. Its styles live in an open shadow root.
   let workshop;
   function styleDialog(host) {
-   // UI Designer has its own resizable desktop layout. It only imports
-   // workshop.css for shared colors and controls, not the compact dialog size.
-   if (host.hasAttribute?.('data-ui-designer')) return;
+   // Both designers handle sizing independently and share workshop colors.
+   if (host.hasAttribute?.('data-ui-designer') || host.hasAttribute?.('data-entity-designer')) return;
    const root = host.shadowRoot;
    if (!root?.querySelector('link[href="/workshop.css"]')) return;
    if (root.querySelector('nav [data-tab]')) workshop = root.querySelector('dialog');

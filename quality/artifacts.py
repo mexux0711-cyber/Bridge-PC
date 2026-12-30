@@ -59,7 +59,7 @@ def verify(archive,prefix):
         subprocess.run(['node','quality/write-queue.cjs',main],check=True,timeout=60)
         subprocess.run(['node','quality/live-test.cjs',temp],check=True,timeout=60)
         for test in ['quality/block-review.mjs','quality/block-rules.mjs','quality/test.mjs','quality/definitions-test.cjs',
-                     'v3/entity-client-test.mjs','v3/entity-existing-test.mjs','v3/entity-view-test.cjs',
+                     'v3/entity-loading-test.mjs','v3/entity-client-test.mjs','v3/entity-existing-test.mjs','v3/entity-view-test.cjs',
                      'v3/entity-strings-test.cjs','v3/entity-rules-test.cjs','v3/entity-resources-test.cjs']:
             result.append(subprocess.check_output(['node',test,temp],timeout=60))
     return result

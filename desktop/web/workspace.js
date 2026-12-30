@@ -139,7 +139,7 @@
     }
   }
   function checkReady(app) {
-    if (window.workshopBusy?.() || window.SBDesigner?.busy() || window.SBStudio?.active() || app.taskManager.hasRunningTasks ||
+    if (window.workshopBusy?.() || window.SBDesigner?.busy() || window.SBStudio?.active() || window.SBEntityStudio?.active() || app.taskManager.hasRunningTasks ||
         app.projects.some(pr=>pr.tabSystems.some(t=>t.hasUnsavedTabs))) stop(5);
   }
   async function mount(app,root) {
