@@ -1,6 +1,8 @@
 // Superior Bridge · IMe and Hirxs · GPL-3.0
 // Canonical paths are relative to the two packs. Only the journal sees actual paths.
 import {parse} from './quality-core.js';
+import {propose,assertScope,reviewClip,snapshotClips,verifyClips} from './entity-clips.js';
+export {clipImpact,clipTarget} from './entity-clips.js';
 const F=ScriptFiles,J=EntityJournal,R=SuperiorEntityRules,A=SuperiorEntityResources,t=SBEntities.text;
 const bp='minecraft:entity',rp='minecraft:client_entity',meta='entity-designer';
 const obj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -147,7 +149,7 @@ export async function scan(pr,signal,progress=()=>{}){
    const path=dir+'/'+h.name,p=label+'/'+h.name;
    if(!F.valid(path)||!F.valid(p))continue;
    if(h.kind==='directory'){
-    if(label===meta||label==='BP'&&!['entities','items','trading','scripts'].includes(h.name)||label==='RP'&&!['entity','models','textures','animations','animation_controllers','render_controllers','particles','sounds','texts'].includes(h.name))continue;
+    if(label===meta||label==='BP'&&!['entities','items','trading','scripts'].includes(h.name)||label==='RP'&&!['entity','models','textures','animations','animation_controllers','render_controllers','particles','sounds','texts','attachables'].includes(h.name))continue;
     await walk(path,p);continue;
    }
    if(isPng(p)||/\.(ogg|wav|mp3)$/i.test(p)){c.handles.set(p,h);continue}
@@ -155,7 +157,7 @@ export async function scan(pr,signal,progress=()=>{}){
    // and entry point when the user actually requests a Script API plan.
    if(/^BP\/scripts\/.+\.[jt]s$/i.test(p)){(c.scriptHandles??=new Map()).set(path,h);continue}
    const managed=/^BP\/trading\/superior_ai\/[^/]+\.json$/i.test(p);
-   if(!relevant(p)&&!managed&&!p.startsWith(meta+'/')&&!/^RP\/texts\/[\w-]+\.lang$/.test(p)&&!p.endsWith('/manifest.json'))continue;
+   if(!relevant(p)&&!managed&&!/^RP\/attachables\/.+\.jsonc?$/i.test(p)&&!p.startsWith(meta+'/')&&!/^RP\/texts\/[\w-]+\.lang$/.test(p)&&!p.endsWith('/manifest.json'))continue;
    const file=await h.getFile();
    c.files.set(path,null);
    if(file.size>F.limit.one||total+file.size>32*1024*1024){c.blocked.push(p);continue}
@@ -183,6 +185,7 @@ export async function scan(pr,signal,progress=()=>{}){
  await walk(b,'BP');await walk(r,'RP');
  if(await fs.directoryExists(meta))await walk(meta,meta);
  for(const k of ['BP','RP'])if(!c.docs.get(k+'/manifest.json')?.header?.uuid)fail('Check both pack manifests before continuing.','Revisa ambos manifiestos antes de continuar.');
+ await snapshotClips(c,hash,signal);
  return c;
 }
 function register(c,path,doc){
@@ -191,8 +194,8 @@ function register(c,path,doc){
   if(map.has(key)){c.duplicates.add(key);return}
   map.set(key,{path,value});
  }
- for(const geo of list(doc['minecraft:geometry']))put(c.geos,geo?.description?.identifier,geo);
- for(const [id,clip] of entries(doc.animations))put(c.clips,id,clip);
+ if(path.startsWith('RP/models/'))for(const geo of list(doc['minecraft:geometry']))put(c.geos,geo?.description?.identifier,geo);
+ if(path.startsWith('RP/animations/'))for(const [id,clip] of entries(doc.animations))put(c.clips,id,clip);
 }
 export const pngPaths=c=>[...c.handles.keys(),...c.added.keys()].filter(isPng).map(p=>p.slice(3,-4));
 const MiB=1024*1024;
@@ -475,6 +478,40 @@ export function animationFor(c,id){
  if(id==='@march')return legacy()['RP/animations/original.animation.json'].animations['animation.studio.original.walk'];
  if(id==='@walk'||id==='@idle')return A.motions()[id.slice(1)];
  return c.clips.get(id)?.value;
+}
+// A reviewed clip joins ordinary imports in the in-memory draft. The original
+// document remains immutable in c.docs/c.files until the entire plan succeeds.
+export function stageClip(c,m,input){
+ const {source,id,path,slot}=input;
+ assertScope(c,m);
+ if(slot&&!slots.includes(slot))conflict(slot);
+ const {text,doc,changed}=propose(c,m,input,source?animationFor(c,source):undefined);
+ const bind=!!slot&&m.animationSlots[slot]!==id;
+ if(changed){
+  let bytes=byteLength(text);
+  for(const [other,data] of c.added)if(other!==path)bytes+=byteLength(data);
+  requireBatch(c.added.size+Number(!c.added.has(path)),bytes,importLimits());
+ }
+ if(changed||bind){
+  const imports=bindings(m);
+  imports.clipScope=c.clipScope;
+  if(changed){
+   const before=c.files.get(actual(c,path));
+   if(before===text){
+    c.added.delete(path);
+    if(imports.clipEdits)delete imports.clipEdits[path];
+   }else{
+    c.added.set(path,text);
+    if(before!==undefined){
+     const ids=(imports.clipEdits??={})[path]??=[];
+     if(!ids.includes(id))ids.push(id);
+    }
+   }
+   c.clips.set(id,{path,value:doc.animations[id]});
+  }
+  if(bind)assign(m,slot,id);
+ }
+ return {id,path,changed:changed||bind};
 }
 const greeter=m=>m.ai?.mode==='native'&&m.ai.preset==='npc';
 export function options(m,target){
@@ -759,6 +796,7 @@ export function inspect(c,m,previous){
  return issues;
 }
 export function prepare(c,m,previous){
+ assertScope(c,m);
  const path=previous?.row.path||'BP/entities/'+m.slug+'.json',id=ident(m);
  if(previous&&previous.row.id!==id)conflict(path);
  if(!previous&&(!CreationFiles.valid(m.namespace)||!CreationFiles.valid(m.slug)))
@@ -947,7 +985,13 @@ export function prepare(c,m,previous){
   fail('This texture is missing. Select a PNG.','Falta esta textura. Selecciona un PNG.',m.texture);
  for(const v of m.variants)if(!pngPaths(c).includes(v)&&!old?.variants.includes(v))conflict(v);
  for(const [p,data] of c.added){
-  if(!isPng(p)&&!/^RP\/(?:models\/entity|animations)\/[^/]+\.(?:geo|animation)\.json$/i.test(p))conflict(p);
+  if(/^RP\/animations\/.+\.jsonc?$/i.test(p)&&c.files.has(actual(c,p))){
+   if(!F.valid(p)||changes.has(p))conflict(p);
+   reviewClip(c,m,p,data,log);
+   if(data!==c.files.get(actual(c,p)))changes.set(p,data);
+   continue;
+  }
+  if(!isPng(p)&&!/^RP\/(?:models\/entity\/[^/]+\.geo|animations\/.+)\.json$/i.test(p))conflict(p);
   write(p,data);
  }
  if(m.spawnable&&m.eggImage){
@@ -983,6 +1027,7 @@ export function prepare(c,m,previous){
  }
  return {changes,issues,log,id,path};
 }
+const clipGuards=new WeakSet();
 export async function plan(c,m,previous,paintBytes){
  const result=prepare(c,m,previous),{changes,id,path}=result;
  if(m.texture==='@paint'){
@@ -990,11 +1035,18 @@ export async function plan(c,m,previous,paintBytes){
   if(!safePNG(paintBytes)||changes.has(dest)||c.handles.has(dest))conflict(dest);
   changes.set(dest,paintBytes);
  }
- const guard=await stageAI(c,m,previous,result);
+ // Pure RP clip edits must never rewrite a sidecar or regenerate behavior
+ // scripts (including a manually extended Vigía). Keep all previous guards
+ // for edits that actually involve behavior, textures or actor settings.
+ const settings=({imports,animationSlots,...rest})=>rest;
+ const motion=!!previous&&([...changes.keys()].some(p=>p.startsWith('RP/animations/'))||
+   !equal(m.animationSlots,previous.m.animationSlots));
+ const onlyMotion=motion&&equal(settings(m),settings(previous.m))&&[...changes.keys()].every(p=>p.startsWith('RP/'));
+ const guard=onlyMotion?null:await stageAI(c,m,previous,result);
  const v2=!!m.ai||previous?.recordPath===actorPath(id)||(!previous&&c.files.has(sidecar(id)));
  const metaFile=v2?actorPath(id):sidecar(id),fields=Object.fromEntries(R.fields.map(f=>[f.key,m[f.key]]));
  const source=changes.get(path)??c.files.get(actual(c,path));
- if(!previous||previous.known||m.ai){
+ if(!onlyMotion&&(!previous||previous.known||m.ai)){
   if(c.files.has(metaFile)&&previous?.recordPath!==metaFile)conflict(metaFile);
   if(previous?.recordPath&&previous.recordPath!==metaFile)changes.set(previous.recordPath,null);
   const record=json({format:v2?'superior-entity/2':'superior-entity/1',id,path,template:m.template,fields,hash:await hash(source),...(v2?{ai:m.ai??null}:{})});
@@ -1008,6 +1060,8 @@ export async function plan(c,m,previous,paintBytes){
  }
  if(!rows.length)fail('No changes to save.','No hay cambios para guardar.');
  if(guard)behaviorGuards.set(rows[0],guard);
+ if([...changes.keys()].some(p=>p.startsWith('RP/animations/'))||
+   previous&&!equal(m.animationSlots,previous.m.animationSlots))clipGuards.add(rows[0]);
  return {...result,rows};
 }
 export async function commit(c,rows){
@@ -1020,6 +1074,7 @@ export async function commit(c,rows){
   for(const [p,raw] of guard.inputs)if(!J.same(await J.current(c.pr,p),raw))conflict(p);
   if(c.pr.app&&(c.pr.app.project!==c.pr||c.pr.app.isNoProjectSelected))conflict(c.pr.name);
  }
+ if(clipGuards.has(rows[0]))await verifyClips(c);
  return J.commit(c.pr,{files:c.files,dirs:c.dirs,roots:[c.bp,c.rp,meta]},rows,rows.map(r=>r.path));
 }
 export function templateRow(c,m,title){
@@ -1034,10 +1089,19 @@ export function templateRow(c,m,title){
 export const projectPath=actual;
 export function allowedPath(c,p){return F.valid(p)&&c.files.has(actual(c,p))&&relevant(p)}
 
-export function setAssets(c,added){
- for(const map of [c.geos,c.clips])for(const [id,row] of map)if(c.added.has(row.path))map.delete(id);
- c.added=added;
- for(const [path,data] of added)if(typeof data==='string')register(c,path,decode(data));
+export function setAssets(c,added,m){
+ assertScope(c,m);
+ // Rebuild the overlay on an isolated index. Undo of an edit to a disk
+ // clip must restore its old entry, not remove it as if it were an import.
+ const next={geos:new Map(),clips:new Map(),duplicates:new Set()};
+ for(const [path,doc] of c.docs)if(!added.has(path))register(next,path,doc);
+ for(const [path,data] of added)if(typeof data==='string'){
+  const doc=decode(data);if(!doc)conflict(path);
+  if(c.files.has(actual(c,path))&&m)reviewClip(c,m,path,data);
+  register(next,path,doc);
+ }
+ for(const id of next.duplicates)if(!c.duplicates.has(id))conflict(id);
+ Object.assign(c,next,{added});
 }
 export function fromTemplate(c,input){
  const m=fresh(c,input.template);

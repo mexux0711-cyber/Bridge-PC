@@ -45,7 +45,7 @@ function remap(path,text,map,tradeName,scopes){
   }
   if(tradeName&&props.join('/')==='minecraft:entity/components/minecraft:trade_table/display_name')return tradeName;
   if(k==='minecraft:geometry'||k==='identifier'&&parent==='minecraft:geometry'||parent==='geometry')return table('model',v);
-  if(parent==='animations'||parent==='animation_controllers'||k==='animation_controllers')return table(side+'-animation',v)||table(side+'-animation_controllers',v);
+  if(parent==='animations'||parent==='animation_controllers'||k==='animation_controllers'||k==='animations')return table(side+'-animation',v)||table(side+'-animation_controllers',v);
   if(k==='render_controllers')return table('RP-render_controllers',v);
   if(parent==='sound_effects'||k==='sound'||k==='play_sounds'&&is('minecraft:interact'))return table(aliases[2],v);
   if(parent==='particle_effects'||k==='particle_type')return table('particle',v);

@@ -1,5 +1,14 @@
 # Superior Bridge for Windows roadmap
 
+## Windows Beta 1 r14 · Animation editor in review
+
+- [x] Edit the [Brisa example](examples/Brisa-Look.brproject) using a searchable bone tree, a shared 3D view, numeric controls and a resizable timeline.
+- [x] Support numeric keys, group selection, copy and paste, undo and reviewed changes to resource pack clips. Keep [clip assignment](v3/ANIMATION.md) optional.
+- [x] Exercise the guided and imported animations in fresh Windows and Android browser profiles. Compare the project, add-on and resource pack payloads in both directions.
+- [x] Check early returns and suspension before custom block registrations in source and deployment diagnostics.
+- [ ] Confirm the transition from idle to walking and back with only Brisa's packs active in a Bedrock client.
+- [ ] Complete the [release checks](BUILD.md#animation-editor-verification) and obtain approval before replacing the Windows Beta 1 downloads alongside Android Beta 20.
+
 ## Windows Beta 1 r13 · Custom block components
 
 - [x] Distinguish source registration issues from compiled losses and preserve editable backups.
@@ -13,7 +22,7 @@
 - [x] Share one behavior graph between guided controls, nodes, preview and reviewed Bedrock output.
 - [x] Provide [Vigía](v3/VIGIA.md), Library transfer, graph validation, simulation scenarios and an isolated dedicated-server test.
 - [ ] Expand field tests on physical devices, multiplayer sessions, pathfinding obstacles and client effects.
-- [x] Release [Windows r12](desktop/BEHAVIOR-RELEASE.md) alongside [Android Beta 19](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta19). Animation authoring remains outside this release.
+- [x] Release [Windows r12](desktop/BEHAVIOR-RELEASE.md) alongside [Android Beta 19](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta19).
 
 ## Windows Beta 1 r11 · Library and measurements
 

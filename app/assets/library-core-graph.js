@@ -292,7 +292,7 @@ function outgoing(ctx,path,filter,send,root){
   if(prop==='identifier'&&parent==='description')return;
   if(prop==='minecraft:geometry'||prop==='identifier'&&parent==='minecraft:geometry'||parent==='geometry'){
    if(v!=='minecraft:geometry.full_block')link('model',v);
-  }else if(parent==='animations'||prop==='animation_controllers'){
+  }else if(parent==='animations'||parent==='animation_controllers'||prop==='animation_controllers'||prop==='animations'){
    if(v.startsWith('controller.animation.'))link(side+'-animation_controllers',v);
    else if(v.startsWith('animation.'))link(side+'-animation',v);
   }else if(prop==='render_controllers')link('RP-render_controllers',v);

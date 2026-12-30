@@ -3,7 +3,7 @@
 // project. A preview never writes to either pack.
 import {animationFor,assign,missingBones,readBytes,image,importLimits} from './entity-project.js';
 
-const motions=[
+export const motions=[
  ['idle','Idle','Reposo'],['walk','Walk','Caminar'],['run','Run','Correr'],
  ['attack','Attack','Atacar'],['hurt','Hurt','Herido'],['death','Death','Muerte'],
  ['fly','Fly','Volar'],['swim','Swim','Nadar'],['sit','Sit','Sentarse'],
@@ -54,6 +54,11 @@ function notes(ctx,data){
 }
 export function animation(ctx){
  const {c,m,p,t,el,button,select,row,hint,remember,render,play,picker}=ctx;
+ const create=row(p);
+ const source=select(create,'new-motion',t('Start with','Empezar con'),[
+  ['empty',t('Empty animation','Animación vacía')],['guide',t('Make it look around','Haz que mire a los lados')],
+  ['copy',t('Copy a clip','Copiar una animación')]],'empty',()=>{});
+ button(create,t('Create animation','Crear animación'),()=>ctx.animate(source.value,source.value==='copy'?library.value:''),'animation-create','primary');
  picker(p,'animation',t('Import animation','Importar animación'),'animation-import');
  hint(p,t('Choose a clip for each action. Preview plays one clip at a time. Game conditions run in Bedrock.',
   'Elige una animación para cada acción. La vista reproduce una por vez. Las condiciones se evalúan en Bedrock.'));
@@ -61,7 +66,16 @@ export function animation(ctx){
   ['@walk',t('Brisa · Walk','Brisa · Caminar')],['@march',t('Golem · March','Gólem · Marcha')]];
  const ids=unique(c.clips.keys()).filter(id=>id.startsWith('animation.'));
 
+ let library;
  options(ctx,ids,(parent,term)=>{
+  const other=el(parent,'details');el(other,'summary',t('Project clips & presets','Animaciones del proyecto y preajustes'));
+  const list=matches(ids,term,'',base.slice(1));
+  library=select(other,'project-clip',t('Source clip','Animación de origen'),list,ids.find(id=>!Object.values(m.animationSlots).includes(id)&&list.some(x=>x[0]===id))||list[0]?.[0],()=>{});
+  const tools=row(other);
+  button(tools,t('Edit','Editar'),()=>ctx.animate('edit',library.value),'animation-edit');
+  button(tools,t('Copy a clip','Copiar una animación'),()=>ctx.animate('copy',library.value),'animation-copy');
+  source.onchange=()=>{if(source.value==='copy'){other.open=true;library.focus()}};
+
   for(const [slot,en,es] of motions){
    const card=el(parent,'div','','ed-control'),current=m.animationSlots[slot]||'';
    const label=t(en,es);
@@ -82,6 +96,7 @@ export function animation(ctx){
    }
    const tools=row(card);
    button(tools,t('Preview','Ver'),()=>play(slot),'play-'+slot);
+   button(tools,t('Edit','Editar'),()=>ctx.animate('edit',current,slot),'edit-'+slot);
    const items=Object.keys(clip.bones||{});
    const duration=Number.isFinite(clip.animation_length)?clip.animation_length+' s · ':'';
    el(tools,'span',duration+items.length+t(' bones',' huesos'),'ed-hint');

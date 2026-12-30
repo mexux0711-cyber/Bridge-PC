@@ -210,7 +210,30 @@
                 await Task.Delay(500);
                 Log("Reopened frame "+await JS("realFrame()"));
                 await Snap("07-reopened");
-                await Step("Close without further edits","pressEd('.ed-close')");
+                await Step("Open the animation timeline",@"
+                    pressEd('[data-action=motions]');
+                    pressEd('[data-action=animation-create]');
+                ");
+                await Until("findEd('[data-motion=axis-1]')?.offsetWidth");
+                await Step("Animate the head in the same WebView2 scene",@"
+                    const set=(name,value)=>{
+                        const node=findEd('[data-motion='+name+']');
+                        node.value=String(value);node.dispatchEvent(new Event('change',{bubbles:true}));
+                    };
+                    pressEd('[data-bone=head]');
+                    pressEd('[data-motion=add]');
+                    set('time','.5');set('axis-1','20');
+                    pressEd('[data-motion=close-loop]');
+                    set('time','.25');
+                    if(+findEd('[data-motion=axis-1]').value!==10)throw Error('Unexpected interpolated angle');
+                    set('use','idle');
+                ");
+                await Snap("08-animation-editor");
+                await Step("Review the RP clip","pressEd('[data-motion=review]')");
+                await Until("findEd('[data-action=apply]')?.offsetWidth");
+                await Step("Commit the RP clip","pressEd('[data-action=apply]')");
+                await Until("findEd('[data-action=done]')?.offsetWidth");
+                await Step("Close after saving the clip","pressEd('[data-action=done]')");
                 await Until("!SBEntityStudio.active()");
                 await NoErrors();
                 await LibrarySmoke();

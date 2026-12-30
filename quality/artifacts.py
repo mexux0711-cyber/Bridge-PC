@@ -33,11 +33,11 @@ def check_desktop(setup,portable):
 def verify(archive,prefix):
     common=['custom-block','custom-block-ui','custom-guide','custom-ast','assets/ts.worker-84318135','script-detect','code-rescue','block-visual','block-preview','blocks','block-review','block-assist','template-ui','template-model','creator-ui','creation-files','art-files','pixel-art','workshop','live-sync','live-state','live-ui','live-compile','bedrock-rules','definitions','content-log','quality-core','quality-ui','script-diagnostics',
             'script-worker','script-journal','script-files','pack-rules','validate','compat','assets/jsoncParser-9d3282e2']
-    common+=['entity']+['entity-designer','entity-strings','entity-rules','entity-resources','entity-view','entity-project','entity-paint','entity-editor','entity-panels','entity-measure', 'library-core', 'library-core-graph', 'library-core-plan', 'library-store', 'library-ui', 'entity-ai-machine', 'entity-ai-model', 'entity-ai-output', 'entity-ai-runtime', 'entity-ai-ui', 'entity-ai-ui-canvas', 'entity-ai-ui-inspector', 'entity-ai-ui-test', 'entity-ai-ui-tools', 'library-ai']
+    common+=['entity']+['entity-designer','animation-editor','animation-keys','animation-timeline','entity-clips','entity-strings','entity-rules','entity-resources','entity-view','entity-project','entity-paint','entity-editor','entity-panels','entity-measure', 'library-core', 'library-core-graph', 'library-core-plan', 'library-store', 'library-ui', 'entity-ai-machine', 'entity-ai-model', 'entity-ai-output', 'entity-ai-runtime', 'entity-ai-ui', 'entity-ai-ui-canvas', 'entity-ai-ui-inspector', 'entity-ai-ui-test', 'entity-ai-ui-tools', 'library-ai']
     result=[]
     with TemporaryDirectory() as temp, ZipFile(archive) as pkg:
         root=Path(temp)
-        for name in [x+'.js' for x in common]+['entity-ai.css','library.css', 'library-index.json', 'library-f3886c267fc46bc8f274b09fcbac7cd0ccbb5590e0f9079455aad696447f6d93.brresource.json','entity-view.css','entity-editor.css','live.css','quality.css','packages.zip','img/superior.png']:
+        for name in [x+'.js' for x in common]+['entity-ai.css','library.css', 'library-index.json', 'library-f3886c267fc46bc8f274b09fcbac7cd0ccbb5590e0f9079455aad696447f6d93.brresource.json','entity-view.css','entity-editor.css','animation-editor.css','live.css','quality.css','packages.zip','img/superior.png']:
             raw=pkg.read(prefix+name)
             dest=root/name
             dest.parent.mkdir(parents=True,exist_ok=True)
@@ -60,7 +60,7 @@ def verify(archive,prefix):
         subprocess.run(['node','quality/live-test.cjs',temp],check=True,timeout=60)
         for test in ['quality/custom-support.mjs','quality/custom-ast-test.mjs','quality/custom-block-test.mjs','quality/custom-dist.mjs','quality/custom-guide-test.mjs',
                      'quality/block-review.mjs','quality/block-rules.mjs','quality/test.mjs','quality/definitions-test.cjs',
-                     'v3/entity-loading-test.mjs','v3/entity-client-test.mjs','v3/entity-existing-test.mjs','v3/entity-view-test.cjs',
+                     'v3/entity-loading-test.mjs','v3/entity-client-test.mjs','v3/entity-existing-test.mjs','v3/entity-view-test.cjs','v3/animation-keys-test.mjs',
                      'v3/entity-strings-test.cjs','v3/entity-rules-test.cjs','v3/entity-resources-test.cjs']:
             result.append(subprocess.check_output(['node',test,temp],timeout=60))
     return result

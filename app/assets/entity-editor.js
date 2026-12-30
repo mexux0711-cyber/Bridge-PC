@@ -59,6 +59,7 @@ async function open(pr,options={}){
  dlg.setAttribute('aria-label','Entity Designer');
  const note=el(foot,'div','','ed-note');note.setAttribute('role','status');
  const actions=el(foot,'div','','ed-tools');
+ let motion;
  let c,m,previous,viewer,canvas,geometry,cleanPaint,advanced=false,auto=true,panel='general',editing=false,playing='idle',variant=-1;
  let dirty=false,saving=false,working=false,revision=0,queued=Promise.resolve(),timer,audio,controller,clip,openedDraft;
  const undo=[],redo=[],invalidDims=new Map();
@@ -116,6 +117,7 @@ async function open(pr,options={}){
  }
  function dropAudio(){if(audio){audio.pause();URL.revokeObjectURL(audio.src);audio=null}}
  function clear(){
+  motion?.dispose();motion=null;
   revision++;closeAI();controller?.abort();cleanPaint?.();cleanPaint=null;
   closeMeasurement();dropAudio();viewer?.dispose();viewer=null;top.replaceChildren();area.replaceChildren();actions.replaceChildren();
   dlg.classList.remove('ed-full','ed-small','ed-keyboard');status('');
@@ -136,13 +138,14 @@ async function open(pr,options={}){
   queued.catch(()=>status(t('Draft not stored. Save the project before closing.','No se guardó el borrador. Guarda el proyecto antes de cerrar.'),true));
   return queued;
  }
- function capture(){return {m:clone(m),added:new Map(c.added),actor:previous?.row.id,hash:previous?.sourceHash}}
+ function capture(){return {motion:motion?.snapshot(),m:clone(m),added:new Map(c.added),actor:previous?.row.id,hash:previous?.sourceHash}}
  const saveDraft=async()=>{await pixels;return queue(capture())};
  function schedule(){
   dirty=true;clearTimeout(timer);timer=setTimeout(()=>saveDraft().catch(()=>{}),480);
  }
  async function leave(){
   if(saving)return;
+  if(motion){motion.back();return}
   if(working){controller?.abort();if(!m)end();return}
   await pixels;
   if(dirty){
@@ -157,6 +160,7 @@ async function open(pr,options={}){
  dlg.oncancel=e=>{if(e.target!==e.currentTarget)return;e.preventDefault();active?.exit()};
  on(document,'visibilitychange',()=>{if(document.hidden&&dirty&&!saving)saveDraft().catch(()=>{})});
  on(dlg,'keydown',e=>{
+  if(motion){motion.keyboard(e);return}
   if(e.key==='Escape'){e.preventDefault();if(dlg.classList.contains('ed-full'))dlg.classList.remove('ed-full');else active?.exit();return}
   if(!e.ctrlKey||!m||saving||working||!editing)return;
   if(e.key.toLowerCase()==='s'){e.preventDefault();review().catch(warn)}
@@ -202,8 +206,8 @@ async function open(pr,options={}){
     if(item.actor&&(!data||data.sourceHash!==item.hash)){
      status(t('The source changed. Review the original in code before resuming.','El origen cambió. Revisa el original en código antes de retomar.'),true);return;
     }
-    aiDraft=key;P.setAssets(c,item.added);
-    return start(item.m,data,true);
+    aiDraft=key;P.setAssets(c,item.added,item.m);
+    return start(item.m,data,true,false,item.motion);
    }
    for(const key of drafts){
     const banner=el(page,'div','','ed-banner');
@@ -232,8 +236,8 @@ async function open(pr,options={}){
      if(openedDraft.actor&&(!data||data.sourceHash!==openedDraft.hash)){
       status(t('The source changed. Save a copy before resuming.','El origen cambió. Guarda una copia antes de retomar.'),true);return;
      }
-     P.setAssets(c,openedDraft.added);
-     return start(openedDraft.m,data,true);
+     P.setAssets(c,openedDraft.added,openedDraft.m);
+     return start(openedDraft.m,data,true,false,openedDraft.motion);
     },'resume','primary');
     button(banner,t('Discard','Descartar'),async()=>{if(await available())return home()},'discard');
    }
@@ -304,11 +308,12 @@ async function open(pr,options={}){
    if(opts.card&&!found)status(t('The original file is missing. The old card was kept.','Falta el archivo original. Se conservó la ficha anterior.'),true);
   }catch(e){warn(e)}finally{working=false}
  }
- async function start(state,data=null,resumed=false,behavior=false){
+ async function start(state,data=null,resumed=false,behavior=false,resume=null){
   aiState={};
   invalidDims.clear();measureState={};m=clone(state);previous=data;auto=!m.slug;dirty=resumed;advanced=false;
   variant=-1;playing=m.animationSlots.idle?'idle':'walk';panel=behavior?'ai':'general';
   await layout();
+  if(resume){go('animation');await animate(resume.mode,resume.source,resume.slot,resume)}
  }
  function updateHistory(){
   const prev=root.querySelector('[data-action=undo]'),next=root.querySelector('[data-action=redo]');
@@ -321,8 +326,8 @@ async function open(pr,options={}){
   // PNGs in undo. Count shared snapshots only once and retain one undo.
   const seen=new Set();let total=0;
   for(let i=undo.length-1;i>=0;i--)for(const bytes of undo[i].added.values()){
-   if(typeof bytes==='string'||seen.has(bytes))continue;
-   seen.add(bytes);total+=bytes.byteLength;
+   if(seen.has(bytes))continue;
+   seen.add(bytes);total+=typeof bytes==='string'?bytes.length*2:bytes.byteLength;
    if(total>32*1024*1024&&i<undo.length-1){undo.splice(0,i+1);return}
   }
  }
@@ -335,7 +340,7 @@ async function open(pr,options={}){
  }
  async function travel(a,b){
   if(!a.length||working)return;
-  await pixels;b.push(capture());const snap=a.pop();m=snap.m;P.setAssets(c,snap.added);
+  await pixels;b.push(capture());const snap=a.pop();m=snap.m;P.setAssets(c,snap.added,m);
   recent='';invalidDims.clear();variant=-1;auto=!m.slug||m.slug===F.slug(m.name);schedule();await layout();
  }
  async function back(){
@@ -486,6 +491,7 @@ async function open(pr,options={}){
  function fields(p){
   if(['general','movement','combat','interaction'].includes(panel)){
    const jump=button(p,t('Behavior','Comportamiento')+(m.ai?' · '+m.ai.states.length+' '+t('states','estados'):'  ›'),()=>go('ai'),'behavior','primary');
+   if(panel==='general')button(p,t('Animations','Animaciones')+'  ›',()=>go('animation'),'motions');
    if(m.ai)hint(p,t('Check shared movement and attack rules here before changing a basic goal.','Revisa aquí las reglas de movimiento y ataque antes de cambiar una tarea básica.'));
    if(previous?.m?.ai&&!previous.trusted)el(p,'div',t('The behavior file changed outside the designer. Review the differences before saving.','El archivo cambió fuera del diseñador. Revisa las diferencias antes de guardar.'),'ed-alert');
   }
@@ -716,12 +722,42 @@ async function open(pr,options={}){
   }
   status(t('No playable local sound was found.','No se encontró un sonido local compatible.'),true);
  }
+ async function animate(mode,source='',slot='',resume=null){
+  if(working||motion||!editing)return;
+  if(!geometry?.bones?.length){status(t('Choose a model with bones in Model first.','Primero elige un modelo con huesos en Modelo.'),true);return}
+  const token=revision;
+  working=true;
+  try{
+   const style=el(root,'link');style.rel='stylesheet';
+   const ready=new Promise((resolve,reject)=>{style.onload=resolve;style.onerror=reject});
+   style.href='/animation-editor.css';
+   const [editor]=await Promise.all([import('./animation-editor.js'),ready]).catch(e=>{style.remove();throw e});
+   if(signal.aborted||revision!==token||panel!=='animation'){style.remove();return}
+   const before=dirty;
+   function exit(staged){
+    motion?.dispose();motion=null;recent='';clearTimeout(timer);dirty=before||staged;
+    nav();render();play(playing,false);updateHistory();
+    if(dirty)schedule();else queue(null).catch(warn);
+   }
+   async function stage(request){
+    const snap=capture();delete snap.motion;
+    const result=P.stageClip(c,m,request);
+    if(result.changed){undo.push(snap);trimHistory();redo.length=0}
+    if(request.slot)playing=request.slot;
+    exit(result.changed);
+    if(result.changed||dirty){await saveDraft();await review()}
+    else status(t('No changes','Sin cambios'));
+   }
+   motion=editor.mount({css:style,mode,source,slot,resume,c,m,geometry,texture:!!canvas,dlg,top,foot,area,rail,props,viewer,root,el,t,
+    slots:Panels.motions,exit,stage,schedule,warn,openFile:path=>openFile(path)()});
+  }finally{working=false}
+ }
  function render(keep=false){
   if(!editing||signal.aborted)return;
   const scroll=keep?props.scrollTop:0;cleanPaint?.();cleanPaint=null;dropAudio();
   closeAI();closeMeasurement();viewer.update({handles:panel==='hitbox'});
   props.replaceChildren();props.onchange=null;title(props,t(...L[panel]));
-  const ctx={c,m,previous,p:props,el,button,select,textInput,row,hint,title,t,render,remember,status,play,previewAudio,picker,advanced};
+  const ctx={c,m,previous,p:props,el,button,select,textInput,row,hint,title,t,render,remember,status,play,previewAudio,picker,advanced,animate};
   const unresolved=Object.keys(m.imports?.choices||{});
   if(unresolved.length){
    const box=el(props,'div',t('Choose the matching resources before saving.','Elige los recursos correspondientes antes de guardar.'),'ed-alert');
@@ -831,7 +867,7 @@ async function open(pr,options={}){
   if(consent){apply.disabled=true;consent.onchange=()=>{apply.disabled=!consent.checked}}
  }
  on(dlg,'dragover',e=>{if(editing)e.preventDefault()});
- on(dlg,'drop',e=>{if(!editing)return;e.preventDefault();e.stopPropagation();if(e.dataTransfer.files.length)receive(e.dataTransfer.files).catch(warn)});
+ on(dlg,'drop',e=>{if(!editing)return;e.preventDefault();e.stopPropagation();if(motion)return;if(e.dataTransfer.files.length)receive(e.dataTransfer.files).catch(warn)});
  try{await Promise.all(sheets);dlg.showModal();size();await home(options)}catch(e){end();throw e}
 }
 globalThis.SBEntityStudio={open,active:()=>!!active,busy:()=>!!active?.busy(),close:()=>{if(!active)return false;active.exit();return true}};

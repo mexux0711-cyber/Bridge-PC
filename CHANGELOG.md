@@ -1,5 +1,13 @@
 # Superior Bridge for Windows changelog
 
+## Windows Beta 1 r14 · Animation editor · File version 0.1.0.14 · In review
+
+- Create a [one-second head turn](v3/ANIMATION.md) in Entity Designer or edit a project clip. Select a bone in the model or tree and adjust local rotation, translation and scale at the cursor.
+- Resize the timeline, drag keys, step through frames and copy a selection. Turn off **Auto key** to test a pose before committing it. Shortcuts stay out of text fields.
+- Save clips in the resource pack's `animations` folder and assign them separately. Review file differences, use an independent copy when references are shared and preserve unsupported channels. Preset edits create project copies.
+- Keep the [Brisa project](examples/Brisa-Look.brproject) editable across Windows and Android Beta 20. The isolated preview cannot reproduce all Molang, controller and game conditions.
+- Follow early exits and nested `await` expressions in block registration checks. An uncertain path now requests review and stays out of the verified list without blocking export.
+
 ## Windows Beta 1 r13 · Custom block components · 30 December 2026
 
 - Resolve block and item registrations separately, starting at the behavior pack manifest. Trace JavaScript and TypeScript imports in the offline worker. Keep uncertain results available for manual review.

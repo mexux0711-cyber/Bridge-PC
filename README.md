@@ -6,6 +6,14 @@
 
 Create Minecraft Bedrock add-ons on Windows with Superior Bridge. The editor, workshop and schemas work offline. This desktop edition shares its editor with the [Android project](https://github.com/mexux0711-cyber/Bridge-Movile).
 
+## Windows Beta 1 r14 · Animation editor in review
+
+Open the [editable Brisa example](examples/Brisa-Look.brproject) in the review build. Choose **Entity Designer → Animations → Idle → Edit**. Click the head in the model or bone tree, select a diamond on the timeline and turn the green Y ring. Drag the background to orbit. The wheel zooms the scene. Check the files in **Review & save** before writing.
+
+For your first clip, choose **Make it look around** under **Start with**, then **Create animation**. Follow the [one-second loop guide](v3/ANIMATION.md). Save a clip on its own or assign it to an action. Use a separate Minecraft world to check transitions and effects.
+
+This revision pairs with Android Beta 20. The [public Windows release](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) is still r13. It lets you import, preview and assign existing clips. Creating keys requires the review build.
+
 ## Windows Beta 1 r13 · Custom block components
 
 Find the block script that a component needs. Open **Custom components** in the block editor, check its status and review the proposed files before linking or adding a test message. For a missing block, start with **Project Diagnostics → My block is missing**.

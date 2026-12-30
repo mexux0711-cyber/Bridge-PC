@@ -19,7 +19,7 @@ function evidence(row){
 }
 const safeVersion=v=>/^[0-9]+(\.[0-9]+){1,3}(-beta)?$/.test(v)?v:'—'
 export function summary(b,p,uses,stage,row){
- return ['Superior Bridge 19.1 · '+stage,valid(b.id)?b.id:'',relative(b.path),
+ return ['Superior Bridge 20 · '+stage,valid(b.id)?b.id:'',relative(b.path),
   ['JSON '+safeVersion(b.format),'Bedrock '+safeVersion(p.target),'Engine '+safeVersion(p.minimum),'@minecraft/server '+safeVersion(p.server)].join(' · '),
   ...uses.filter(u=>valid(u.id)).slice(0,12).map(u=>u.id+' · '+u.status+(u.permutation>=0?' · #'+u.permutation:'')),
   evidence(row)].filter(Boolean).join('\n')

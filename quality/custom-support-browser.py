@@ -65,7 +65,7 @@ def exercise(p,pc,out,locale):
         assert stages.locator('[aria-pressed="true"]').inner_text()==label(en,es)
         assert details.locator("code").all_text_contents()==([] if key in ("editor","output") else COMMANDS)
         assert CUSTOM in details.inner_text()
-        assert "19.1 · "+stage in details.locator("details pre").text_content()
+        assert "20 · "+stage in details.locator("details pre").text_content()
     def shot(suffix):
         p.evaluate("document.fonts.ready")
         size=panel.locator("dialog").evaluate("(n)=>[n.scrollWidth,n.clientWidth,n.getBoundingClientRect().height,innerHeight]")
@@ -97,7 +97,7 @@ def exercise(p,pc,out,locale):
         assert "not registered" in first and CUSTOM in first and "FakeUser" in first,first
         details.locator("summary").click()
         summary=details.locator("details pre").inner_text()
-        for text in ("19.1 · event",BLOCK,PATH,"JSON 1.26.50","Bedrock 1.26.70",CUSTOM+" · no_module","Scripting · not registered"):
+        for text in ("20 · event",BLOCK,PATH,"JSON 1.26.50","Bedrock 1.26.70",CUSTOM+" · no_module","Scripting · not registered"):
             assert text in summary,summary
         for unsafe in ("FakeUser","UnknownFolder","example.js","example.invalid","token","SAMPLE_ONLY","C:/","foreign","invalid component"):
             assert unsafe not in summary,summary

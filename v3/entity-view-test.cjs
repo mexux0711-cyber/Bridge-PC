@@ -120,4 +120,97 @@ xyz(framed.unproject(pixel.x,pixel.y),[.5,.25,0]);
 })().catch(e=>{console.error(e);process.exitCode=1});
 const sunken=measure(prepare(geometry({...box,origin:[-8,-8,-8],size:[16,40,16]})));
 assert.equal(sunken.min[1],-.5);assert.equal(sunken.max[1],2);assert.equal(sunken.height,2.5);
+
+// Beta 20. Exercise the same channel and local matrices as the editing scene.
+const {evaluate,overrides,gizmo,hitHandle,ringAngle,dragValue}=
+ require(require('node:path').resolve(process.argv[2]||'app/assets','entity-view.js'));
+const glance={animation_length:1,loop:true,bones:{swivel:{rotation:{0:[0,0,0],'.5':[0,20,0],1:[0,0,0]}}}};
+for(const [time,angle] of [[0,0],[.25,10],[.5,20],[.75,10],[1,0]]){
+ xyz(evaluate(glance,'Swivel','rotation',time),[0,angle,0]);
+}
+const discontinuous={bones:{hinge:{scale:{'.5':{pre:[1],post:2},'1.0':[1]},position:['1.5']}}};
+for(const [time,side,value] of [[0,'post',1],[.5,'pre',1],[.5,'post',2],[.75,'pre',1.5],[1,'post',1]]){
+ xyz(evaluate(discontinuous,'hinge','scale',time,side),[value,value,value]);
+}
+xyz(evaluate(discontinuous,'hinge','position',0),[1.5,1.5,1.5]);
+xyz(evaluate(discontinuous,'hinge','rotation',0),[0,0,0]);
+xyz(evaluate(discontinuous,'absent','scale',0),[1,1,1]);
+const directJump={timeline:{'3.25':['particle']},bones:{joint:{rotation:{pre:[2,3,4],post:[4,2,3]}}}};
+xyz(evaluate(directJump,'joint','rotation',0,'pre'),[2,3,4]);
+xyz(evaluate(directJump,'joint','rotation',0),[4,2,3]);
+assert.equal(animation(directJump).duration,3.25);
+const many={bones:{joint:{rotation:Object.fromEntries(Array.from({length:20000},(_,i)=>[i,[0,i,0]]))}}};
+assert.ok(animation(many).issues.has('keys'));
+xyz(evaluate(many,'joint','rotation',19000.25),[0,19000.25,0]);
+evaluate(many,'joint','rotation',19001)[1]=0;
+xyz(evaluate(many,'joint','rotation',19001),[0,19001,0]);
+const look={bones:{head:{rotation:{
+ '0.35':[2,3,-1],'0.65':[-3,18,-5],'0.80':[-5,22,-6],'1.85':[-2,-16,4]
+}}}};
+const at=t=>evaluate(look,'head','rotation',t);
+xyz(at(.8),[-5,22,-6]);near(at(.725)[1],20);near(at(.5)[1],10.5);
+look.bones.head.rotation['0.80'][1]=30;
+xyz(at(.8),[-5,30,-6]);near(at(.725)[1],24);near(at(.5)[1],10.5);xyz(at(1.85),[-2,-16,4]);
+const rig2=prepare({bones:[
+ {name:'root',pivot:[0,0,0],rotation:[0,0,90]},
+ {name:'swivel',parent:'root',pivot:[2,0,0],rotation:[0,70,0]},
+ {name:'tip',parent:'swivel',pivot:[3,0,0],cubes:[box]},
+ {name:'still',parent:'root',cubes:[box]}
+]});
+const [root,swivel,tip,still]=rig2.nodes;
+const anchor=n=>point(n.world,n.pivot);
+const editing={bone:'swivel',channel:'rotation',side:'post'},glanceClip=animation(glance);
+pose(rig2,glanceClip,.5,1,null,editing);
+xyz(anchor(swivel),[0,-2,0]);xyz(anchor(tip),[0,-2,-1]);
+const previous=[root.world,still.world];
+const change=overrides([{bone:'swivel',channel:'scale',value:[3,1.5,.5]},
+ {bone:'swivel',channel:'position',value:[0,2,4]}]);
+pose(rig2,glanceClip,.5,1,change,editing);
+xyz(anchor(swivel),[2,-2,4]);xyz(anchor(tip),[2,-2,1]);
+xyz(point(swivel.world,[2,1,1]),[3.5,-2.5,4]);
+assert.equal(root.world,previous[0]);assert.equal(still.world,previous[1]);
+pose(rig2,glanceClip,.5,1,null,editing);
+xyz(anchor(swivel),[0,-2,0]);xyz(anchor(tip),[0,-2,-1]);
+assert.deepEqual(glance.bones.swivel.rotation['.5'],[0,20,0]);
+const jumping=animation({anim_time_update:'query.anim_time*2',bones:{swivel:{position:{
+ '.5':{pre:[1,0,0],post:[3,0,0]},1:[5,0,0]}}}});
+pose(rig2,jumping,.5);xyz(anchor(swivel),[0,-7,0]);
+pose(rig2,jumping,.5,1,null,{...editing,channel:'position',side:'pre'});xyz(anchor(swivel),[0,-3,0]);
+pose(rig2,jumping,.5,1,null,editing);xyz(anchor(swivel),[0,-5,0]);
+
+// Picking follows depth, including a hole in an opaque foreground texture.
+for(const reverse of [false,true]){
+ const layers=[{name:'far',cubes:[back]},{name:'near',cubes:[face()]}];
+ const pair=prepare({description:{texture_width:2,texture_height:2},bones:reverse?layers.reverse():layers});
+ const frame={texture,depth:new Float32Array(6400),owner:new Uint16Array(6400),
+  image:{width:80,height:80,data:new Uint8ClampedArray(6400*4)}};
+ const lens=projectScene(measure(pair),{yaw:0,pitch:0,zoom:1,dx:0,dy:0,perspective:true},80,80,1);
+ const owner=(x,y)=>pair.nodes[frame.owner[x+y*80]-1]?.name;
+ renderModel(pair,lens,1,frame);
+ assert.equal(owner(20,20),'far');assert.equal(owner(60,20),'near');assert.equal(owner(0,0),undefined);
+ pair.nodes.find(n=>n.name==='near').hidden=true;
+ pose(pair,null,0);renderModel(pair,lens,1,frame);
+ assert.equal(owner(60,20),'far');
+}
+// Drag a projected ring through its wraparound, then test the two linear tools.
+for(const perspective of [false,true]){
+ const lens=projectScene(measure(rig2),{yaw:.6,pitch:.48,zoom:1,dx:8,dy:-4,perspective},640,480,1);
+ for(const channel of ['rotation','position','scale']){
+  const widget=gizmo(swivel,lens,1,{...editing,channel,axis:1},480);
+  const center=lens.project(anchor(swivel).map(n=>n/16));
+  near(widget.center.x,center.x);near(widget.center.y,center.y);
+  assert.equal(widget.handles.length,1);assert.equal(widget.handles[0].axis,1);
+  const path=widget.handles[0].path,p=path[channel==='rotation'?62:1];
+  const h=hitHandle(widget,p.x,p.y,false);
+  assert.equal(h.axis,1);
+  Object.assign(h,{x:p.x,y:p.y,degrees:0});
+  if(channel==='rotation'){
+   h.angle=ringAngle(h,p.x,p.y);near(dragValue(h,path[2].x,path[2].y),22.5);
+  }else{
+   const step=h.pixels*.75/(1+h.depth*.75);
+   near(dragValue(h,h.x+h.ux*step,h.y+h.uy*step),.75);
+  }
+ }
+}
+console.log('Animation editing: key instants, additive hierarchy, transient pose, picking and projected axes passed.');
 assert.deepEqual(footprint(sunken),{width:1,height:2,below:.5});

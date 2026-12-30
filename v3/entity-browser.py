@@ -47,7 +47,7 @@ def unpack(data):
 
 
 @contextmanager
-def session(browser, source, pc, out, step):
+def session(browser, source, pc, out, step, *, cancel_confirms=()):
     """Serve real editor assets at the matching platform origin, without a server."""
     site = 'https://bridgepc.example/' if pc else transfer9.SITE
     archive = ZipFile(source) if source.is_file() else None
@@ -76,7 +76,14 @@ def session(browser, source, pc, out, step):
     # the export settings match. Native handles are tested separately.
     p.add_init_script('Object.defineProperty(window,"showDirectoryPicker",{value:undefined,configurable:true,writable:true})')
     p.on('pageerror', lambda e: errors.append(str(e)))
-    p.on('dialog', lambda d: (alerts.append(d.message), d.dismiss()))
+    expected = list(cancel_confirms)
+    def dismiss(dialog):
+        if expected and dialog.type == 'confirm' and dialog.message == expected[0]:
+            expected.pop(0)
+        else:
+            alerts.append(dialog.message)
+        dialog.dismiss()
+    p.on('dialog', dismiss)
     p.context.route('**/*', route)
     if not pc:
         p.add_init_script(transfer9.ANDROID)
@@ -86,7 +93,7 @@ def session(browser, source, pc, out, step):
         workshop(p, 'Proyectos')
         p.get_by_text('My projects · 0' if pc else 'Mis proyectos · 0', exact=True).wait_for()
         yield p
-        assert not errors and not alerts, (errors, alerts)
+        assert not errors and not alerts and not expected, (errors, alerts, expected)
     except Exception:
         p.screenshot(path=out/(step+'-failure.png'))
         print(step, 'page errors', errors, 'alerts', alerts, flush=True)

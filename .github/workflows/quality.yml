@@ -21,6 +21,8 @@ jobs:
           node v3/entity-test.cjs
           node v3/entity-strings-test.cjs
           node v3/entity-view-test.cjs
+          node v3/animation-keys-test.mjs
+          node v3/entity-clip-test.mjs
           node v3/entity-rules-test.cjs
           node v3/entity-resources-test.cjs
           node v3/entity-client-test.mjs
