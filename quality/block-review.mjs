@@ -107,6 +107,33 @@ assert((await audit(source,bad)).findings.some(x=>x.code==='dist.identifier'))
  assert.equal((await mismatches({})).length,1)
  selection.history[manifestRP.header.uuid]=[1,0,4]
  assert.equal((await mismatches({selection})).length,1)
+ // A project may have been advanced on another device. A local single-pack
+ // export must never roll its companion dependency back to an older receipt.
+ for(const kind of ['BP','RP'])for(const prior of [[1,0,1],[2,0,4]]){
+  const [pack,other]=kind==='BP'?[manifestBP,manifestRP]:[manifestRP,manifestBP]
+  const [root,otherRoot]=kind==='BP'?[bp,rp]:[rp,bp]
+  const [file,otherFile]=kind==='BP'?['X BP/manifest.json','Y RP/manifest.json']:['Y RP/manifest.json','X BP/manifest.json']
+  const typed=v=>kind==='BP'?v:v.join('.')
+  pack.header.version=other.header.version=[2,0,0]
+  pack.dependencies=[{uuid:other.header.uuid.toUpperCase(),version:typed([2,0,0])}]
+  other.dependencies=[]
+  const model={...src,files:new Map(src.files)},input=new Map(staged)
+  for(const [p,f,m] of [[root,file,pack],[otherRoot,otherFile,other]]){
+   model.files.set(p+'/manifest.json',JSON.stringify(m))
+   input.set(f,bytes(JSON.stringify(m)))
+  }
+  const history={[other.header.uuid]:prior}
+  const result=(await load('block-review')).increment(input,{},history,kind)
+  const issued=JSON.parse(new TextDecoder().decode(result.get(file)))
+  assert.deepEqual(issued.header.version,[2,0,1])
+  assert.deepEqual(issued.dependencies[0].version,typed(prior[0]===1?[2,0,0]:prior))
+  assert.equal(result.get(otherFile),input.get(otherFile))
+  const conflicts=async()=> (await audit(model,result,{selection:{kind,history}})).findings.filter(r=>r.code==='dist.dependencyVersion')
+  assert.equal((await conflicts()).length,0)
+  issued.dependencies[0].version=typed([1,0,1])
+  result.set(file,bytes(JSON.stringify(issued)))
+  assert.equal((await conflicts()).length,1)
+ }
 }
 const cached=new Map()
 await audit(source,output,{cache:cached})

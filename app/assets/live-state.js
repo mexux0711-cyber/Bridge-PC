@@ -162,7 +162,7 @@ async function exclusive(action){
 }
 async function exportPack(project,enabled,compile,write){
  return exclusive(async()=>{
-  const tx=enabled?{storage:localStorage}:null;
+  const tx={storage:localStorage,manual:!enabled};
   while(project.app.project===project){
    let bytes;
    try{bytes=await compile(tx)}

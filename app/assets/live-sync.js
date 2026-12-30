@@ -93,8 +93,9 @@ function planVersions(packs,previous={},minimum='',kind){
   for(const dep of m.dependencies||[]){
    if(!dep.uuid||dep.module_name)continue;
    const target=lower(dep.uuid);
-   // A single .mcpack must not depend on an unissued revision of its companion.
-   const v=versions[target]||(pairs.has(target)&&previous[target]);
+   // A single .mcpack can advance to an issued companion. An older receipt
+   // on this device must not undo a dependency advanced on another device.
+   const v=versions[target]||(pairs.has(target)&&previous[target]&&highest(dep.version,previous[target]));
    if(v)dep.version=formatted(version(v),dep.version);
   }
  }

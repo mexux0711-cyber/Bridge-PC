@@ -85,10 +85,24 @@ def exercise(page, pc, out, locale):
         await rejected(normal(example,4,()=>{throw Error('storage')}),'storage')
         await known(example,3)
         await state.exportPack(project,false,tx=>{
-            eq(tx,null,'disabled')
+            eq(tx.manual,true,'disabled')
             return compile(example.raw,tx,0)
         },()=>true)
         await known(example,3)
+        const manual=make()
+        const newer=doc(manual.raw,'BP')
+        newer.header.version=version(8)
+        manual.raw.set('BP/manifest.json',encode(newer))
+        const manualExport=async tx=>{
+            const data=increment(manual.raw,tx,await state.known(packIds(manual.raw)))
+            eq(data===manual.raw,true,'no manual mutation')
+            return data.get('BP/manifest.json')
+        }
+        await state.exportPack(project,false,manualExport,()=>false)
+        await state.exportPack(project,false,manualExport,()=>true)
+        await known(manual,8,0)
+        const next=await state.prepareDeploy(manual.raw)
+        inspect(next.files,9,1)
         let count=0
         await state.exportPack(project,true,async tx=>{
             const data=await compile(example.raw,tx,4)

@@ -100,7 +100,7 @@ function dependencies(original,pack,roots,path,add,selection){
   // An individual pack can target a previously issued companion. The other
   // staged manifest remains untouched and is not part of this delivery.
   const prior=dest&&selection?.kind&&selection.history?.[lower(id)]
-  const expected=dest?(prior?.some?.(Boolean)?prior:dest.doc.header.version):dep.version
+  const expected=dest?(prior?.some?.(Boolean)?ledger.highest(dep.version,prior):dest.doc.header.version):dep.version
   if(expected!==undefined&&version(expected)!==version(result.version))
    add('dependencyVersion',path,id,dest?'error':'warning',expected,result.version)
  }
@@ -312,6 +312,15 @@ export function increment(output,transaction,history={},kind){
  for(const {id} of targets){
   const prior=ledger.highest(history[id],transaction?.storage?.getItem('superior.export.'+id))
   if(prior.some(Boolean))previous[id]=prior
+ }
+ if(transaction?.manual){
+  transaction.versions=Object.create(null)
+  for(const {key,id,m} of targets){
+   if(kind&&kind!==key)continue
+   const v=ledger.highest(m.header.version)
+   if(ledger.compare(v,previous[id]||[0,0,0])>0)transaction.versions[id]=v
+  }
+  return output
  }
  const versions=ledger.planVersions(targets,previous,'',kind)
  for(const {prefix,m,id} of targets){

@@ -49,6 +49,15 @@ export function mobileDeliver(project,kind){
 }''')
     anchor='async function Bd(){const{languages:s}=await M();'
     replace(anchor,anchor+'globalThis.SBBlockAssist?.editor(await M(),()=>d.getApp());')
+    # A rejected save must keep the tab open and must not trigger Live Sync.
+    replace('this.close("save");const t=await d.getApp();await((i=t.tabSystem)==null?void 0:i.save(this.tab)),await((n=t.tabSystem)==null?void 0:n.close(this.tab,!1))',
+            'if(this.saving)return;this.saving=true;try{const t=await d.getApp();await t.tabSystem?.save(this.tab);if(this.tab.isUnsaved){this.close("cancel");return}this.close("save");await t.tabSystem?.close(this.tab,false)}finally{this.saving=false}')
+    replace('async noSave(){var i;this.close("close")',
+            'async noSave(){var i;superiorCodeRescue.discard(this.tab);this.close("close")')
+    replace('!t.isForeignFile&&t instanceof L&&(this.project.beforeFileSave.dispatch',
+            '!t.isForeignFile&&t instanceof L&&!(t instanceof At&&t.isUnsaved)&&(this.project.beforeFileSave.dispatch')
+    anchor='async saveAs(){if(xa){const i=await this.fileHandle.getFile()'
+    replace(anchor,anchor.replace('if(xa)', 'if(this.editorModel&&!this.editorModel.isDisposed()&&this.isUnsaved)return superiorCodeRescue.copy(this);if(xa)'))
     source += '\nimport * as superiorCodeRescue from "../code-rescue.js";\n'
     anchor='this.initialVersionId=this.editorModel.getAlternativeVersionId(),this.modelLoaded.dispatch()'
     replace(anchor,anchor.replace('this.modelLoaded','await superiorCodeRescue.opened(this,p),this.modelLoaded'))

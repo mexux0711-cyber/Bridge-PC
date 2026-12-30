@@ -49,6 +49,19 @@ if(typeof document!=='undefined'){
  document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()})
  window.addEventListener('pagehide',flush)
 }
+export function discard(tab){
+ const s=sessions.get(tab)
+ if(!s)return
+ clearTimeout(s.timer)
+ active.delete(tab)
+ if(s.key)access(store=>store.delete(s.key)).catch(()=>warn(s))
+ sessions.delete(tab)
+}
+export async function copy(tab){
+ try{
+  return await LiveState.download(new Blob([tab.editorModel.getValue()]),tab.fileHandle.name)
+ }catch{alert(tr('Error de escritura. Usa Guardar como.'));return false}
+}
 export function detach(tab){
  if(active.has(tab))snapshot(tab)
  active.delete(tab)
@@ -104,6 +117,7 @@ export async function opened(tab,baseline){
     s.key=row.key
     s.stored=true
     model.setValue(row.text)
+    tab.initialVersionId=-1
     tab.setIsUnsaved(true)
     break
    }else break

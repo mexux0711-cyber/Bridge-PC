@@ -155,7 +155,7 @@ def run(pw,source,pc,out):
     if not pc:p.add_init_script(transfer9.ANDROID)
     try:
         p.goto(site+'index.html',timeout=60000)
-        p.wait_for_function('!!globalThis.QualityUI && !!globalThis.openWorkshop')
+        p.wait_for_function('!!globalThis.QualityUI && !!globalThis.openWorkshop',timeout=60000)
         report=exercise(p,pc,out,locale)
         assert not errors,errors
         return report
