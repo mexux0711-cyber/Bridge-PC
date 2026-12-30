@@ -1,6 +1,6 @@
 # Superior Bridge for Windows changelog
 
-## Windows Beta 1 r9 · Entity Designer · In review
+## Windows Beta 1 r9 · Entity Designer · 30 December 2026
 
 - Open **Create → Entity** or press **Ctrl+Alt+E** in a project with both packs. Choose one of nine presets or reopen a project entity.
 - Import Bedrock models, PNGs and animation clips. Paint a texture copy, inspect the bone hierarchy and scrub the timeline to compare poses against the hitbox.
@@ -8,6 +8,8 @@
 - Check resource links in Project Diagnostics and compare saved definitions with compiled output before export.
 
 [Create Brisa and transfer the project](quality/ENTITY-DESIGNER.md). The preview shows one clip at a time. Test behavior and animation transitions in Minecraft.
+
+[Download Windows r9](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) · [Release notes and checksums](desktop/ENTITY-RELEASE.md) · [Test results and limits](quality/ENTITY-RESULTS.md)
 
 ## 0.1.0-beta.1 r8 · Windows x64 · 30 December 2026
 
@@ -17,7 +19,7 @@
 - Wait for WebView2 download completion, guard closure during writes and let the user retry after renderer failure.
 - [Scope, recovery steps and reproducible checks](quality/STABILITY.md).
 
-[Download Windows r8](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) · [Release notes and checksums](desktop/STABILITY-RELEASE.md) · [Test results and limits](quality/STABILITY-RESULTS.md)
+Superseded by r9. [Original release notes and checksums](desktop/STABILITY-RELEASE.md) · [Test results and limits](quality/STABILITY-RESULTS.md)
 
 ## 0.1.0-beta.1 r7 · Windows x64 · 29 December 2026
 

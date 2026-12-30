@@ -1,6 +1,6 @@
 # Build and test Superior Bridge for Windows
 
-**Windows Beta 1 r8** · Windows x64. See [Revision 8 checksums](desktop/STABILITY-RELEASE.md), [Live Sync notes](quality/LIVE-SYNC.md) and [shared editor verification](#shared-editor-verification).
+**Windows Beta 1 r9** · Windows x64. See [Revision 9 checksums](desktop/ENTITY-RELEASE.md), [Live Sync notes](quality/LIVE-SYNC.md) and [shared editor verification](#shared-editor-verification).
 
 Run the [stability checks](quality/STABILITY.md) against the final APK, portable ZIP and setup executable after packaging.
 
@@ -21,14 +21,14 @@ python desktop/build.py --check --package
 The first build downloads missing inputs. The builder verifies the editor assets from [dependencies.json](dependencies.json), the [Script API declarations](script-update/sources.json) and the pinned [Microsoft WebView2 SDK](desktop/build.py). It skips Android build tools. It rebuilds the shared editor, applies desktop changes in a staging folder and compiles the x64 shell and setup program. Use `--offline` to require cached inputs. A mismatch stops the build. Do not change pins to work around a failed download.
 
 - `build/desktop/BridgePC/BridgePC.exe` launches the unpacked app. Keep this build folder disposable. Copy your work outside it.
-- `build/desktop/SuperiorBridge-0.1.0-beta.1-win-x64-r8-portable.zip` contains the full app folder.
-- `build/desktop/SuperiorBridge-0.1.0-beta.1-win-x64-r8-setup.exe` installs per user and includes a separate uninstaller.
+- `build/desktop/SuperiorBridge-0.1.0-beta.1-win-x64-r9-portable.zip` contains the full app folder.
+- `build/desktop/SuperiorBridge-0.1.0-beta.1-win-x64-r9-setup.exe` installs per user and includes a separate uninstaller.
 
 Omit `--package` for a development build. The packages are unsigned. The portable and installed copies use the same persistent per-user profile. Distribution files exclude profiles, test fixtures and the test executable.
 
 ### Windows identity and updates
 
-The [Windows Beta 1 release](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) includes the r8 [installer](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r8-setup.exe) and [portable ZIP](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r8-portable.zip). Both packages use [source revision `591053a178c72a951480130a4fd07d1aca68ec05`](https://github.com/mexux0711-cyber/Bridge-PC/commit/591053a178c72a951480130a4fd07d1aca68ec05). GitHub generates the automatic source archives from the original Beta 1 tag. Use the linked commit to reproduce r8. Both packages share the Superior Bridge artwork. The Windows host, installer and uninstaller embed one ICO containing the prepared 16, 32, 192 and 256 px PNGs under `app/assets/img/icons`. The toolbar loads the 512 px `img/superior.png` from the local editor.
+The [Windows Beta 1 release](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) includes the r9 [installer](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r9-setup.exe) and [portable ZIP](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r9-portable.zip). Both packages use [source revision `c9ea7e49cee716d5f46960e4d89144a5e64e3e60`](https://github.com/mexux0711-cyber/Bridge-PC/commit/c9ea7e49cee716d5f46960e4d89144a5e64e3e60). GitHub generates the automatic source archives from the original Beta 1 tag. Use the linked commit to reproduce r9. Both packages share the Superior Bridge artwork. The Windows host, installer and uninstaller embed one ICO containing the prepared 16, 32, 192 and 256 px PNGs under `app/assets/img/icons`. The toolbar loads the 512 px `img/superior.png` from the local editor.
 
 Keep the executable name `BridgePC.exe`, WebView2 origin `https://bridgepc.example/`, profile directory, installer inventory and registry key stable across revisions. The physical workspace remains `Bridge PC/projects`. The installer migrates unchanged shortcuts and leaves customized files in place. The isolated installer checks cover legacy inventories, conflicts and rollback.
 
@@ -71,7 +71,7 @@ node quality/definitions-test.cjs
 With both local builds available, substitute their actual paths in the following command. This checks the code and editor package inside each archive and runs the real JSON worker and diagnostics suites against the extracted resources.
 
 ```powershell
-python changes/test-packaged.py ../Bridge-Movile/SuperiorBridge-beta17.1.apk build/desktop/SuperiorBridge-0.1.0-beta.1-win-x64-r8-portable.zip
+python changes/test-packaged.py ../Bridge-Movile/SuperiorBridge-beta17.1.apk build/desktop/SuperiorBridge-0.1.0-beta.1-win-x64-r9-portable.zip
 ```
 
 See [release results](quality/STABILITY-RESULTS.md), the [schema audit](bedrock/AUDIT.md) and [how to review definition updates](quality/UPDATES.md). Keep signed definition data separate from application signing material. Never commit credentials or private keys.
@@ -261,4 +261,4 @@ The browser checks use real packaged editor code with isolated fixture storage. 
 
 ## UI Designer verification
 
-Run the shared [test commands](quality/BLOCK-RESULTS.md#reproduce-the-checks) after preparing editor assets. The [original workshop checks](quality/BLOCK-RESULTS.md) cover Android Beta 17 and Windows Beta 1 r7. See the [stability checks](quality/STABILITY-RESULTS.md) for Android Beta 17.1 and Windows Beta 1 r8. The two builds are independent. The peer checkout and both final packages are needed for the cross-platform checks only.
+Run the shared [test commands](quality/BLOCK-RESULTS.md#reproduce-the-checks) after preparing editor assets. The [original workshop checks](quality/BLOCK-RESULTS.md) cover Android Beta 17 and Windows Beta 1 r7. See the [stability checks](quality/STABILITY-RESULTS.md) for Android Beta 17.1 and Windows Beta 1 r8. Run the [Entity Designer checks](quality/ENTITY-RESULTS.md#repeat-the-checks) for r9. The two builds are independent. The peer checkout and both final packages are needed for the cross-platform checks only.

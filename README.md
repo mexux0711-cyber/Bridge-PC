@@ -6,38 +6,38 @@
 
 Create Minecraft Bedrock add-ons on Windows with Superior Bridge. The editor, workshop and schemas work offline. This desktop edition shares its editor with the [Android project](https://github.com/mexux0711-cyber/Bridge-Movile).
 
-## Windows Beta 1 r8 · Stability update
-
-Automatic exports and Quick Deploy share the last issued version for each pack on this device. Check individual faces, states and permutations before exporting. If a text save fails, keep the tab open and use **Save As** to keep a copy of the current edits.
-
-[Recovery and export guide](quality/STABILITY.md) · [Test results](quality/STABILITY-RESULTS.md) · [Downloads and checksums](desktop/STABILITY-RELEASE.md) · [Windows measurements](desktop/checks/MEASURE.md) · [Build and test](BUILD.md)
-
-## Custom blocks
-
-Open **Create → Block** to draw a texture, choose a material for each face and rotate the preview. Project Diagnostics can help repair an older block. Review the changes before saving or exporting.
-
-[Create your first block](quality/BLOCKS.md) · [Original r7 notes](desktop/BLOCKS.md) · [Test results and limits](quality/BLOCK-RESULTS.md) · [Screenshots](evidence/blocks17)
-
-## Public downloads · Windows x64 · 0.1.0 Beta 1 · r8
+## Public downloads · Windows x64 · 0.1.0 Beta 1 · r9
 
 Choose the installer to update Superior Bridge or the ZIP to run the portable edition.
 
-[**Download the installer**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r8-setup.exe) · [**Portable ZIP**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r8-portable.zip) · [Checksums](desktop/STABILITY-RELEASE.md) · [Release notes](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1)
+[**Download the installer**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r9-setup.exe) · [**Portable ZIP**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r9-portable.zip) · [Checksums](desktop/ENTITY-RELEASE.md) · [Release notes](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1)
 
 Use Windows 10 or 11 x64 with .NET Framework 4.8 and the [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). These beta executables do not have an Authenticode signature. Windows may show an unknown publisher warning.
 
 - **The installer** adds Superior Bridge to the current user's Start menu. Remove it from Installed apps.
 - **Portable ZIP** needs no setup. Extract the entire folder and open **BridgePC.exe**. Keep the support files beside the executable.
 
-Both downloads were built from [the same source commit](https://github.com/mexux0711-cyber/Bridge-PC/commit/591053a178c72a951480130a4fd07d1aca68ec05).
+Both downloads were built from [the same source commit](https://github.com/mexux0711-cyber/Bridge-PC/commit/c9ea7e49cee716d5f46960e4d89144a5e64e3e60).
 
-## Entity Designer · Windows Beta 1 r9 in review
+## Entity Designer · Windows Beta 1 r9
 
-[Review notes](desktop/ENTITY-RELEASE.md) · [Verification and limitations](quality/ENTITY-RESULTS.md) · [Editable example](examples/Brisa.brproject)
+[Release notes](desktop/ENTITY-RELEASE.md) · [Verification and limitations](quality/ENTITY-RESULTS.md) · [Editable example](examples/Brisa.brproject)
 
-The public installer and ZIP above are still r8. In the r9 review build, open a project with a behavior pack and a resource pack. Press **Ctrl+Alt+E** or choose **Create → Entity**. Follow the [Brisa walkthrough](quality/ENTITY-DESIGNER.md) to paint her texture, preview her walk and set her to follow a player holding an apple.
+Open a project with a behavior pack and a resource pack. Press **Ctrl+Alt+E** or choose **Create → Entity**. Follow the [Brisa walkthrough](quality/ENTITY-DESIGNER.md) to paint her texture, preview her walk and set her to follow a player holding an apple.
 
 Drag to turn the model, use the wheel to zoom and scrub the timeline to inspect one animation at a time. Test movement, collisions and interaction in a separate Bedrock world. Transfer the complete `.brproject` backup to continue editing in Android Beta 18.
+
+## Save and export safely
+
+Automatic exports and Quick Deploy share the last issued version for each pack on this device. Check individual faces, states and permutations before exporting. If a text save fails, keep the tab open and use **Save As** to keep a copy of the current edits.
+
+[Recovery and export guide](quality/STABILITY.md) · [Test results](quality/STABILITY-RESULTS.md) · [Downloads and checksums](desktop/ENTITY-RELEASE.md) · [Windows measurements](desktop/checks/MEASURE.md) · [Build and test](BUILD.md)
+
+## Custom blocks
+
+Open **Create → Block** to draw a texture, choose a material for each face and rotate the preview. Project Diagnostics can help repair an older block. Review the changes before saving or exporting.
+
+[Create your first block](quality/BLOCKS.md) · [Original r7 notes](desktop/BLOCKS.md) · [Test results and limits](quality/BLOCK-RESULTS.md) · [Screenshots](evidence/blocks17)
 
 ## UI Designer
 
@@ -53,7 +53,7 @@ Save your project, open **Projects → Link to Minecraft** and choose Bedrock or
 
 ## Checking your add-on
 
-Windows r8 and Android Beta 17.1 share the same Bedrock validation rules.
+Windows r9 and Android Beta 17.1 share the same Bedrock validation rules.
 
 Save your files, then open **Review → Project Diagnostics**. Check the suggested edits before applying a fix. For example, a block in format 1.26.20 or later needs a tag list such as `["dr:wood"]`. The same component on an item or biome keeps its nested list.
 
@@ -63,7 +63,7 @@ Save your files, then open **Review → Project Diagnostics**. Check the suggest
 
 ## Updating Superior Bridge or Bridge PC
 
-Close the editor and run the r8 installer under the same Windows account. It updates the existing installation in place. Look for **Superior Bridge** in Start. Your projects, settings and personal templates stay in the same profile. If you use the portable edition, extract the ZIP into a new folder and run **BridgePC.exe**.
+Close the editor and run the r9 installer under the same Windows account. It updates the existing installation in place. Look for **Superior Bridge** in Start. Your projects, settings and personal templates stay in the same profile. If you use the portable edition, extract the ZIP into a new folder and run **BridgePC.exe**.
 
 ## Optional Android installation checker
 

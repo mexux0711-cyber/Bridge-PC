@@ -1,6 +1,6 @@
 # Superior Bridge for Windows roadmap
 
-## Windows Beta 1 r9 · Entity Designer in review
+## Windows Beta 1 r9 · Entity Designer released
 
 - [x] Connect the entity gallery and project files to the model preview, texture editor and behavior controls.
 - [x] Check selective JSONC edits, malformed files, conflicting controllers and missing resources in compiled packs.

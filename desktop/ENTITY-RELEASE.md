@@ -19,9 +19,11 @@ New visual behaviors start at target 1.20.80. Complex expressions, external reso
 
 ## Files and checksums
 
+[Windows Beta 1 release](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) · [Optional Android diagnostics](../android-diagnostics/) · [Test results and limits](../quality/ENTITY-RESULTS.md)
+
 | File | Bytes | SHA-256 |
 | --- | ---: | --- |
-| SuperiorBridge-0.1.0-beta.1-win-x64-r9-setup.exe | 17,097,728 | `c6c32fdf2d3ae708426fd666d0659886a3988d1620806b204953aa534a547424` |
-| SuperiorBridge-0.1.0-beta.1-win-x64-r9-portable.zip | 16,910,729 | `d38c8554296d70ec8dcbc0c346ced8ed9f063a122df2866aa982e8e9252aa137` |
+| [SuperiorBridge-0.1.0-beta.1-win-x64-r9-setup.exe](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r9-setup.exe) | 17,097,728 | `c6c32fdf2d3ae708426fd666d0659886a3988d1620806b204953aa534a547424` |
+| [SuperiorBridge-0.1.0-beta.1-win-x64-r9-portable.zip](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r9-portable.zip) | 16,910,729 | `d38c8554296d70ec8dcbc0c346ced8ed9f063a122df2866aa982e8e9252aa137` |
 
 Windows 10 or 11 x64 and .NET Framework 4.8 are required. Close the editor and save a separate .brproject backup before updating. Both packages use the existing Windows identity. The setup and editor executables are unsigned. Verify the file digest before running. The setup updates an existing installation. Extract the entire portable ZIP to a separate folder for a portable copy. Microsoft Edge WebView2 is required.

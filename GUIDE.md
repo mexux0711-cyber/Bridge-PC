@@ -2,13 +2,17 @@
 
 For version numbers, export checks and interrupted saves, see the [export and recovery guide](quality/STABILITY.md). Confirm imports in Minecraft. Export history and recovery drafts stay on each device.
 
+## Create an entity
+
+Open a project with both packs. Use **Create → Entity** or **Ctrl+Alt+E**. Follow [the Brisa guide](quality/ENTITY-DESIGNER.md) to choose a model, paint her texture, preview her walk and set an apple lure. Move the entire `.brproject` to Android to keep the editing data.
+
 ## Create a custom block
 
 Start with [the block workshop](quality/BLOCKS.md). The walkthrough covers the first texture, a 3D preview, migration, shadow intensity, missing materials and the export review.
 
-## UI Designer · Windows Beta 1 r8
+## UI Designer · Windows Beta 1 r9
 
-[Windows installer](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r8-setup.exe) · [Portable ZIP](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r8-portable.zip) · [Five examples (ZIP)](https://github.com/mexux0711-cyber/Bridge-Movile/raw/refs/heads/main/examples/SuperiorBridge-UI-Designer-examples.zip) · [Windows checksums](desktop/STABILITY-RELEASE.md)
+[Windows installer](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r9-setup.exe) · [Portable ZIP](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r9-portable.zip) · [Five examples (ZIP)](https://github.com/mexux0711-cyber/Bridge-Movile/raw/refs/heads/main/examples/SuperiorBridge-UI-Designer-examples.zip) · [Windows checksums](desktop/ENTITY-RELEASE.md)
 
 In **Create → UI Designer** choose **Custom HUD** or **Settings menu**. Select a control, open **Inspector**, make one change and choose **Preview**. Use **Save** to compare the files. Preview uses sample data. To keep the design editable across platforms, transfer a complete `.brproject` backup. [Step-by-step guide](quality/UI-DESIGNER.md) · [Test a shop](quality/UI-FORMS.md#try-a-shop).
 
@@ -18,7 +22,7 @@ Choose **Projects → Link to Minecraft**. Start with a spare world and a backup
 
 ## Checking a project before export
 
-Windows r8 and Android Beta 17.1 include the [same inspection tools](quality/GUIDE.md).
+Windows r9 and Android Beta 17.1 include the [same inspection tools](quality/GUIDE.md).
 
 1. Save all open files and keep a separate `.brproject` backup. Export personal templates separately if you plan to move to another device.
 2. Choose **Review → Project Diagnostics**. Open a result to review its file, location and suggested change. A compatibility warning means you should check the project against the target Minecraft version.
@@ -323,7 +327,8 @@ Review the compiled files before exporting. For a previously installed pack, kee
 | **Block** | Version-aware materials, individual faces, mining, light, states, permutations and a 3D preview. |
 | **Item** | 12 appearances, enchantment glint, stack size and a custom texture. Uses format 1.21.90. |
 | **Recipe** | 42 Minecraft materials plus workshop items and blocks in **My creations**. The output quantity respects the item’s stack limit. |
-| **Golem** | A small creature with six material choices, adjustable health and speed, a spawn egg and a walking animation. It uses a custom model, vanilla textures and the `en_US` fallback language. Spawn it with the egg or a command. |
+| **[Entity](quality/ENTITY-DESIGNER.md)** | Choose one of nine templates or edit an existing entity. |
+| **Golem template** | A small creature with six material choices, adjustable health and speed, a spawn egg and a walking animation. It uses a custom model, vanilla textures and the `en_US` fallback language. Spawn it with the egg or a command. |
 | **Event** | Send chat or action bar messages, grant experience or items, apply effects, play sounds, spawn particles, change variables and add or remove tags. |
 
 Workshop templates require a target version of 1.21.130 or later. **My creations** lets you edit or duplicate the latest 100 saved cards per project. Save and close any open tabs for files you plan to update.

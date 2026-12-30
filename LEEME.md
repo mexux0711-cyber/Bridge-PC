@@ -1,8 +1,10 @@
 # Superior Bridge · Guía para creadores
 
-[**Superior Bridge para Windows · 0.1.0-beta.1 r8**](README.es.md) · [Minecraft Live Sync (EN)](quality/LIVE-SYNC.md) · [Project Diagnostics & Content Log Analyzer (EN)](quality/GUIDE.md)
+[**Superior Bridge para Windows · 0.1.0-beta.1 r9**](README.es.md) · [Minecraft Live Sync (EN)](quality/LIVE-SYNC.md) · [Project Diagnostics & Content Log Analyzer (EN)](quality/GUIDE.md)
 
-[Instalador para Windows](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r8-setup.exe) · [ZIP portátil](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r8-portable.zip) · [Sumas de verificación (EN)](desktop/STABILITY-RELEASE.md) · [Cinco ejemplos (ZIP)](https://github.com/mexux0711-cyber/Bridge-Movile/raw/refs/heads/main/examples/SuperiorBridge-UI-Designer-examples.zip)
+[Instalador para Windows](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r9-setup.exe) · [ZIP portátil](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r9-portable.zip) · [Sumas de verificación (EN)](desktop/ENTITY-RELEASE.md) · [Cinco ejemplos (ZIP)](https://github.com/mexux0711-cyber/Bridge-Movile/raw/refs/heads/main/examples/SuperiorBridge-UI-Designer-examples.zip)
+
+Elige **Crear → Entidad** o pulsa **Ctrl+Alt+E**. Sigue la [guía visual de Brisa (EN)](quality/ENTITY-DESIGNER.md) para pintar su textura, probar la animación y configurar el seguimiento con una manzana.
 
 En Windows, empieza en [Tu primer proyecto](README.es.md#tu-primer-proyecto). Con el proyecto abierto, pulsa **Ctrl+Alt+U** o elige **Crear → UI Designer**. Selecciona **HUD personalizado** o **Menú de ajustes**. Cambia un control en **Inspector**, usa **Vista previa** con datos de ejemplo y pulsa **Guardar** para revisar los archivos. Transfiere la copia completa `.brproject` para seguir editando en Android. [Guía de los ejemplos (EN)](quality/UI-EXCHANGE.md).
 
@@ -255,7 +257,7 @@ Revisa los archivos compilados antes de exportar. Para actualizar un paquete ins
 - **Bloque** adapta los materiales, las caras, la minería, la luz, los estados y las permutaciones a la versión elegida. Gira la vista 3D para revisar tu textura.
 - **Objeto** ofrece 12 apariencias, brillo, tamaño de pila y dibujo de texturas en formato 1.21.90.
 - **Receta** permite elegir entre 42 materiales de Minecraft y los objetos y bloques disponibles en **Mis creaciones**. La cantidad del resultado respeta el límite de la pila.
-- **Gólem** crea una criatura pequeña con seis materiales, vida, velocidad, huevo de aparición y animación si camina. Usa un modelo propio, texturas vanilla y el idioma de respaldo en_US. Aparece por huevo o comando.
+- **Entidad** abre nueve plantillas y permite editar entidades existentes. La plantilla **Gólem** crea una criatura pequeña con seis materiales, vida, velocidad, huevo de aparición y animación si camina. Usa un modelo propio, texturas vanilla y el idioma de respaldo en_US. Aparece por huevo o comando.
 - **Evento** permite enviar mensajes, mostrar avisos sobre la barra de objetos, dar experiencia, aplicar efectos, entregar objetos, reproducir sonidos, crear partículas, modificar variables y añadir o quitar etiquetas.
 - Las plantillas se ofrecen para objetivos 1.21.130 en adelante. **Mis creaciones** permite editar o duplicar las últimas 100 fichas por proyecto. Guarda y cierra las pestañas que quieras actualizar.
 - **Revisar → Comprobar compatibilidad** revisa formatos nuevos, identificadores repetidos dentro de cada categoría y errores de lectura en bloques, objetos y entidades. También detecta algunos componentes antiguos de bloques y objetos. Una advertencia requiere valorar el formato del archivo. Nunca migra esos archivos automáticamente.
