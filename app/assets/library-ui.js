@@ -5,7 +5,12 @@ import * as Core from './library-core.js';
 import * as Store from './library-store.js';
 import {parse} from './quality-core.js';
 import {modelRows,binary,namedKinds} from './library-core-graph.js';
-const t=(en,es)=>globalThis.SuperiorBedrock?.translate?.(en,es)??(globalThis.BridgeLocale?.code==='es'?es:en);
+function t(en,es){
+ const code=globalThis.BridgeLocale?.code;
+ if(code==='es')return es;
+ if(!code||code==='en')return en;
+ return globalThis.MobileLanguages?.strings?.[code]?.[es]??globalThis.SuperiorBedrock?.translate?.(en,es)??en;
+}
 const tr=k=>BridgeLocale.text(k);
 const types={
  model:['Model','Modelo'],texture:['Texture','Textura'],animation:['Animation','Animación'],sound:['Sound','Sonido'],
@@ -352,12 +357,12 @@ export async function open(pr,{source=pr?'project':'local',path,file,pick}={}){
   pkg??=await readPackage(row,signal,extra);
   const m=pkg.manifest;
   const globalKey=row.path?key(row):m.id;
-  const pref=await Store.mark(globalKey,{recent:Date.now()});
+  let pref=await Store.mark(globalKey,{recent:Date.now()});
   const versions=await Store.history(m.id),latest=versions[0];
   const local=!!row.key,own=!!row.path;
   clear(browse);
   element(main,'h3',m.name);element(main,'small',kind(m.type)+' · '+m.identifier+' · '+m.version+(m.target?' · Bedrock '+m.target:''));
-  for(const label of [m.description,[m.author,m.credits,m.license].filter(Boolean).join(' · ')])if(label)element(main,'p',label);
+  for(const label of [m.description,[m.credits?.startsWith(m.author+' · ')?'':m.author,m.credits,m.license].filter(Boolean).join(' · ')])if(label)element(main,'p',label);
   preview(pkg);inventory(pkg,main);
   const actions=line(main);
   if(pr&&!pick&&!own)button(actions,t('Use an independent copy','Usar una copia independiente'),s=>customize(pkg,row,s),'primary','use');
@@ -368,14 +373,16 @@ export async function open(pr,{source=pr?'project':'local',path,file,pick}={}){
   button(tags,tr('Guardar'),async()=>{
    const values=[...new Set(tag.value.split(',').map(v=>v.trim()).filter(Boolean))];
    assertion(values.length<=12&&values.every(v=>v.length<=36),'limit');
-   await Store.mark(globalKey,{favorite:favorite.checked,tags:values});return t('Saved','Guardado');
+   pref=await Store.mark(globalKey,{favorite:favorite.checked,tags:values});return t('Saved','Guardado');
   });
   let get=()=>pkg;
   if(own){
    const form=fold(main,t('Name, version and credits','Nombre, versión y créditos'));
    form.open=true;
    const inputs={},fields=element(form,'div','','fields');
+   const past=latest&&!metadata?latest:null;
    const defaults=metadata||{...m,version:nextVersion(latest?.version)||m.version};
+   if(past)for(const key of ['author','license','credits','description'])defaults[key]||=past[key]||'';
    for(const [k,title,max] of [
     ['name',t('Name','Nombre'),80],['version',t('Library version','Versión de biblioteca'),32],
     ['author',t('Author','Autor'),90],['license',t('License','Licencia'),120],
@@ -402,7 +409,7 @@ export async function open(pr,{source=pr?'project':'local',path,file,pick}={}){
   if(!local)button(own?tools:actions,tr('Guardar en mi biblioteca'),async s=>{
    const data=get(),blob=await Core.encode(data,{signal:s});
    const saved=await Store.save(blob,data.manifest,s);
-   if(own&&(pref.tags||pref.favorite))await Store.mark(saved.id,{tags:pref.tags||[],favorite:!!pref.favorite});
+   if(own&&!versions.length)await Store.mark(saved.id,{tags:pref.tags||[],favorite:!!pref.favorite,recent:pref.recent});
    scope='local';page=0;filters={};await browse(s);return t('Saved for offline use','Guardado para usar sin conexión');
   },own?'primary':'','save');
   button(tools,t('Share or download','Compartir o descargar'),s=>share(get(),row,s),'','share');

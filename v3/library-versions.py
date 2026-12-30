@@ -1,0 +1,81 @@
+"""Verify library organization, revision restore, opt-in sharing, validation and a landscape touch preview."""
+import runpy,os,sys,json
+from pathlib import Path
+from playwright.sync_api import sync_playwright,expect
+api=runpy.run_path('v3/entity-browser.py')
+out=Path('build/qa182/versions')
+out.mkdir(exist_ok=True,parents=True)
+source=Path('examples/Brisa.brproject').read_bytes()
+act=api['action']
+with sync_playwright() as pw:
+ browser=pw.chromium.launch(executable_path=os.environ['CHROME'])
+ for pc in [False,True]:
+  stage='desktop' if pc else 'touch'
+  with api['session'](browser,Path(sys.argv[int(pc)+1]),pc,out,stage) as p:
+   p.set_default_timeout(30000)
+   studio=api['start'](p,pc,source)
+   p.keyboard.press('Escape')
+   if not pc:p.set_viewport_size({'width':810,'height':390})
+   workshop=api['workshop'](p,'Crear')
+   workshop.locator('.option[aria-label="Library"], .option[aria-label="Biblioteca"]').click()
+   lib=p.locator('[data-sb-library]')
+   row=lib.locator('[data-path="BP/entities/brisa.json"]')
+   row.click()
+   lib.locator('details').filter(has=lib.page.locator('input[name=tags]')).locator('summary').first.click()
+   lib.locator('input[name=tags]').fill('Creatures, Brisa 15')
+   lib.locator('details').filter(has=p.locator('input[name=tags]')).get_by_role('checkbox').check()
+   lib.locator('details').filter(has=p.locator('input[name=tags]')).get_by_role('button').first.click()
+   lib.locator('input[name=author]').fill('IMe')
+   lib.locator('input[name=license]').fill('GPL-3.0')
+   act(lib,'save')
+   lib.locator('input[name=search]').fill('Creatures')
+   expect(lib.locator('.entry')).to_have_count(1)
+   expect(lib.locator('.entry')).to_contain_text('★')
+   act(lib,'project')
+   row.click()
+   expect(lib.locator('[name=version]')).to_have_value('1.0.1')
+   lib.locator('input[name=description]').fill('my second version')
+   act(lib,'save')
+   lib.locator('.entry').first.click()
+   lib.locator('details').filter(has=p.locator('[data-action=restore-version]')).locator('summary').first.click()
+   act(lib,'restore-version')
+   expect(lib.locator('.entry')).to_contain_text('1.0.0')
+   print(stage,'tags, favorite, 2 saves, restoring 1.0.0 OK',flush=True)
+   lib.locator('.entry').click()
+   act(lib,'share')
+   check=lib.locator('main input[type=checkbox]')
+   expect(lib.locator('[data-action=download]')).to_be_disabled()
+   check.check()
+   p.evaluate('()=>{ window.AndroidSaveDownload=async b=>{window.saved=await b.text();return true} }')
+   act(lib,'download')
+   p.wait_for_function('!!window.saved')
+   payload=json.loads(p.evaluate('window.saved'))
+   assert payload['manifest']['origin']=='' and payload['manifest']['author']=='IMe' and payload['manifest']['license']=='GPL-3.0'
+   assert len(payload['files'])>=8
+   print(stage,'share opt-in, author, license, origin exclusion, package and resource files OK',flush=True)
+   act(lib,'back')
+   act(lib,'back')
+   file=lib.locator('input[type=file]')
+   payload['files'][0]['data']='//'
+   file.set_input_files({'name':'bad.brresource.json','mimeType':'application/json','buffer':json.dumps(payload).encode()})
+   expect(lib.locator('footer.warning')).to_be_visible()
+   expect(lib.locator('.entry')).to_have_count(1)
+   print(stage,'corrupt import refused and earlier head intact',flush=True)
+   act(lib,'community')
+   lib.locator('.entry').first.click()
+   act(lib,'preview')
+   lib.locator('canvas.sev-canvas').wait_for()
+   lib.locator('.viewer').scroll_into_view_if_needed()
+   if not pc:
+    point=lib.locator('canvas.sev-canvas').bounding_box()
+    session=p.context.new_cdp_session(p)
+    x,y=point['x']+point['width']/2,point['y']+point['height']/2
+    assert 55<y<390,(point,x,y)
+    for phase,positions in [('touchStart',[-22,22]),('touchMove',[-43,43]),('touchEnd',[])]:
+     session.send('Input.dispatchTouchEvent',{'type':phase,'touchPoints':[{'x':x+dx,'y':y,'id':i} for i,dx in enumerate(positions)]})
+   api['capture'](p,out,stage+'-preview')
+   lib.locator('#close').click()
+   if not pc:p.set_viewport_size({'width':390,'height':810})
+   print(stage,'library closed with viewer',flush=True)
+   assert p.evaluate('!window.SBLibrary.busy() && !document.querySelector("[data-sb-library]")')
+ browser.close()

@@ -94,5 +94,805 @@
     "de": "Filter und Sortierung",
     "ru": "Фильтры и сортировка",
     "zh": "筛选和排序"
+  },
+  "Modelo": {
+    "en": "Model",
+    "pt": "Modelo",
+    "fr": "Modèle",
+    "de": "Modell",
+    "ru": "Модель",
+    "zh": "模型"
+  },
+  "Textura": {
+    "en": "Texture",
+    "pt": "Textura",
+    "fr": "Texture",
+    "de": "Textur",
+    "ru": "Текстура",
+    "zh": "纹理"
+  },
+  "Animación": {
+    "en": "Animation",
+    "pt": "Animação",
+    "fr": "Animation",
+    "de": "Animation",
+    "ru": "Анимация",
+    "zh": "动画"
+  },
+  "JSON UI": {
+    "en": "JSON UI",
+    "pt": "JSON UI",
+    "fr": "JSON UI",
+    "de": "JSON UI",
+    "ru": "JSON UI",
+    "zh": "JSON UI"
+  },
+  "DDUI": {
+    "en": "DDUI",
+    "pt": "DDUI",
+    "fr": "DDUI",
+    "de": "DDUI",
+    "ru": "DDUI",
+    "zh": "DDUI"
+  },
+  "Script": {
+    "en": "Script",
+    "pt": "Script",
+    "fr": "Script",
+    "de": "Skript",
+    "ru": "Скрипт",
+    "zh": "脚本"
+  },
+  "Revisa los campos y el formato del archivo.": {
+    "en": "Check the fields and file format.",
+    "pt": "Confira os campos e o formato do arquivo.",
+    "fr": "Vérifiez les champs et le format du fichier.",
+    "de": "Prüfe Felder und Dateiformat.",
+    "ru": "Проверьте поля и формат файла.",
+    "zh": "请检查各字段和文件格式。"
+  },
+  "Los archivos o sus huellas no coinciden. Consigue otra copia.": {
+    "en": "The files or their checksums do not match. Get another copy.",
+    "pt": "Os arquivos ou as somas de verificação não coincidem. Obtenha outra cópia.",
+    "fr": "Fichiers ou sommes de contrôle différents. Obtenez une autre copie.",
+    "de": "Dateien oder Prüfsummen stimmen nicht überein. Besorge eine neue Kopie.",
+    "ru": "Файлы или контрольные суммы не совпадают. Получите другую копию.",
+    "zh": "文件或校验和不匹配。请获取其他副本。"
+  },
+  "Revisa si hay datos privados, nombres no válidos o rutas inseguras.": {
+    "en": "Check for private data, invalid names or unsafe paths.",
+    "pt": "Confira se há dados privados, nomes inválidos ou caminhos inseguros.",
+    "fr": "Vérifiez les données privées, noms incorrects et chemins à risque.",
+    "de": "Prüfe private Daten, ungültige Namen und unsichere Pfade.",
+    "ru": "Проверьте личные данные, неверные имена и небезопасные пути.",
+    "zh": "请检查隐私数据、无效名称和不安全路径。"
+  },
+  "La selección es demasiado grande. Prueba con menos archivos o con archivos más pequeños.": {
+    "en": "This selection is too large. Try fewer or smaller files.",
+    "pt": "Seleção grande demais. Escolha menos arquivos ou arquivos menores.",
+    "fr": "Sélection trop volumineuse. Choisissez moins de fichiers ou des fichiers plus petits.",
+    "de": "Auswahl zu groß. Wähle weniger oder kleinere Dateien.",
+    "ru": "Выбрано слишком много данных. Выберите меньше файлов или файлы меньшего размера.",
+    "zh": "所选内容过大。请减少文件数量或选择较小的文件。"
+  },
+  "Este formato no es compatible.": {
+    "en": "This format is not supported.",
+    "pt": "Formato não compatível.",
+    "fr": "Format non pris en charge.",
+    "de": "Format nicht unterstützt.",
+    "ru": "Формат не поддерживается.",
+    "zh": "不支持此格式。"
+  },
+  "Revisa los scripts antes.": {
+    "en": "Review the scripts first.",
+    "pt": "Revise os scripts primeiro.",
+    "fr": "Examinez d’abord les scripts.",
+    "de": "Prüfe zuerst die Skripte.",
+    "ru": "Сначала проверьте скрипты.",
+    "zh": "请先检查脚本。"
+  },
+  "Un archivo cambió. Abre esta vista de nuevo para comparar.": {
+    "en": "A file changed. Reopen this view to compare again.",
+    "pt": "Um arquivo mudou. Reabra esta tela para comparar.",
+    "fr": "Un fichier a changé. Rouvrez cette vue pour comparer.",
+    "de": "Eine Datei wurde geändert. Öffne diese Ansicht für den Vergleich erneut.",
+    "ru": "Файл изменился. Откройте это окно ещё раз для сравнения.",
+    "zh": "文件已更改。请重新打开此视图进行比较。"
+  },
+  "Primero completa la recuperación anterior.": {
+    "en": "Complete the previous recovery first.",
+    "pt": "Conclua a recuperação anterior primeiro.",
+    "fr": "Terminez d’abord la récupération précédente.",
+    "de": "Schließe zuerst die vorige Wiederherstellung ab.",
+    "ru": "Сначала завершите предыдущее восстановление.",
+    "zh": "请先完成上次恢复。"
+  },
+  "Hay una recuperación pendiente. Vuelve a abrir Biblioteca para restaurar los archivos.": {
+    "en": "Recovery is pending. Reopen Library to restore the files.",
+    "pt": "Recuperação pendente. Reabra a biblioteca para restaurar os arquivos.",
+    "fr": "Récupération en attente. Rouvrez la bibliothèque pour restaurer les fichiers.",
+    "de": "Wiederherstellung ausstehend. Öffne die Bibliothek erneut, um die Dateien wiederherzustellen.",
+    "ru": "Восстановление не завершено. Снова откройте библиотеку для восстановления файлов.",
+    "zh": "恢复尚未完成。请重新打开资源库以恢复文件。"
+  },
+  "Este nombre o versión ya está en uso. Conserva el original y elige otro.": {
+    "en": "A name or version is in use. Keep the original and choose another.",
+    "pt": "Nome ou versão em uso. Mantenha o original e escolha outro.",
+    "fr": "Nom ou version déjà utilisé. Conservez l’original et choisissez une autre valeur.",
+    "de": "Name oder Version bereits vergeben. Behalte das Original und wähle einen anderen Wert.",
+    "ru": "Имя или версия уже заняты. Сохраните оригинал и выберите другое значение.",
+    "zh": "名称或版本已被使用。请保留原件并另选名称或版本。"
+  },
+  "Guarda y cierra primero los editores afectados.": {
+    "en": "Save and close the affected editors first.",
+    "pt": "Salve e feche os editores afetados primeiro.",
+    "fr": "Enregistrez et fermez d’abord les éditeurs concernés.",
+    "de": "Speichere und schließe zuerst die betroffenen Editoren.",
+    "ru": "Сначала сохраните изменения и закройте затронутые редакторы.",
+    "zh": "请先保存并关闭相关编辑器。"
+  },
+  "Espera a que termine la operación en curso.": {
+    "en": "Wait for the current operation to finish.",
+    "pt": "Aguarde a conclusão da operação em andamento.",
+    "fr": "Attendez la fin de l’opération en cours.",
+    "de": "Warte, bis der aktuelle Vorgang abgeschlossen ist.",
+    "ru": "Дождитесь завершения текущей операции.",
+    "zh": "请等待当前操作完成。"
+  },
+  "Todavía no hay nada para copiar.": {
+    "en": "Nothing to copy yet.",
+    "pt": "Ainda não há nada para copiar.",
+    "fr": "Rien à copier pour le moment.",
+    "de": "Noch nichts zum Kopieren.",
+    "ru": "Пока нечего копировать.",
+    "zh": "暂无可复制内容。"
+  },
+  "Revisa los archivos vinculados y los paquetes del proyecto.": {
+    "en": "Check the referenced files and project packs.",
+    "pt": "Confira os arquivos vinculados e os pacotes do projeto.",
+    "fr": "Vérifiez les fichiers liés et les packs du projet.",
+    "de": "Prüfe verknüpfte Dateien und Projektpakete.",
+    "ru": "Проверьте связанные файлы и пакеты проекта.",
+    "zh": "请检查引用文件和项目包。"
+  },
+  "Usa un namespace y un identificador válidos.": {
+    "en": "Use a valid namespace and identifier.",
+    "pt": "Use um namespace e um identificador válidos.",
+    "fr": "Utilisez un espace de noms et un identifiant valides.",
+    "de": "Verwende einen gültigen Namensraum und eine gültige Kennung.",
+    "ru": "Укажите допустимые пространство имён и идентификатор.",
+    "zh": "请使用有效的命名空间和标识符。"
+  },
+  "Libera espacio para la copia y el historial de deshacer.": {
+    "en": "Make room for the copy and undo history.",
+    "pt": "Libere espaço para a cópia e o histórico de alterações.",
+    "fr": "Libérez de l’espace pour la copie et l’historique d’annulation.",
+    "de": "Schaffe Platz für die Kopie und den Änderungsverlauf.",
+    "ru": "Освободите место для копии и истории отмены.",
+    "zh": "请为副本和撤销历史腾出空间。"
+  },
+  "No se pudo descargar esta versión. Tus recursos guardados siguen disponibles.": {
+    "en": "Could not download this version. Your saved resources are still available.",
+    "pt": "Não foi possível baixar esta versão. Seus recursos salvos continuam disponíveis.",
+    "fr": "Téléchargement impossible. Vos ressources enregistrées restent disponibles.",
+    "de": "Download dieser Version fehlgeschlagen. Gespeicherte Ressourcen bleiben verfügbar.",
+    "ru": "Не удалось загрузить эту версию. Сохранённые ресурсы доступны.",
+    "zh": "无法下载此版本。已保存的资源仍可使用。"
+  },
+  "Cancelado": {
+    "en": "Cancelled",
+    "pt": "Cancelado",
+    "fr": "Annulé",
+    "de": "Abgebrochen",
+    "ru": "Отменено",
+    "zh": "已取消"
+  },
+  "Solo los primeros 32 KiB": {
+    "en": "First 32 KiB only",
+    "pt": "Apenas os primeiros 32 KiB",
+    "fr": "32 premiers Kio uniquement",
+    "de": "Nur die ersten 32 KiB",
+    "ru": "Только первые 32 КиБ",
+    "zh": "仅前 32 KiB"
+  },
+  "Procesando": {
+    "en": "Processing",
+    "pt": "Processando",
+    "fr": "Traitement",
+    "de": "Verarbeitung",
+    "ru": "Обработка",
+    "zh": "正在处理"
+  },
+  "Procesando…": {
+    "en": "Working…",
+    "pt": "Em andamento…",
+    "fr": "En cours…",
+    "de": "In Arbeit…",
+    "ru": "Выполняется…",
+    "zh": "处理中…"
+  },
+  "Recuperar copia interrumpida": {
+    "en": "Recover interrupted copy",
+    "pt": "Recuperar cópia interrompida",
+    "fr": "Récupérer la copie interrompue",
+    "de": "Unterbrochenen Kopiervorgang wiederherstellen",
+    "ru": "Восстановить прерванное копирование",
+    "zh": "恢复中断的复制"
+  },
+  "Deshacer la última copia": {
+    "en": "Undo last copy",
+    "pt": "Desfazer última cópia",
+    "fr": "Annuler la dernière copie",
+    "de": "Letzten Kopiervorgang rückgängig machen",
+    "ru": "Отменить последнее копирование",
+    "zh": "撤销上次复制"
+  },
+  "Recupera antes de añadir otra copia.": {
+    "en": "Recover before adding anything else.",
+    "pt": "Recupere antes de adicionar algo.",
+    "fr": "Récupérez les fichiers avant tout ajout.",
+    "de": "Stelle die Dateien vor dem Hinzufügen wieder her.",
+    "ru": "Завершите восстановление перед добавлением.",
+    "zh": "请先恢复再添加内容。"
+  },
+  "Tipo": {
+    "en": "Type",
+    "pt": "Tipo",
+    "fr": "Type",
+    "de": "Typ",
+    "ru": "Тип",
+    "zh": "类型"
+  },
+  "Proyecto original": {
+    "en": "Original project",
+    "pt": "Projeto original",
+    "fr": "Projet d’origine",
+    "de": "Ursprungsprojekt",
+    "ru": "Исходный проект",
+    "zh": "原项目"
+  },
+  "Versión": {
+    "en": "Version",
+    "pt": "Versão",
+    "fr": "Version",
+    "de": "Version",
+    "ru": "Версия",
+    "zh": "版本"
+  },
+  "Orden": {
+    "en": "Order",
+    "pt": "Ordem",
+    "fr": "Ordre",
+    "de": "Reihenfolge",
+    "ru": "Порядок",
+    "zh": "排序"
+  },
+  "Nombre": {
+    "en": "Name",
+    "pt": "Nome",
+    "fr": "Nom",
+    "de": "Name",
+    "ru": "Название",
+    "zh": "名称"
+  },
+  "Abiertos recientemente": {
+    "en": "Recently opened",
+    "pt": "Abertos recentemente",
+    "fr": "Ouverts récemment",
+    "de": "Zuletzt geöffnet",
+    "ru": "Недавно открытые",
+    "zh": "最近打开"
+  },
+  "Favoritos": {
+    "en": "Favorites",
+    "pt": "Favoritos",
+    "fr": "Favoris",
+    "de": "Favoriten",
+    "ru": "Избранное",
+    "zh": "收藏"
+  },
+  "Objetivo declarado ≤ ": {
+    "en": "Declared target ≤ ",
+    "pt": "Versão alvo declarada ≤ ",
+    "fr": "Cible déclarée ≤ ",
+    "de": "Angegebene Zielversion ≤ ",
+    "ru": "Заявленная версия ≤ ",
+    "zh": "声明的目标版本 ≤ "
+  },
+  "Sin resultados. Prueba otro filtro o guarda aquí un recurso del proyecto.": {
+    "en": "No matches. Try another filter or save a project resource here.",
+    "pt": "Sem resultados. Tente outro filtro ou salve aqui um recurso do projeto.",
+    "fr": "Aucun résultat. Changez de filtre ou enregistrez ici une ressource du projet.",
+    "de": "Keine Treffer. Ändere den Filter oder speichere hier eine Projektressource.",
+    "ru": "Ничего не найдено. Измените фильтр или сохраните здесь ресурс проекта.",
+    "zh": "无匹配项。请更换筛选条件或在此保存项目资源。"
+  },
+  "Archivos ilegibles o demasiado grandes omitidos": {
+    "en": "Skipped unreadable or oversized files",
+    "pt": "Arquivos ilegíveis ou grandes demais ignorados",
+    "fr": "Fichiers illisibles ou trop volumineux ignorés",
+    "de": "Unlesbare oder zu große Dateien übersprungen",
+    "ru": "Пропущены нечитаемые или слишком большие файлы",
+    "zh": "已跳过无法读取或过大的文件"
+  },
+  "Volver a buscar": {
+    "en": "Rescan",
+    "pt": "Buscar novamente",
+    "fr": "Relancer la recherche",
+    "de": "Erneut suchen",
+    "ru": "Повторить поиск",
+    "zh": "重新扫描"
+  },
+  "Abre una propuesta revisada para cargarla. Guárdala para usarla sin conexión.": {
+    "en": "Open a reviewed entry to load it. Save it for offline use.",
+    "pt": "Abra uma entrada revisada para carregá-la. Salve para usar offline.",
+    "fr": "Ouvrez une entrée vérifiée pour la charger. Enregistrez-la pour une utilisation hors ligne.",
+    "de": "Öffne einen geprüften Eintrag zum Laden. Speichere ihn zur Offline-Nutzung.",
+    "ru": "Откройте проверенную запись и сохраните её для работы без сети.",
+    "zh": "打开已审核条目以加载。保存后可离线使用。"
+  },
+  "Actualizar índice": {
+    "en": "Update index",
+    "pt": "Atualizar índice",
+    "fr": "Actualiser l’index",
+    "de": "Index aktualisieren",
+    "ru": "Обновить индекс",
+    "zh": "更新索引"
+  },
+  "Vista previa en 3D": {
+    "en": "Preview in 3D",
+    "pt": "Visualizar em 3D",
+    "fr": "Aperçu 3D",
+    "de": "3D-Vorschau",
+    "ru": "Просмотр в 3D",
+    "zh": "3D 预览"
+  },
+  "En reposo": {
+    "en": "Rest pose",
+    "pt": "Em repouso",
+    "fr": "Au repos",
+    "de": "Ruhepose",
+    "ru": "В покое",
+    "zh": "静止姿势"
+  },
+  "huesos": {
+    "en": "bones",
+    "pt": "ossos",
+    "fr": "os",
+    "de": "Knochen",
+    "ru": "костей",
+    "zh": "骨骼"
+  },
+  "Comparar a esta escala": {
+    "en": "Compare at this scale",
+    "pt": "Comparar nesta escala",
+    "fr": "Comparer à cette échelle",
+    "de": "In diesem Maßstab vergleichen",
+    "ru": "Сравнить в этом масштабе",
+    "zh": "按此比例比较"
+  },
+  "Para comparar se necesita un modelo local de cubos.": {
+    "en": "A local cube model is needed to compare.",
+    "pt": "É preciso um modelo local de cubos para comparar.",
+    "fr": "Un modèle local en cubes est requis pour la comparaison.",
+    "de": "Zum Vergleich wird ein lokales Würfelmodell benötigt.",
+    "ru": "Для сравнения нужна локальная модель из кубов.",
+    "zh": "比较需要本地方块模型。"
+  },
+  "Usar selección": {
+    "en": "Use selection",
+    "pt": "Usar seleção",
+    "fr": "Utiliser la sélection",
+    "de": "Auswahl verwenden",
+    "ru": "Использовать выбранное",
+    "zh": "使用所选内容"
+  },
+  "Aquí no hay archivos compatibles.": {
+    "en": "No compatible files here.",
+    "pt": "Não há arquivos compatíveis aqui.",
+    "fr": "Aucun fichier compatible ici.",
+    "de": "Hier gibt es keine kompatiblen Dateien.",
+    "ru": "Здесь нет совместимых файлов.",
+    "zh": "此处没有兼容文件。"
+  },
+  "Requiere revisión": {
+    "en": "Review required",
+    "pt": "Revisão necessária",
+    "fr": "Vérification requise",
+    "de": "Prüfung erforderlich",
+    "ru": "Требуется проверка",
+    "zh": "需要审核"
+  },
+  "Archivos incluidos": {
+    "en": "Included files",
+    "pt": "Arquivos incluídos",
+    "fr": "Fichiers inclus",
+    "de": "Enthaltene Dateien",
+    "ru": "Включённые файлы",
+    "zh": "包含的文件"
+  },
+  "Incluido": {
+    "en": "Included",
+    "pt": "Incluído",
+    "fr": "Inclus",
+    "de": "Enthalten",
+    "ru": "Включено",
+    "zh": "已包含"
+  },
+  "Compartido": {
+    "en": "Shared",
+    "pt": "Compartilhado",
+    "fr": "Partagé",
+    "de": "Geteilt",
+    "ru": "Общий",
+    "zh": "共享"
+  },
+  "Externo": {
+    "en": "External",
+    "pt": "Externo",
+    "fr": "Externe",
+    "de": "Extern",
+    "ru": "Внешний",
+    "zh": "外部"
+  },
+  "Opcional": {
+    "en": "Optional",
+    "pt": "Opcional",
+    "fr": "Facultatif",
+    "de": "Optional",
+    "ru": "Необязательный",
+    "zh": "可选"
+  },
+  "Dinámico": {
+    "en": "Dynamic",
+    "pt": "Dinâmico",
+    "fr": "Dynamique",
+    "de": "Dynamisch",
+    "ru": "Динамический",
+    "zh": "动态"
+  },
+  "Revisa los vínculos. La copia podría necesitar otros recursos.": {
+    "en": "Some links need review. Copies may need additional resources.",
+    "pt": "Revise os vínculos. A cópia pode exigir outros recursos.",
+    "fr": "Vérifiez les liens. La copie peut nécessiter des ressources supplémentaires.",
+    "de": "Prüfe die Verknüpfungen. Die Kopie braucht eventuell weitere Ressourcen.",
+    "ru": "Проверьте ссылки. Копии могут понадобиться дополнительные ресурсы.",
+    "zh": "请检查链接。副本可能需要额外资源。"
+  },
+  "Dependencias": {
+    "en": "Dependencies",
+    "pt": "Dependências",
+    "fr": "Dépendances",
+    "de": "Abhängigkeiten",
+    "ru": "Зависимости",
+    "zh": "依赖项"
+  },
+  "Abre el proyecto de destino para usar este recurso.": {
+    "en": "Open a destination project to use this resource.",
+    "pt": "Abra um projeto de destino para usar este recurso.",
+    "fr": "Ouvrez un projet de destination pour utiliser cette ressource.",
+    "de": "Öffne ein Zielprojekt für diese Ressource.",
+    "ru": "Откройте целевой проект для использования ресурса.",
+    "zh": "请先打开目标项目以使用此资源。"
+  },
+  "Favorito": {
+    "en": "Favorite",
+    "pt": "Favorito",
+    "fr": "Favori",
+    "de": "Favorit",
+    "ru": "Избранное",
+    "zh": "收藏"
+  },
+  "Etiquetas separadas por comas": {
+    "en": "Comma-separated tags",
+    "pt": "Tags separadas por vírgulas",
+    "fr": "Étiquettes séparées par des virgules",
+    "de": "Tags durch Kommas trennen",
+    "ru": "Метки через запятую",
+    "zh": "逗号分隔的标签"
+  },
+  "Nombre, versión y créditos": {
+    "en": "Name, version and credits",
+    "pt": "Nome, versão e créditos",
+    "fr": "Nom, version et crédits",
+    "de": "Name, Version und Mitwirkende",
+    "ru": "Название, версия и авторы",
+    "zh": "名称、版本和署名"
+  },
+  "Versión de biblioteca": {
+    "en": "Library version",
+    "pt": "Versão da biblioteca",
+    "fr": "Version en bibliothèque",
+    "de": "Bibliotheksversion",
+    "ru": "Версия в библиотеке",
+    "zh": "资源库版本"
+  },
+  "Autor": {
+    "en": "Author",
+    "pt": "Autor",
+    "fr": "Auteur",
+    "de": "Autor",
+    "ru": "Автор",
+    "zh": "作者"
+  },
+  "Créditos": {
+    "en": "Credits",
+    "pt": "Créditos",
+    "fr": "Crédits",
+    "de": "Mitwirkende",
+    "ru": "Авторы",
+    "zh": "署名"
+  },
+  "Miniatura": {
+    "en": "Thumbnail",
+    "pt": "Miniatura",
+    "fr": "Miniature",
+    "de": "Vorschaubild",
+    "ru": "Миниатюра",
+    "zh": "缩略图"
+  },
+  "Ninguna": {
+    "en": "None",
+    "pt": "Nenhuma",
+    "fr": "Aucune",
+    "de": "Keine",
+    "ru": "Нет",
+    "zh": "无"
+  },
+  "Vincular otros archivos del proyecto": {
+    "en": "Attach other project files",
+    "pt": "Anexar outros arquivos do projeto",
+    "fr": "Joindre d’autres fichiers du projet",
+    "de": "Weitere Projektdateien anhängen",
+    "ru": "Прикрепить другие файлы проекта",
+    "zh": "附加其他项目文件"
+  },
+  "Elige solo archivos necesarios. Las referencias dinámicas requieren revisión manual.": {
+    "en": "Choose only files needed by this resource. Dynamic references still require a manual check.",
+    "pt": "Escolha só os arquivos necessários. Revise as referências dinâmicas manualmente.",
+    "fr": "Choisissez uniquement les fichiers nécessaires. Vérifiez les références dynamiques manuellement.",
+    "de": "Wähle nur benötigte Dateien aus. Prüfe dynamische Verweise manuell.",
+    "ru": "Выберите только нужные файлы. Проверьте динамические ссылки вручную.",
+    "zh": "只选择必要文件。请手动检查动态引用。"
+  },
+  "Buscar un archivo": {
+    "en": "Find a file",
+    "pt": "Buscar arquivo",
+    "fr": "Rechercher un fichier",
+    "de": "Datei suchen",
+    "ru": "Найти файл",
+    "zh": "查找文件"
+  },
+  "Revisar archivos incluidos": {
+    "en": "Review included files",
+    "pt": "Revisar arquivos incluídos",
+    "fr": "Vérifier les fichiers inclus",
+    "de": "Enthaltene Dateien prüfen",
+    "ru": "Проверить включённые файлы",
+    "zh": "检查包含的文件"
+  },
+  "Guardado para usar sin conexión": {
+    "en": "Saved for offline use",
+    "pt": "Salvo para uso offline",
+    "fr": "Enregistré pour une utilisation hors ligne",
+    "de": "Offline verfügbar",
+    "ru": "Сохранено для работы без сети",
+    "zh": "已保存供离线使用"
+  },
+  "Quitar de la biblioteca": {
+    "en": "Remove from library",
+    "pt": "Remover da biblioteca",
+    "fr": "Retirer de la bibliothèque",
+    "de": "Aus Bibliothek entfernen",
+    "ru": "Удалить из библиотеки",
+    "zh": "从资源库移除"
+  },
+  "¿Quitar todas las versiones guardadas? Las copias del proyecto se conservarán.": {
+    "en": "Remove all saved versions? Project copies will stay intact.",
+    "pt": "Remover todas as versões salvas? As cópias nos projetos serão mantidas.",
+    "fr": "Retirer toutes les versions enregistrées ? Les copies des projets seront conservées.",
+    "de": "Alle gespeicherten Versionen entfernen? Projektkopien bleiben erhalten.",
+    "ru": "Удалить все сохранённые версии? Копии в проектах останутся.",
+    "zh": "移除所有已保存的版本？项目中的副本将保留。"
+  },
+  "Versiones guardadas": {
+    "en": "Saved versions",
+    "pt": "Versões salvas",
+    "fr": "Versions enregistrées",
+    "de": "Gespeicherte Versionen",
+    "ru": "Сохранённые версии",
+    "zh": "已保存版本"
+  },
+  "Comparar": {
+    "en": "Compare",
+    "pt": "Comparar",
+    "fr": "Comparer",
+    "de": "Vergleichen",
+    "ru": "Сравнить",
+    "zh": "比较"
+  },
+  "Revisa los archivos y créditos. Comparte solo lo que puedas distribuir. Se excluyen el nombre del proyecto, el historial y las preferencias. Nada se publica automáticamente.": {
+    "en": "Check every file and credit. Only share work you have permission to distribute. The original project name, history and preferences are excluded. Nothing is posted automatically.",
+    "pt": "Revise os arquivos e créditos. Compartilhe apenas o que tiver permissão para distribuir. Nome do projeto, histórico e preferências ficam de fora. Nada é publicado automaticamente.",
+    "fr": "Vérifiez les fichiers et les crédits. Partagez uniquement les contenus dont la diffusion est autorisée. Le nom du projet, l’historique et les préférences sont exclus. Aucune publication automatique.",
+    "de": "Prüfe Dateien und Mitwirkende. Teile nur Inhalte, die du verbreiten darfst. Projektname, Verlauf und Einstellungen bleiben privat. Nichts wird automatisch veröffentlicht.",
+    "ru": "Проверьте файлы и авторство. Делитесь только тем, что вправе распространять. Название проекта, история и настройки исключены. Автоматической публикации нет.",
+    "zh": "请检查文件和署名。仅分享有权分发的内容。不包含项目原名、历史记录和偏好设置。不会自动发布。"
+  },
+  "Revisé los archivos y permisos.": {
+    "en": "I checked the files and permissions.",
+    "pt": "Revisei os arquivos e as permissões.",
+    "fr": "J’ai vérifié les fichiers et les autorisations.",
+    "de": "Ich habe Dateien und Berechtigungen geprüft.",
+    "ru": "Я проверил файлы и разрешения.",
+    "zh": "我已检查文件和权限。"
+  },
+  "La revisión de la comunidad requiere autor y licencia.": {
+    "en": "Community review requires author and license.",
+    "pt": "A revisão da comunidade exige autor e licença.",
+    "fr": "La vérification communautaire exige un auteur et une licence.",
+    "de": "Für die Community-Prüfung sind Autor und Lizenz erforderlich.",
+    "ru": "Для проверки сообществом нужны автор и лицензия.",
+    "zh": "社区审核需要作者和许可证。"
+  },
+  "Proponer para revisión en GitHub": {
+    "en": "Propose for review on GitHub",
+    "pt": "Propor para revisão no GitHub",
+    "fr": "Proposer pour examen sur GitHub",
+    "de": "Auf GitHub zur Prüfung vorschlagen",
+    "ru": "Предложить на проверку в GitHub",
+    "zh": "在 GitHub 上提交审核"
+  },
+  "Nombre sin extensión": {
+    "en": "File name without extension",
+    "pt": "Nome do arquivo sem extensão",
+    "fr": "Nom de fichier sans extension",
+    "de": "Dateiname ohne Erweiterung",
+    "ru": "Имя файла без расширения",
+    "zh": "不含扩展名的文件名"
+  },
+  "Sugerir nombres para los conflictos": {
+    "en": "Suggest new names for conflicts",
+    "pt": "Sugerir novos nomes em conflitos",
+    "fr": "Proposer de nouveaux noms en cas de conflit",
+    "de": "Bei Konflikten neue Namen vorschlagen",
+    "ru": "Предложить новые имена при конфликтах",
+    "zh": "为冲突项建议新名称"
+  },
+  "Los archivos idénticos se pueden reutilizar. Nunca se reemplazan archivos existentes completos.": {
+    "en": "Identical files can be reused. Existing files are never replaced wholesale.",
+    "pt": "Arquivos idênticos podem ser reutilizados. Arquivos existentes nunca são substituídos por inteiro.",
+    "fr": "Les fichiers identiques sont réutilisables. Les fichiers existants ne sont jamais remplacés entièrement.",
+    "de": "Gleiche Dateien sind wiederverwendbar. Vorhandene Dateien werden nie vollständig ersetzt.",
+    "ru": "Одинаковые файлы можно использовать повторно. Существующие файлы не заменяются целиком.",
+    "zh": "可复用相同文件。已有文件不会被整体替换。"
+  },
+  "Archivos para guardar": {
+    "en": "Files to write",
+    "pt": "Arquivos a salvar",
+    "fr": "Fichiers à écrire",
+    "de": "Zu schreibende Dateien",
+    "ru": "Файлы для записи",
+    "zh": "待写入文件"
+  },
+  "Vínculo opcional": {
+    "en": "Optional link",
+    "pt": "Vínculo opcional",
+    "fr": "Lien facultatif",
+    "de": "Optionaler Verweis",
+    "ru": "Необязательная ссылка",
+    "zh": "可选链接"
+  },
+  "Comprueba la referencia dinámica manualmente": {
+    "en": "Check the dynamic reference manually",
+    "pt": "Confira a referência dinâmica manualmente",
+    "fr": "Vérifiez manuellement la référence dynamique",
+    "de": "Dynamischen Verweis manuell prüfen",
+    "ru": "Проверьте динамическую ссылку вручную",
+    "zh": "手动检查动态引用"
+  },
+  "Comprueba la dependencia externa": {
+    "en": "Check the external dependency",
+    "pt": "Confira a dependência externa",
+    "fr": "Vérifiez la dépendance externe",
+    "de": "Externe Abhängigkeit prüfen",
+    "ru": "Проверьте внешнюю зависимость",
+    "zh": "检查外部依赖项"
+  },
+  "Requiere una versión de Minecraft más reciente": {
+    "en": "Requires a newer Minecraft target",
+    "pt": "Requer versão alvo mais recente do Minecraft",
+    "fr": "Nécessite une version cible plus récente de Minecraft",
+    "de": "Neuere Minecraft-Zielversion erforderlich",
+    "ru": "Требуется более новая целевая версия Minecraft",
+    "zh": "需要更高的 Minecraft 目标版本"
+  },
+  "Este identificador ya existe. Prueba con otro nombre.": {
+    "en": "This identifier already exists. Try a new name.",
+    "pt": "Este identificador já existe. Tente outro nome.",
+    "fr": "Cet identifiant existe déjà. Essayez un autre nom.",
+    "de": "Kennung bereits vergeben. Wähle einen anderen Namen.",
+    "ru": "Такой идентификатор уже есть. Выберите другое имя.",
+    "zh": "标识符已存在。请尝试其他名称。"
+  },
+  "Reutilizando archivos idénticos": {
+    "en": "Reusing identical files",
+    "pt": "Reutilizando arquivos idênticos",
+    "fr": "Réutilisation des fichiers identiques",
+    "de": "Gleiche Dateien werden wiederverwendet",
+    "ru": "Повторное использование одинаковых файлов",
+    "zh": "正在复用相同文件"
+  },
+  "Esto reemplaza el último punto de deshacer de la biblioteca.": {
+    "en": "This replaces the last library undo point.",
+    "pt": "Isso substitui o último ponto de restauração da biblioteca.",
+    "fr": "Le dernier point d’annulation de la bibliothèque sera remplacé.",
+    "de": "Der letzte Wiederherstellungspunkt der Bibliothek wird ersetzt.",
+    "ru": "Последняя точка отмены в библиотеке будет заменена.",
+    "zh": "这将替换资源库上次的撤销点。"
+  },
+  "He revisado los scripts y confío en su origen. Pueden ejecutarse en el juego.": {
+    "en": "I reviewed the scripts and trust their source. They can run in the game.",
+    "pt": "Revisei os scripts e confio na origem. Eles podem ser executados no jogo.",
+    "fr": "J’ai vérifié les scripts et je fais confiance à leur source. Ils peuvent s’exécuter en jeu.",
+    "de": "Ich habe die Skripte geprüft und vertraue ihrer Quelle. Sie können im Spiel ausgeführt werden.",
+    "ru": "Я проверил скрипты и доверяю их источнику. Они могут выполняться в игре.",
+    "zh": "我已检查脚本并信任其来源。脚本可在游戏中运行。"
+  },
+  "Revisé las referencias y requisitos.": {
+    "en": "I reviewed the references and requirements.",
+    "pt": "Revisei as referências e os requisitos.",
+    "fr": "J’ai vérifié les références et les prérequis.",
+    "de": "Ich habe Verweise und Anforderungen geprüft.",
+    "ru": "Я проверил ссылки и требования.",
+    "zh": "我已检查引用和要求。"
+  },
+  "Actualiza el proyecto para ver todos los archivos.": {
+    "en": "Refresh the project to see all files.",
+    "pt": "Atualize o projeto para ver todos os arquivos.",
+    "fr": "Actualisez le projet pour voir tous les fichiers.",
+    "de": "Aktualisiere das Projekt, um alle Dateien zu sehen.",
+    "ru": "Обновите проект, чтобы увидеть все файлы.",
+    "zh": "请刷新项目以查看所有文件。"
+  },
+  "Restaurado": {
+    "en": "Restored",
+    "pt": "Restaurado",
+    "fr": "Restauré",
+    "de": "Wiederhergestellt",
+    "ru": "Восстановлено",
+    "zh": "已恢复"
+  },
+  "Combinar respaldo": {
+    "en": "Merge backup",
+    "pt": "Mesclar backup",
+    "fr": "Fusionner la sauvegarde",
+    "de": "Sicherung zusammenführen",
+    "ru": "Объединить с резервной копией",
+    "zh": "合并备份"
+  },
+  "Se restaurarán las versiones seleccionadas, etiquetas y favoritos. Si una versión tiene contenido diferente, se cancela toda la restauración.": {
+    "en": "This restores the selected revisions, tags and favorites. Different content with the same version stops the entire restore.",
+    "pt": "Restaura versões, tags e favoritos selecionados. Se o conteúdo de uma versão for diferente, toda a restauração será interrompida.",
+    "fr": "Restaure les versions, étiquettes et favoris choisis. Un contenu différent pour une même version annule toute la restauration.",
+    "de": "Stellt ausgewählte Versionen, Tags und Favoriten wieder her. Abweichender Inhalt derselben Version stoppt die gesamte Wiederherstellung.",
+    "ru": "Будут восстановлены выбранные версии, метки и избранное. Разное содержимое одной версии отменит всё восстановление.",
+    "zh": "恢复所选版本、标签和收藏。若同一版本内容不同，将停止整个恢复操作。"
+  },
+  "Versiones": {
+    "en": "Versions",
+    "pt": "Versões",
+    "fr": "Versions",
+    "de": "Versionen",
+    "ru": "Версии",
+    "zh": "版本"
+  },
+  "Selecciona un recurso compatible de este proyecto.": {
+    "en": "Select a supported resource in this project.",
+    "pt": "Selecione um recurso compatível neste projeto.",
+    "fr": "Sélectionnez une ressource compatible dans ce projet.",
+    "de": "Wähle eine unterstützte Ressource in diesem Projekt.",
+    "ru": "Выберите совместимый ресурс в этом проекте.",
+    "zh": "请在此项目中选择受支持的资源。"
   }
 }

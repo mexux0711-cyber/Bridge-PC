@@ -42,6 +42,9 @@ with ZipFile(archive) as z:
         dest.parent.mkdir(exist_ok=True,parents=True)
         dest.write_bytes(z.read(name))
 assert (dist/'assets/entity-view.js').is_file()
+def asset_hashes():
+    return {p.relative_to(dist).as_posix():sha256(p) for p in (dist/'assets').rglob('*') if p.is_file()}
+original_assets=asset_hashes()
 desktop_js=dist/'assets/desktop.js'
 original=sha256(desktop_js)
 for name in ['BridgePC.cs','BridgePC.manifest','LivePort.cs','MinecraftTarget.cs']:
@@ -66,6 +69,7 @@ try:
 finally:
     if report.is_file():print(report.read_text('utf8'),flush=True)
     assert signature==sha256(archive)
+    assert original_assets==asset_hashes(), 'One or more extracted assets changed'
 result=report.read_text('utf8').splitlines()
 assert result[-1]=='PASS'
 workspace=Path(result[1]).resolve()
@@ -87,7 +91,27 @@ assert png.read_bytes().startswith(b'\x89PNG\r\n\x1a\n')
 clips=doc('RP/animations/brisa.animation.json')['animations']
 assert all(rp['animations'][k] in clips for k in ['idle','walk'])
 assert any(line=='entity.brisatrial:brisa.name=Brisa' for line in (project/'RP/texts/en_US.lang').read_text('utf-8-sig').splitlines())
-assert len(list(logs.glob('0*.png')))==7
+assert len(list(logs.glob('0*.png')))==9
+copy=project.parent/'LibraryTrial'
+server=(copy/'BP/entities/brisa.json').read_bytes()
+entity=json.loads(server)['minecraft:entity']
+client=json.loads((copy/'RP/entity/brisa.entity.json').read_bytes())['minecraft:client_entity']['description']
+assert client['identifier']==entity['description']['identifier']=='wind:brisa'
+assert entity['components']['minecraft:health']['max']==20
+assert 'minecraft:apple' in entity['components']['minecraft:behavior.tempt']['items']
+assert client['geometry']['default']=='geometry.wind.brisa'
+assert client['animations']['walk']=='animation.wind.brisa.walk'
+assert client['animations']['idle']=='animation.wind.brisa.idle'
+record=json.loads((copy/'entity-designer/actor-wind_brisa.json').read_bytes())
+assert record['hash']==hashlib.sha256(server).hexdigest()
+catalog=json.loads((dist/'assets/library-index.json').read_bytes())
+row=next(r for r in catalog['items'] if r['identifier']=='brisa:brisa')
+resource=dist/'assets'/row['file']
+assert sha256(resource)==row['hash']
+manifest=json.loads(resource.read_bytes())['manifest']
+skin='RP/'+client['textures']['default']+'.png'
+assert sha256(copy/skin)==next(r['sha256'] for r in manifest['files'] if r['path']==skin)
+assert 'entity.wind:brisa.name=Brisa' in (copy/'RP/texts/en_US.lang').read_text('utf-8-sig').splitlines()
 frame=lambda prefix:json.loads(next(s[len(prefix):] for s in result if s.startswith(prefix)))
 rest=frame('Rest frame ')
 assert rest==frame('Reopened frame ')
@@ -96,9 +120,11 @@ layout=frame('Layout ')
 assert layout['viewport']<1200 or layout['canvas']>=500
 assert sha256(desktop_js)==original
 summary={'portable':archive.name,'sha256':signature,'profile':str(workspace.relative_to(qa)),'webview':result[0],
+         'verifiedAssets':len(original_assets),'libraryFrame':frame('Library frame '),
+         'libraryFiles':{f.relative_to(copy).as_posix():sha256(f) for f in copy.rglob('*') if f.is_file()},
          'layout':layout,'originalDesktopJS':original,'testedDesktopJS':sha256(desktop_js),
          'editorAssets':{f.name:sha256(f) for f in (dist/'assets').glob('entity-*')},
          'files':{f.relative_to(project).as_posix():sha256(f) for f in project.rglob('*') if f.is_file()},
          'evidence':{f.name:sha256(f) for f in logs.iterdir() if f.is_file()}}
 (logs/'verified.json').write_text(json.dumps(summary,indent=2),encoding='utf8')
-print('PASS native WebView2, unmodified package assets, NTFS project and 7 screenshots',flush=True)
+print('PASS native WebView2, unmodified package assets, two NTFS projects and 9 screenshots',flush=True)

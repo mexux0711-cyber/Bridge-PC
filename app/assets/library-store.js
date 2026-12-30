@@ -55,8 +55,8 @@ export async function load(row){
 }
 async function record(blob,manifest){
  ensure(blob.size>0&&blob.size<=maxPackage,'limit');
- const {id,name,type,version,identifier,target,origin,author,license,description,thumbnail,root}=manifest;
- return {row:{id,name,type,version,identifier,target,origin,author,license,description,thumbnail,root,
+ const {id,name,type,version,identifier,target,origin,author,credits,license,description,thumbnail,root}=manifest;
+ return {row:{id,name,type,version,identifier,target,origin,author,credits,license,description,thumbnail,root,
   key:versionKey(manifest),hash:await sha(await blob.arrayBuffer()),time:Date.now(),size:blob.size},blob};
 }
 async function storeRecords(entries,signal){

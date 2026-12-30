@@ -17,13 +17,13 @@ Use a complete .brproject to continue editing on Android Beta 18.2. A .brresourc
 
 Run the installer to update an existing installation or extract the complete portable folder. Keep all adjacent files together. These packages have no Authenticode signature. Verify their SHA-256 values before running. The automatic source archives still point to the initial Beta 1 tag.
 
-**SuperiorBridge-0.1.0-beta.1-win-x64-r11-setup.exe** · 17,172,992 bytes
+**SuperiorBridge-0.1.0-beta.1-win-x64-r11-setup.exe** · 17,186,816 bytes
 
-SHA-256 ba2bf3f52280b9e157a513b0dd47a55192829f9eed5218ecf276832ce94342d5
+SHA-256 63cfd3caf4aedd40458fdba009cdb0a3b0ba9f0f5c53765304402bad0e9f3d98
 
-**SuperiorBridge-0.1.0-beta.1-win-x64-r11-portable.zip** · 16,986,381 bytes
+**SuperiorBridge-0.1.0-beta.1-win-x64-r11-portable.zip** · 17,000,299 bytes
 
-SHA-256 0044e7b40cc058b283a70403e5891e9c89db0fad8340e697b30a8dae90d71b2e
+SHA-256 bbcee604e6b63e49b2495f0ede6bb1d275f548cdbabbc1191c0d87bb6d41db8c
 
 ## Optional Android diagnostics
 

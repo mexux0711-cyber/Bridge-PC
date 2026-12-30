@@ -104,3 +104,17 @@ node --test v3/library-core-test.mjs v3/script-journal-test.cjs
 ```
 
 These checks exercise the bundled Brisa bytes, Entity Designer reopening, project-root remapping, version provenance, script consent, invalid inputs, cancellation and rollback. They do not replace a physical-device or Minecraft client test.
+
+## Packaged acceptance
+
+Set CHROME to the browser executable and install Python Playwright in the test environment. Run from the repository root after copying the signed APK and portable ZIP to the indicated paths.
+
+```sh
+python v3/library-browser.py mobile.apk pc.zip
+python v3/library-versions.py mobile.apk pc.zip
+python check_entity_dimensions.py mobile.apk pc.zip
+python check_entity_import_order.py mobile.apk pc.zip
+python v3/entity-measure-test.py mobile.apk pc.zip --matrix
+```
+
+The library journey creates fresh local profiles for each leg, blocks requests outside the editor origin and uses the original example. It checks the previous files before changing projects, a separate library backup, an independent copy in the Islands namespace, a second conflicting copy and undo, two openings, measurements, compilation, project backup and reopening on the other platform. This exercises browser profiles and packaged resources. Use separate native shell tests for file grants and recovery.

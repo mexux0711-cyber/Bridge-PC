@@ -44,6 +44,54 @@
             ");
             await Until("findEd('[data-template=peaceful]')?.offsetWidth");
         }
+        async Task LibrarySmoke() {
+            await Until("!editor.taskManager.hasRunningTasks");
+            await Step("Create a separate LibraryTrial project and open Community offline",@"
+                await CreationFiles.quick(editor,{name:'LibraryTrial',namespace:'wind',author:'Test',scripts:false});
+                if(editor.project.isLocal||editor.project.name!=='LibraryTrial')throw Error('Wrong library destination');
+                window.libraryResult=SBLibrary.open({source:'community'});
+                window.libraryRoot=()=>document.querySelector('[data-sb-library]')?.shadowRoot;
+                window.findEd=s=>libraryRoot()?.querySelector(s);
+                window.libraryReady=s=>!findEd('main')?.inert&&findEd(s)?.offsetWidth&&!findEd(s).disabled;
+            ");
+            await Until("libraryReady('[data-action=community].active')&&libraryReady('[data-path]')");
+            await Step("Select reviewed Brisa from Community",@"
+                const row=[...libraryRoot().querySelectorAll('[data-path]')].find(b=>b.dataset.path==='brisa:brisa');
+                if(!row)throw Error('Bundled Brisa missing');row.click();
+            ");
+            await Until("libraryReady('[data-action=preview]')");
+            await Step("Render the library model","pressEd('[data-action=preview]')");
+            await Until("libraryReady('[data-action=save]')&&realFrame()?.mint>100&&realFrame()?.cream>100");
+            Log("Library frame "+await JS("realFrame()"));
+            await Snap("08-library-preview");
+            await Step("Save a local revision","pressEd('[data-action=save]')");
+            await Until("libraryReady('[data-action=local].active')&&libraryReady('[data-path]')");
+            await Step("Open the verified local revision",@"
+                const entries=await (await import('/library-store.js')).list();
+                if(entries.length!==1||entries[0].identifier!=='brisa:brisa')throw Error('Wrong offline revision');
+                pressEd('[data-path]');
+            ");
+            await Until("libraryReady('[data-action=use]')");
+            await Step("Use an independent copy","pressEd('[data-action=use]')");
+            await Until("libraryReady('[data-action=plan]')");
+            await Step("Preview transfer to wind",@"
+                if(findEd('[name=namespace]').value!=='wind')throw Error('Unexpected namespace');
+                pressEd('[data-action=plan]');
+            ");
+            await Until("libraryReady('[data-action=apply]')&&findEd('main h3')?.textContent==='wind:brisa'");
+            await Snap("09-library-review");
+            await Step("Apply transfer","pressEd('[data-action=apply]')");
+            await Until("libraryReady('[data-action=done]')");
+            await Step("Confirm editable copy and close",@"
+                pressEd('[data-action=done]');
+                if(!await libraryResult)throw Error('Transfer did not complete');
+                const rows=CreationFiles.records(editor.project);
+                if(!rows.some(r=>r.kind==='entity'&&r.options.namespace==='wind'&&r.options.slug==='brisa'&&r.options.designer===1))
+                    throw Error('Missing entity shortcut');
+            ");
+            await Until("!SBLibrary.busy()&&!editor.taskManager.hasRunningTasks");
+            await NoErrors();
+        }
         async Task Verify(){
             Exception failure=null;
             try{
@@ -152,13 +200,14 @@
                 await Step("Close without further edits","pressEd('.ed-close')");
                 await Until("!SBEntityStudio.active()");
                 await NoErrors();
+                await LibrarySmoke();
                 Log("External requests blocked "+blocked);
                 if(blocked!=0)throw new Exception("Unexpected network requests");
                 Log("PASS");passed=true;allowClose=true;
                 BeginInvoke(new Action(Close));
             }catch(Exception ex){ failure=ex; }
             if(failure!=null){
-                Log("Last status "+await JS("[window.studio?.querySelector('.ed-note')?.textContent,window.issues]"));
+                Log("Last status "+await JS("[window.studio?.querySelector('.ed-note')?.textContent,window.libraryRoot?.()?.querySelector('footer')?.textContent,window.issues]"));
                 await Snap("last-screen");throw new Exception("Entity smoke failed",failure);
             }
         }
