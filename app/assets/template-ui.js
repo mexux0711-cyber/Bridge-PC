@@ -44,6 +44,7 @@ globalThis.installTemplates=({main,dialog,el,button,field,combo,check,catalog,pr
   const cards=context?all.filter(({t})=>t.kind==='settings'):all;
   const resume=()=>open(source,state,context);
   if(context)el(main,'h3',settingsLabel+(context.pack?' · '+context.pack:''));
+  if(!context&&pr&&globalThis.SBEntities)button(main,'Entity Designer · '+tr('Mis plantillas'),()=>{dialog.close();return SBEntities.open(pr,{catalog,templates:true})});
   const nav=el(main,'div','','tpl-tabs');
   nav.setAttribute('role','group');nav.setAttribute('aria-label',tr('Plantillas'));
   for(const [id,label] of Object.entries(tabs)){

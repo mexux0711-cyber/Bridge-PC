@@ -1,0 +1,54 @@
+/* Superior Bridge · IMe and hirxs · GPL-3.0 */
+.sev {
+ --sev-fg:#f4f4f7; --sev-bg:#1a1b21; --sev-line:#ffffff18; --sev-active:#ff5361;
+ position:relative; display:flex; flex-direction:column; color-scheme:dark;
+ width:100%; height:100%; min-width:0; min-height:0; overflow:hidden;
+ background:var(--sev-bg); color:var(--sev-fg); font:400 13px/1.35 Roboto,system-ui,sans-serif;
+ container-type:inline-size;
+}
+.sev *{box-sizing:border-box}
+.sev [hidden]{display:none!important}
+.sev .sev-bar,.sev .sev-line{display:flex;align-items:center;flex:none;gap:3px;min-width:0;padding:3px 6px}
+.sev .sev-bar{border-bottom:1px solid var(--sev-line)}
+.sev .sev-line{border-top:1px solid var(--sev-line)}
+.sev .sev-spacer{flex:1 1 auto;min-width:0}
+.sev b.sev-spacer{margin-inline-start:8px;font-weight:500;font-size:14px}
+.sev .sev-btn,.sev select,.sev input{
+ margin:0;padding:0;width:auto;min-width:0;min-height:0;height:36px;border:0;border-radius:5px;
+ color:inherit;font:inherit;background:transparent;accent-color:#ed283c;touch-action:manipulation;
+}
+.sev .sev-btn,.sev select{cursor:pointer;flex:none}
+.sev .sev-btn{display:grid;place-items:center;width:36px}
+.sev .sev-btn svg{display:block;width:20px;height:20px;stroke:currentColor;stroke-width:1.85;stroke-linejoin:round;stroke-linecap:round;fill:none}
+.sev .sev-btn[data-action=warn]{color:#ffc171}
+.sev .sev-btn[data-action=play]{background:#d71327;color:white}
+.sev .sev-btn[data-action=play] svg{stroke-width:2.7}
+.sev select{appearance:auto;padding:0 5px;background:#ffffff0c}
+.sev select option{background:#25262c;color:var(--sev-fg)}
+.sev .sev-btn[aria-pressed=true],.sev .sev-btn[aria-expanded=true]{color:var(--sev-active);background:#ff44551e}
+.sev .sev-btn:disabled{opacity:.4;cursor:default}
+.sev :is(button,input,select,canvas):focus-visible{outline:2px solid var(--sev-active);outline-offset:-2px}
+.sev .sev-btn:active{box-shadow:inset 0 0 0 100px #ffffff15}
+.sev .sev-area{flex:1;min-height:0;min-width:0;position:relative;overflow:hidden}
+.sev .sev-canvas{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none}
+.sev .sev-canvas:active{cursor:grabbing}
+.sev .sev-canvas.sev-pan{cursor:move}
+.sev .sev-message{position:absolute;inset:0 40px;display:grid;place-items:center;text-align:center;color:#d6d8e0;pointer-events:none}
+.sev .sev-zoom{position:absolute;inset:8px 8px auto auto;display:grid;gap:1px;border-radius:6px;background:#16181fbb;color:white}
+.sev .sev-line input.sev-seek{flex:1;min-width:24px;width:0;touch-action:none;cursor:pointer}
+.sev .sev-time{font:12px/1.25 ui-monospace,monospace;min-width:46px;text-align:center;white-space:nowrap}
+.sev .sev-drawer{position:absolute;inset:0 0 0 auto;width:min(100%,265px);display:flex;flex-direction:column;background:#202129;box-shadow:-5px 0 24px #08080855}
+.sev .sev-scroll{padding:5px 13px 10px;min-height:0;overflow:auto;overscroll-behavior:contain}
+.sev .sev-scroll label{display:flex;gap:10px;align-items:center;padding:4px 0;min-height:38px;cursor:pointer;margin:0;color:inherit;font-size:14px;overflow-wrap:anywhere}
+.sev .sev-scroll input[type=checkbox]{appearance:auto;flex:0 0 18px;height:18px;width:18px}
+.sev .sev-scroll input:disabled+span{opacity:.5}
+.sev .sev-scroll p{margin:8px 0;color:#c5c8d3;font-size:13px;line-height:1.4}
+.sev .sev-filter{padding:0 9px;margin:6px 0;width:100%;border:1px solid #ffffff35}
+.sev .sev-filter::placeholder{color:#acb1bd}
+@media(hover:hover){.sev .sev-btn:hover:not(:disabled){background-color:#ffffff14}.sev .sev-btn[data-action=play]:hover{background:#ed2439}}
+@container (max-width:355px){
+ .sev .sev-bar,.sev .sev-line{gap:2px;padding:2px 4px}
+ .sev .sev-btn{width:33px}
+ .sev select{padding:0 2px;font-size:12px}
+ .sev .sev-zoom{inset:4px 4px auto auto}
+}

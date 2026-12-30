@@ -31,6 +31,12 @@ Use Windows 10 or 11 x64 with .NET Framework 4.8 and the [Microsoft Edge WebView
 
 Both downloads were built from [the same source commit](https://github.com/mexux0711-cyber/Bridge-PC/commit/591053a178c72a951480130a4fd07d1aca68ec05).
 
+## Entity Designer · Windows Beta 1 r9 in review
+
+The public installer and ZIP above are still r8. In the r9 review build, open a project with a behavior pack and a resource pack. Press **Ctrl+Alt+E** or choose **Create → Entity**. Follow the [Brisa walkthrough](quality/ENTITY-DESIGNER.md) to paint her texture, preview her walk and set her to follow a player holding an apple.
+
+Drag to turn the model, use the wheel to zoom and scrub the timeline to inspect one animation at a time. Test movement, collisions and interaction in a separate Bedrock world. Transfer the complete `.brproject` backup to continue editing in Android Beta 18.
+
 ## UI Designer
 
 Open a project and press **Ctrl+Alt+U** or choose **Create → UI Designer**. Start with an experience bar, an interactive shop or per-player settings. Try the controls in **Preview** and review the generated files before saving. Preview uses sample data. Check the result in a separate Bedrock world.

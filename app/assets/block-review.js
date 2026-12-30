@@ -219,6 +219,7 @@ export async function audit(ctx,output,{signal,cache=new Map(),source,selection}
  }
  for(const [path,s] of ctx.files)if(blockPath(path,ctx.bp)&&s)readBlock(cache.get(path)?.parsed.doc||read(s),from,path)
  const compiled={...ctx,files,skipped:new Set(),opacity:new Map()}
+ if(globalThis.SBEntities&&!selection?.kind)findings.push(...await SBEntities.diagnose(ctx,compiled))
  const compiledCache=new Map()
  const built=await analyze(compiled,{signal,cache:compiledCache,scripts:false})
  for(const [path,s] of files)if(blockPath(path,ctx.bp)&&s)readBlock(compiledCache.get(path)?.parsed.doc||read(s),to,path)

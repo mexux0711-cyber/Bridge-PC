@@ -198,6 +198,7 @@ const api={
 };
 return api;
 }
+globalThis.EntityJournal=journal(['entity-designer']);
 globalThis.DesignerJournal=journal(['ui-designer']);
 globalThis.DiagnosticsJournal=journal(['quality']);
 const api=journal([]);

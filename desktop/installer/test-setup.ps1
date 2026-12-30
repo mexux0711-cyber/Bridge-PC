@@ -49,7 +49,7 @@ try {
         $version = (Get-Item -LiteralPath $binary).VersionInfo
         Assert-BridgeSetupCheck ($version.ProductName -eq 'Superior Bridge') 'Wrong product name'
         Assert-BridgeSetupCheck ($version.CompanyName -ceq 'IMe and hirxs') 'Wrong developer credits'
-        Assert-BridgeSetupCheck ($version.FileVersion -eq '0.1.0.8') 'Wrong package revision'
+        Assert-BridgeSetupCheck ($version.FileVersion -eq '0.1.0.9') 'Wrong package revision'
         Assert-BridgeSetupCheck ($version.ProductVersion -eq '0.1.0-beta.1') 'Wrong product version'
     }
     foreach ($file in @('ui-designer.js','ui-canvas.js','ui-canvas.css','ui-model.js','ui-json.js',

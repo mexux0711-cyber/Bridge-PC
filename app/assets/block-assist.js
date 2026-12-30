@@ -109,7 +109,7 @@ async function open(pr,path){
 function display(parent,report,go,recheck){
  const append=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;parent.append(n);return n}
  append('strong',summary(report))
- if(report.errors)append('p',t('risk')).className='warning'
+ if(report.errors)append('p',report.findings.some(x=>x.entity)?SBEntities.text('Minecraft may skip incomplete entities. Review their resources before export.','Minecraft puede omitir entidades incompletas. Revisa sus recursos antes de exportar.'):t('risk')).className='warning'
  const order=report.findings.slice().sort((a,b)=>Number(b.severity==='error')-Number(a.severity==='error'))
  const action=(node,key,fn)=>{
   const b=document.createElement('button')

@@ -1,5 +1,14 @@
 # Superior Bridge for Windows changelog
 
+## Windows Beta 1 r9 · Entity Designer · In review
+
+- Open **Create → Entity** or press **Ctrl+Alt+E** in a project with both packs. Choose one of nine presets or reopen a project entity.
+- Import Bedrock models, PNGs and animation clips. Paint a texture copy, inspect the bone hierarchy and scrub the timeline to compare poses against the hitbox.
+- Configure movement, combat, interactions and spawn eggs. Review file changes before saving. The editor preserves unrelated JSONC comments and fields, and stops conflicting edits to shared or customized controllers.
+- Check resource links in Project Diagnostics and compare saved definitions with compiled output before export.
+
+[Create Brisa and transfer the project](quality/ENTITY-DESIGNER.md). The preview shows one clip at a time. Test behavior and animation transitions in Minecraft.
+
 ## 0.1.0-beta.1 r8 · Windows x64 · 30 December 2026
 
 - Merge local automatic export and Quick Deploy history by pack UUID. Keep source versions intact, prevent overlapping handoffs and release cancelled reservations.

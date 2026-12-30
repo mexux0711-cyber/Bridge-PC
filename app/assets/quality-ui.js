@@ -107,6 +107,7 @@ async function scan(s,target=''){
  const signal=s.ctrl.signal;
  status(s,t('Analizando')+'…');
  const result=await s.api.analyze(s.ctx,{signal,target,cache:s.cache,progress:n=>status(s,t('Analizando')+' · '+n)});
+ if(!target&&globalThis.SBEntities)result.results.push(...await SBEntities.diagnose(s.ctx));
  if(!target&&globalThis.SBDesigner)try{result.results.push(...await SBDesigner.diagnose(s.ctx))}catch{ /* Keep other diagnostics available. */ }
  if(s!==session)return;
  if(!target){
@@ -120,6 +121,7 @@ async function scan(s,target=''){
  const search=field(bar,t('Buscar archivo o mensaje'));search.type='search';
  if(s.buffer)search.value=s.buffer.path;
  const filter=select(bar,{'':t('Todos'),...Object.fromEntries(Object.entries(labels).map(([k,v])=>[k,t(v)]))},t('Categoría'));
+ if(result.results.some(x=>x.entity))button(bar,'Entity Designer',()=>{search.value=search.value==='Entity Designer'?'':'Entity Designer';draw()});
  const version=field(bar,t('Versión objetivo'));version.value=target;version.placeholder='1.26.70';version.className='version';
  button(bar,t('Simular migración'),()=>{
   const v=version.value||'1.26.70';
@@ -157,6 +159,7 @@ async function scan(s,target=''){
    if(s.ctx.files.has(item.path))button(path,item.path+':'+item.line+':'+item.column,()=>jump(s,item),'link',t('Abrir archivo'));
    else add(path,'span',item.path);
    if(item.component)add(path,'code',String(item.component));
+   if(item.entity)button(path,'Entity Designer',()=>{close();return SBEntities.open(s.pr,{path:item.entity})});
    if(item.ui)button(path,'UI Designer',()=>{close();return SBDesigner.open(s.pr,{path:item.ui,id:item.id})});
    add(card,'p',item.message);
    const more=add(card,'details');

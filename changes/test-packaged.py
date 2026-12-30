@@ -15,6 +15,7 @@ DESIGNER = ("ui-action-board.js", "ui-canvas.js", "ui-designer.js", "ui-forms.js
             "ui-forms-worker.js", "ui-inspector.js", "ui-json.js", "ui-model.js",
             "ui-project.js", "ui-strings.js", "ui-studio.js", "ui-canvas.css",
             "ui-studio.css", "img/sb_gem.png", "img/sb_pixel.png")
+DESIGNER += tuple(n+'.js' for n in ['entity-designer','entity-strings','entity-rules','entity-resources','entity-view','entity-project','entity-paint','entity-editor','entity-panels']) + ('entity-editor.css','entity-view.css')
 TESTS = ("beta9.cjs", "changes/manifest-worker.cjs", "changes/bedrock-test.cjs",
          "changes/block-worker.cjs")
 
@@ -36,7 +37,7 @@ def unpack(source, prefix, target):
             if name in CODE or name in DESIGNER:
                 require(data == (ASSETS / name).read_bytes(), f"Unexpected packaged code {key}")
             elif name == "index.html":
-                for script in ("bedrock-rules", "definitions", "quality-ui", "ui-designer"):
+                for script in ("bedrock-rules", "definitions", "quality-ui", "ui-designer", "entity-designer"):
                     require(f'"/{script}.js"'.encode() in data, f"Missing {script} include")
             elif name == "assets/main-eeb31a7b.js":
                 revision = sha256((target / "packages.zip").read_bytes()).hexdigest()[:16]

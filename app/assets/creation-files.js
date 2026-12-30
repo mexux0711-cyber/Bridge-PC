@@ -341,6 +341,14 @@ async function recover(pr,freshImport=false){
      typeof o.slug!=='string'||typeof o.namespace!=='string'||!valid(o.slug)||!valid(o.namespace))continue;
    if(o.art&&(typeof o.art!=='string'||!['item','block'].includes(kind)))continue;
    if(kind==='recipe'&&(!Array.isArray(o.grid)||o.grid.length!==9))continue;
+   if(kind==='entity'&&o.designer===1){
+    // Rebuild this lightweight link from actual pack files. Card data is never a write target.
+    const id=o.namespace+':'+o.slug;
+    if(!ScriptFiles.valid(o.path)||!/^BP\/entities\/.+\.jsonc?$/i.test(o.path))continue;
+    const file=await pr.fileSystem.readJSON(root(pr,'BP')+o.path.slice(2));
+    if(file?.['minecraft:entity']?.description?.identifier===id)rows.push({kind,options:{designer:1,name:o.name.slice(0,80),slug:o.slug,namespace:o.namespace,path:o.path}});
+    continue;
+   }
    if(JSON.stringify(o).length>(kind==='script'||kind==='block'?60000:8000))continue;
    const [path,expected]=Object.entries(output(kind,o))[0];
    const actual=await read(pr.fileSystem,path.replace(/^BP\//,root(pr,'BP')+'/'));

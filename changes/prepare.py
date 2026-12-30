@@ -86,6 +86,8 @@ export async function mobileOpenCopy(file){return hs({name:file.name,getFile:asy
 """
 
   s+='\nexport async function mobileCompile(project){const service=await project.createDashService("production");await service.build();const folder=await project.fileSystem.getDirectoryHandle("builds/dist");return new rn(folder).package()}\n'
+  anchor='...e.options.isReadOnly?[tn(e)]:await ur(e),{type:"divider"},bm(e)'
+  s=single(s,anchor,'...e.options.isReadOnly?[tn(e)]:await ur(e),...(globalThis.SBEntities?.menu(e)||[]),{type:"divider"},bm(e)')
   s=script_index.patch(s)
   import portable
   s=portable.patch(s)

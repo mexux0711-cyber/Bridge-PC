@@ -6,7 +6,7 @@ const F=CreationFiles;
 const types={
  block:[tr('Bloque'),tr('Material, luz y dureza'),tr('Cristal lunar'),'var(--active)'],
  item:[tr('Objeto'),tr('Diseño y brillo'),tr('Gema solar'),'#ff5252'],
- entity:[tr('Gólem'),tr('Vida y movimiento'),tr('Guardián de cobre'),'#4caf50'],
+ entity:[globalThis.SBEntities?tr('Entidad'):tr('Gólem'),'Entity Designer',tr('Guardián de cobre'),'var(--active)'],
  script:[tr('Evento'),tr('Guiado o por nodos'),tr('Bienvenida'),'#fb8c00'],
  recipe:[tr('Receta'),tr('Elige los ingredientes y el resultado'),tr('Gema de la luna'),'var(--active)']
 };
@@ -136,6 +136,7 @@ function start(){
   button(main,tr('Seguir un ejemplo · Gema lunar'),()=>quick(true));
   button(main,tr('Plantillas'),()=>templates.open());
   importButton(main);
+  if(globalThis.SBEntities)button(main,'Entity Designer',()=>quick(false,()=>{close();return SBEntities.open(project())}),'block');
   button(main,'UI Designer',()=>quick(false,()=>{close();return SBDesigner.open(project())}),'block');
   if(getApp().projects.length)button(main,tr('Abrir mis proyectos'),()=>show('Proyectos'));
   return;
@@ -163,8 +164,9 @@ function start(){
  head(tr('¿Qué quieres crear?'));
  const grid=el(main,'div','','options');
  for(const [k,[title,sub,,color]] of Object.entries(types)){
-  if(blocksOnly&&k!=='block')continue;
+  if(blocksOnly&&k!=='block'&&k!=='entity')continue;
   const b=button(grid,'',async()=>{
+   if(k==='entity'&&globalThis.SBEntities){close();return SBEntities.open(pr,{catalog})}
    if(k==='entity'&&!F.root(pr,'RP')){status(tr('El gólem necesita un paquete de recursos. Inicio rápido incluye ambos paquetes.'));return}
    if(k==='script')await F.entryPoint(pr);
    if(dialog.open&&grid.isConnected)configure(k,pr);
@@ -183,7 +185,10 @@ function start(){
   el(line,'span',tr('En este dispositivo'),'meta');
   const showEntry=(parent,r)=>{
    if(!Object.prototype.hasOwnProperty.call(types,r.kind))return;
-   const b=button(parent,'',()=>configure(r.kind,pr,r.options),'block rowTitle');
+   const b=button(parent,'',()=>{
+    if(r.kind==='entity'&&globalThis.SBEntities){close();return SBEntities.open(pr,{card:r.options,catalog})}
+    configure(r.kind,pr,r.options);
+   },'block rowTitle');
    if(r.options.art)MobileArt.preview(el(b,'span','','thumb'),r.options);
    else symbol(b,r.kind,types[r.kind][3]);
    const tx=el(b,'span','');el(tx,'b',r.options.name);el(tx,'span',types[r.kind][0]+(r.kind==='script'&&book(pr).find(r.options)?tr(' · Retomar borrador'):tr(' · Editar')),'meta');
@@ -402,7 +407,9 @@ function confirmPlan(k,pr,o,old,plan,key,slot){
 }
 globalThis.MobileSettingsEditor=installPackSettings({main,dialog,el,button,field,combo,check,screen,start,protect,same,status,copy});
 const templates=installTemplates({main,dialog,el,button,field,combo,check,catalog,project,screen,start,quick,autoId,symbol,types,status,
- openEditor(k,pr,o,previous){origins.set(o,previous);configure(k,pr,null,o,k==='script'?'guide':null)}
+ openEditor(k,pr,o,previous){
+  if(k==='entity'&&globalThis.SBEntities){close();return SBEntities.open(pr,{legacy:o,catalog})}
+  origins.set(o,previous);configure(k,pr,null,o,k==='script'?'guide':null)}
 });
 dialog.addEventListener('cancel',e=>{if(busy||back){e.preventDefault();if(!busy)back()}});
 return {start,nodes,quick,protect,exportAddon,locked:()=>busy,onBack:()=>{if(busy)return true;if(!back)return false;back();return true},reset:()=>{leaveEditor();back=null}};

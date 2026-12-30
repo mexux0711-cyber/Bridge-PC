@@ -1,5 +1,13 @@
 # Superior Bridge for Windows roadmap
 
+## Windows Beta 1 r9 · Entity Designer in review
+
+- [x] Connect the entity gallery and project files to the model preview, texture editor and behavior controls.
+- [x] Check selective JSONC edits, malformed files, conflicting controllers and missing resources in compiled packs.
+- [x] Create, transfer, edit and reopen [Brisa](quality/ENTITY-DESIGNER.md) in both directions using isolated browser sessions with desktop and phone layouts.
+- [ ] Check keyboard controls, project folder access and interrupted saves in the installed and portable Windows editions.
+- [ ] Import the add-on in Minecraft Bedrock and check the spawn egg, apple lure, hitbox and animation transitions in a separate world.
+
 ## Windows Beta 1 r8 · Stability update released
 
 - [x] Cover both directions of automatic exports and Quick Deploy, cancellation and history migration.
