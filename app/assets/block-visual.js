@@ -483,7 +483,13 @@ function open({main,dialog,pr,o,old,el,button,field,combo,check,status,catalog,a
   if(chosen!=='*'){
    hint(faceFields,t('The selected face overrides the base texture.'));
    combo(faceFields,tr('Apariencia')+' · '+t(chosen),[{id:'',label:t('Base texture')},...textureOptions()],row.texture||'',x=>{
-    if(!x){if(v.faces)delete v.faces[chosen];faceConfig();redraw()}else save('texture',x);
+    if(x)return save('texture',x);
+    const current=v.faces?.[chosen];
+    if(current){
+     delete current.texture;
+     if(!Object.keys(current).length)delete v.faces[chosen];
+    }
+    faceConfig();redraw();
    });
   }
   const heading=el(facePanel,'div',chosen==='*'?t('All faces'):t(chosen),'block-status');

@@ -133,6 +133,25 @@ const tr=globalThis.BridgeLocale?.text||(s=>s);
     catch { return false; }
   }
 
+  // A drawing can be selected by another block or by one of this
+  // block's faces. Keep it on disk if usage is uncertain.
+  async function stillUsed(fs, paths, spec, o, ops, read) {
+    if (JSON.stringify(o).includes(spec.key)) return true;
+    if (!paths.BP) return false;
+    try {
+      const files = await fs.readFilesFromDir(paths.BP + '/blocks');
+      if (files.length > 4096) return true;
+      const pending = new Map(ops.map(op => [op.path, op.after]));
+      const candidates = files.filter(f => /\.jsonc?$/i.test(f.name)).map(f => f.path);
+      candidates.push(paths.RP + '/blocks.json');
+      for (const path of candidates) {
+        const text = pending.has(path) ? pending.get(path) : await read(fs, path);
+        if (text && (text.includes(spec.key) || /\\u[0-9a-f]{4}/i.test(text))) return true;
+      }
+      return false;
+    } catch { return true; }
+  }
+
   async function plan({pr, kind, o, old, ops, paths, read}) {
     if (!o.art && !old?.art) return;
     if (!paths.RP) throw Error(tr('Para guardar un dibujo necesitas un paquete de recursos. Inicio rápido incluye uno.'));
@@ -154,7 +173,10 @@ const tr=globalThis.BridgeLocale?.text||(s=>s);
       if (!object(entry) || Object.keys(entry).length !== 1 || entry.textures !== spec.texture ||
           !(await matches(bytes, MobileArt.png(old, kind))))
         throw Error(tr('El dibujo cambió fuera del taller. Para protegerlo, duplica la creación con otro nombre.'));
-      if (!o.art) after = remove(before, layout, spec.key);
+      if (!o.art) {
+        if (kind === 'block' && await stillUsed(pr.fileSystem, paths, spec, o, ops, read)) return;
+        after = remove(before, layout, spec.key);
+      }
     } else {
       if (own(data, spec.key) || bytes !== null)
         throw Error(tr('Ya hay una textura con ese nombre. Elige otro nombre o duplica la creación.'));

@@ -22,16 +22,19 @@ def patch(name, source):
     old=source[start:end]
     if old.count('incrementVersionOnExport') != 1 or old.count('await Ji(i,await t.package(),s.fileSystem)') != 1:
         raise ValueError('Review upstream pack exporter')
-    replace(old,'''async function Rr(){
+    # Keep the upstream path for projects without block-bearing packs.
+    replace(old,old.replace('async function Rr(){','async function superiorOtherExport(){',1)+'''async function Rr(){
  const app=await d.getApp(),project=app.project;
- const bump=b?.projects?.incrementVersionOnExport??j.value;
+ const available=project.config.getAvailablePacks();
+ if(!("behaviorPack" in available||"resourcePack" in available))return superiorOtherExport();
+ const bump=(b?.projects?.incrementVersionOnExport??j.value)?{storage:localStorage}:null;
  app.windows.loadingWindow.open();
  try{
   await(await project.createDashService("production")).build();
   const t=new rn(await project.fileSystem.getDirectoryHandle("builds/dist",{create:!0}));
   const i=project.config.resolvePackPath(void 0,`builds/${project.name}.mcaddon`);
   const bytes=await t.package(undefined,undefined,false,table=>SBBlockAssist.packageReview(project,table,null,bump));
-  if(bytes&&app.project===project)await Ji(i,bytes,app.fileSystem);
+  if(bytes&&app.project===project){await Ji(i,bytes,app.fileSystem);bump?.commit?.()}
  }catch(err){console.error(err);new z({description:BridgeLocale.text("No se pudo exportar. Abre Revisar y comprueba los archivos del proyecto.")})}
  finally{app.windows.loadingWindow.close()}
 }''')

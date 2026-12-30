@@ -47,7 +47,7 @@ export function inventory(ctx,result){
   const alias=entry?.textures,path=result.textures?.get(alias)
   if(path&&ctx.opacity?.get(path)==='opaque')opaque.set(id,alias)
  }
- return {groups,opaque}
+ return {groups,opaque,values}
 }
 export function values(index,doc,path){
  if(!index||!doc?.['minecraft:block']||!Array.isArray(path))return []
@@ -149,15 +149,27 @@ export async function check(pr,output,signal){
 
 // Keep the existing "increment on export" preference scoped to the export.
 // Decode fresh manifests. Never mutate the editor's map or pack versions.
-export function increment(output){
+export function increment(output,transaction){
  const targets=packs(output),versions=new Map(),result=new Map(output)
  for(const {doc} of targets.values()){
   const h=doc.header,v=h?.version
   const next=Array.isArray(v)?v.slice():/^\d+\.\d+\.\d+$/.test(v)?v.split('.').map(Number):null
-  if(!h?.uuid||!next||next.length!==3||next.some(n=>!Number.isSafeInteger(n)||n<0)||next[2]>=2147483647)throw Error('manifest')
-  next[2]++
+  if(!h?.uuid||!next||next.length!==3||next.some(n=>!Number.isSafeInteger(n)||n<0||n>65535))throw Error('manifest')
+  const stored=transaction?.storage?.getItem('superior.export.'+h.uuid.toLowerCase())
+  if(stored&&/^\d+\.\d+\.\d+$/.test(stored)){
+   const prior=stored.split('.').map(Number)
+   if(prior.every(n=>n<=65535)&&(prior[0]-next[0]||prior[1]-next[1]||prior[2]-next[2])>0)
+    next.splice(0,3,...prior)
+  }
+  let i=2
+  while(i>=0&&next[i]===65535)next[i--]=0
+  if(i<0)throw Error('version')
+  next[i]++
   h.version=Array.isArray(v)?next:next.join('.')
   versions.set(h.uuid.toLowerCase(),next)
+ }
+ if(transaction?.storage)transaction.commit=()=>{
+  for(const [id,v] of versions)transaction.storage.setItem('superior.export.'+id,v.join('.'))
  }
  for(const {prefix,doc} of targets.values()){
   for(const d of doc.dependencies||[]){

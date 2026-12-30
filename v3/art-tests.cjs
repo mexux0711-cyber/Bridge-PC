@@ -73,6 +73,19 @@ async function check(kind) {
   assert.deepEqual(fs.get(png),MobileArt.png({art:21}));
   commit(fs,edit,true);
   assert.deepEqual(fs.get(png),MobileArt.png(o));
+  if (kind === 'block') {
+    const ops = [];
+    const pr = {fileSystem:fs};
+    const roots = {...paths, BP:'BP'};
+    fs.readFilesFromDir = async () => [{name:'neighbor.json',path:'BP/blocks/neighbor.json'}];
+    fs.set('BP/blocks/neighbor.json', JSON.stringify({texture:key}));
+    await ArtFiles.plan({pr,kind,o:vanilla,old:o,ops,paths:roots,read});
+    assert.deepEqual(ops, [], 'preserve a drawing used by another block');
+    fs.delete('BP/blocks/neighbor.json');
+    fs.readFilesFromDir = async () => [];
+    await ArtFiles.plan({pr,kind,o:{...vanilla,visual:{faces:{up:{texture:key}}}},old:o,ops,paths:roots,read});
+    assert.deepEqual(ops, [], 'preserve an explicit face texture');
+  }
   const reset = await plan(kind, fs, vanilla, o);
   commit(fs,reset);
   assert.equal(fs.has(png), false);

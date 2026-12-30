@@ -25,6 +25,12 @@ assert(b.every(x=>x.severity==='error'&&x.fix.value===1));
 const block=(components,format_version='1.26.50',permutations=[])=>({format_version,[root]:{components,permutations}});
 const geom={[g]:cube},materials={[m]:{'*':{texture:'stone',render_method:'opaque'}}};
 const both={...geom,...materials};
+for (const key of ['minecraft:item_visual','minecraft:embedded_visual']) {
+ const nested={[key]:{geometry:cube,material_instances:{'*':{texture:'stone',[ao]:true}}}};
+ const issue=inspect(block(nested)).find(i=>i.code===shadow);
+ assert.equal(issue?.fix?.value,1,key);
+ assert.ok(issue.path.includes(key));
+}
 for(const v of ['1.20.80','1.21.49','1.21.50','1.21.60','1.21.70','1.21.79','1.21.80','1.21.130','1.26.0',
  '1.26.10','1.26.19','1.26.20','1.26.30','1.26.40','1.26.50','1.26.60','1.26.70','1.26.100']){
  const future=v==='1.26.100',strict=compare(v,'1.26.20')>=0,mixed=compare(v,'1.21.60')>=0,paired=compare(v,'1.21.80')>=0;

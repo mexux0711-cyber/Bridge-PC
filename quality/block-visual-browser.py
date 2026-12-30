@@ -76,6 +76,10 @@ def exercise(page,pc,out,locale):
         w.locator('section .block-tools button').nth(1).click()
         ao=w.locator('section details[open] input[type=number]').first
         ao.fill('0.5')
+        # Returning to the base image must keep per-face shading controls.
+        w.locator('aside select').nth(1).select_option('')
+        assert ao.input_value()=='0.5'
+        w.locator('aside select').nth(1).select_option('dr_slate')
         canvas.scroll_into_view_if_needed()
         shot('custom')
         if not pc:

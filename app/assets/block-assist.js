@@ -56,7 +56,6 @@ function state(pr){
   states.set(project,entry)
   Promise.all([review(),import('./quality-core.js')]).then(async([b,q])=>{
    const signal=entry.ctrl.signal
-   suggestValues=b.values
    const ctx=await q.snapshot(project,{signal})
    const result=await q.analyze(ctx,{signal,scripts:false})
    if(!signal.aborted)remember(project,b.inventory(ctx,result))
@@ -69,12 +68,10 @@ function invalidate(pr){
  states.get(pr)?.ctrl?.abort()
  states.delete(pr)
 }
-let suggestValues
 function suggest(pr,doc,path){
  if(!doc?.['minecraft:block'])return []
  const index=state(pr)
-
- return suggestValues?.(index,doc,path)||[]
+ return index?.values?.(index,doc,path)||[]
 }
 function texture(pr,doc){return state(pr)?.opaque.get(doc?.['minecraft:block']?.description?.identifier)}
 function summary(r){
@@ -125,7 +122,7 @@ async function allow(pr,output){
 }
 async function packageReview(pr,table,kind,bump=false){
  let output=new Map(Object.entries(table))
- if(bump)output=(await review()).increment(output)
+ if(bump)output=(await review()).increment(output,bump)
  if(!await allow(pr,output))return null
  if(!kind)return bump?Object.fromEntries(output):table
  return (await review()).selectPack(output,kind)

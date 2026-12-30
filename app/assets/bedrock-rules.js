@@ -319,6 +319,11 @@
         gate(base.concat(mat),mat,contract.visuals)
         checkMaterials(components[mat],base.concat(mat))
       }
+      for (const key of ['minecraft:item_visual','minecraft:embedded_visual']) {
+        const visual=components[key]
+        if (object(visual)&&own(visual,'material_instances'))
+          checkMaterials(visual.material_instances,base.concat(key,'material_instances'))
+      }
       if (!localG) return
       const v=components[geom],p=base.concat(geom)
       gate(p,geom,contract.visuals)

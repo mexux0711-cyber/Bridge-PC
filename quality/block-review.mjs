@@ -43,6 +43,11 @@ const ix=inventory(source, {resources:new Set(['atlas:dr_tdtd','culling:dr:model
 assert.deepEqual(values(ix,block,['minecraft:block','components','minecraft:material_instances','*','texture']),['dr_tdtd'])
 assert.deepEqual(values(ix,block,['minecraft:block','components','minecraft:geometry','culling']),['dr:model'])
 assert.deepEqual(values(ix,{},['texture']),[])
+// Opening Diagnostics first seeds the index before Monaco requests any values.
+await load('block-assist')
+const pr={fileSystem:{}}
+SBBlockAssist.remember(pr,ix)
+assert.deepEqual(SBBlockAssist.suggest(pr,block,['minecraft:block','components','minecraft:material_instances','*','texture']),['dr_tdtd'])
 const ctrl=new AbortController()
 ctrl.abort()
 await assert.rejects(audit(source,output,{signal:ctrl.signal}),{name:'AbortError'})
@@ -53,3 +58,11 @@ const newer=increment(output)
 assert.deepEqual(JSON.parse(new TextDecoder().decode(newer.get('X BP/manifest.json'))).header.version,[1,0,1])
 assert.deepEqual(JSON.parse(new TextDecoder().decode(output.get('X BP/manifest.json'))).header.version,[1,0,0])
 assert.equal(newer.get(path),output.get(path))
+const history=new Map(),transaction={storage:{getItem:k=>history.get(k),setItem:(k,v)=>history.set(k,v)}}
+const exported=()=>JSON.parse(new TextDecoder().decode(increment(output,transaction).get('X BP/manifest.json'))).header.version
+assert.deepEqual(exported(),[1,0,1])
+assert.deepEqual(exported(),[1,0,1]) // canceled handoff
+assert.equal(history.size,0)
+transaction.commit()
+assert.deepEqual(exported(),[1,0,2])
+assert.equal(history.size,2)
