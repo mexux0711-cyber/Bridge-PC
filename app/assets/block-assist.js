@@ -33,6 +33,23 @@ register|Register texture|Registrar textura|Registrar textura|Enregistrer la tex
 manual|Review manually|Revisar manualmente|Revisar manualmente|Vérifier manuellement|Manuell prüfen|Проверить вручную|手动检查|手動檢查|手動で確認|수동 검사|Handmatig controleren
 pair|Geometry and materials belong together from 1.21.80.|Desde 1.21.80, la geometría y los materiales deben ir juntos.|Geometria e materiais devem estar juntos desde 1.21.80.|Dès 1.21.80, associez géométrie et matériaux.|Ab 1.21.80 Geometrie und Materialien gemeinsam angeben.|С 1.21.80 геометрия и материалы нужны вместе.|自 1.21.80 起几何与材质须配对。|從 1.21.80 起幾何與材質須配對。|1.21.80 以降はジオメトリとマテリアルが対で必要です。|1.21.80부터 지오메트리와 재질이 함께 필요합니다.|Gebruik vanaf 1.21.80 geometrie en materialen samen.
 ao|Shadow intensity from 1.26.20|Intensidad de las sombras desde 1.26.20|Intensidade das sombras desde 1.26.20|Intensité des ombres dès 1.26.20|Schattenstärke ab 1.26.20|Интенсивность теней с 1.26.20|阴影强度自 1.26.20|陰影強度自 1.26.20|影の強さ 1.26.20 以降|그림자 강도 1.26.20 이후|Schaduwsterkte vanaf 1.26.20
+face|A face texture is missing or changed. The block may look different.|Falta o cambió la textura de una cara. El bloque puede verse diferente.|A textura de uma face falta ou mudou. O bloco pode parecer diferente.|La texture d’une face manque ou a changé. L’aspect du bloc peut changer.|Eine Seitentextur fehlt oder ist verändert. Der Block kann anders aussehen.|Текстура грани пропала или изменилась. Блок может выглядеть иначе.|方块某一面的纹理丢失或更改，外观可能不同。|方塊某一面的材質遺失或變更，外觀可能不同。|面のテクスチャがないか変更されました。ブロックの外観が異なる場合があります。|한 면의 텍스처가 없거나 변경되어 블록 모양이 달라질 수 있습니다.|De textuur van een zijde ontbreekt of is veranderd. Het blok kan er anders uitzien.
+state|Block states differ. Some variants may stop working.|Los estados del bloque cambiaron. Algunas variantes podrían dejar de funcionar.|Os estados mudaram. Algumas variantes podem não funcionar.|Les états diffèrent. Certaines variantes risquent de ne plus fonctionner.|Blockzustände weichen ab. Varianten könnten ausfallen.|Состояния изменились. Некоторые варианты могут не работать.|方块状态不同，部分变体可能失效。|方塊狀態不同，部分變體可能失效。|ブロック状態が異なり、一部の種類が動作しない可能性があります。|블록 상태가 달라 일부 변형이 작동하지 않을 수 있습니다.|Bloktoestanden verschillen. Sommige varianten werken mogelijk niet.
+permutation|A block variant is missing. Its behavior may be lost.|Falta una variante del bloque. Puede perder su comportamiento.|Falta uma variante. Seu comportamento pode ser perdido.|Une variante manque. Son comportement peut être perdu.|Eine Blockvariante fehlt. Ihr Verhalten kann verloren gehen.|Отсутствует вариант блока и его поведение.|缺少方块变体，可能丢失其行为。|缺少方塊變體，可能遺失其行為。|ブロックの種類がなく、その動作が失われる可能性があります。|블록 변형이 없어 동작이 사라질 수 있습니다.|Een blokvariant ontbreekt. Het gedrag kan verloren gaan.
+condition|The rule for activating a variant changed.|Cambió la condición que activa una variante.|A condição que ativa uma variante mudou.|La condition qui active une variante a changé.|Die Bedingung für eine Variante hat sich geändert.|Условие активации варианта изменилось.|激活变体的条件已更改。|啟用變體的條件已變更。|種類の有効化条件が変わりました。|변형 활성화 조건이 변경되었습니다.|De voorwaarde om een variant te activeren is veranderd.
+property|A setting is missing or changed. Review the difference.|Falta o cambió un ajuste. Compara los valores.|Uma configuração falta ou mudou. Compare os valores.|Un réglage manque ou a changé. Comparez les valeurs.|Eine Einstellung fehlt oder wurde geändert. Werte vergleichen.|Настройка отсутствует или изменена. Сравните значения.|设置缺失或已更改，请比较数值。|設定遺失或已變更，請比較數值。|設定がないか変更されました。値を比較してください。|설정이 없거나 변경되었습니다. 값을 비교하세요.|Een instelling ontbreekt of is veranderd. Vergelijk de waarden.
+geometry|The block shape changed during export.|La forma del bloque cambió al exportar.|A forma do bloco mudou na exportação.|La forme du bloc a changé à l’export.|Die Blockform hat sich beim Export geändert.|При экспорте изменилась форма блока.|导出时方块形状改变。|匯出時方塊形狀改變。|書き出しでブロックの形状が変わりました。|내보내기 중 블록 모양이 변경되었습니다.|De vorm van het blok is gewijzigd bij het exporteren.
+model|The pack lost a local model or shape. Check how the block appears.|Falta el modelo o la forma local en el paquete. Revisa el aspecto del bloque.|Falta o modelo ou forma local no pacote. Verifique a aparência do bloco.|Le modèle ou la forme locale manque dans le pack. Vérifiez le bloc.|Ein lokales Modell oder eine Form fehlt im Paket. Prüfe das Aussehen.|В пакете нет локальной модели или формы. Проверьте вид блока.|包中缺少本地模型或形状，请检查方块外观。|套件缺少本機模型或形狀，請檢查方塊外觀。|パックにモデルや形状がありません。表示を確認してください。|팩에 로컬 모델이나 모양이 없습니다. 블록을 확인하세요.|Het pakket mist een lokaal model of een vorm. Controleer het blok.
+missingFile|The pack is missing a file from your project.|Falta un archivo de tu proyecto en el paquete.|Falta um arquivo do projeto no pacote.|Un fichier du projet manque dans le pack.|Eine Projektdatei fehlt im Paket.|В пакете отсутствует файл проекта.|包中缺少项目文件。|套件中缺少專案檔案。|パックにプロジェクトのファイルがありません。|팩에 프로젝트 파일이 없습니다.|Een projectbestand ontbreekt in het pakket.
+dependencyVersion|Dependency versions differ. The packs may not load together.|Las versiones de las dependencias difieren. Los paquetes podrían no cargar juntos.|As dependências têm versões diferentes. Os pacotes podem não carregar juntos.|Les versions des dépendances diffèrent. Les packs peuvent ne pas se charger ensemble.|Abhängige Versionen weichen ab. Pakete laden eventuell nicht zusammen.|Версии зависимостей различаются. Пакеты могут не загрузиться вместе.|依赖版本不同，包可能无法一起加载。|相依版本不同，套件可能無法一起載入。|依存関係のバージョンが異なり、同時に読み込めない可能性があります。|종속성 버전이 달라 팩을 함께 로드하지 못할 수 있습니다.|Afhankelijkheidsversies verschillen. Pakketten laden mogelijk niet samen.
+diff|Show difference|Ver diferencia|Ver diferença|Afficher la différence|Unterschied anzeigen|Показать разницу|查看差异|檢視差異|差分を見る|차이 보기|Verschil bekijken
+source|In your project|En tu proyecto|No seu projeto|Dans votre projet|Im Projekt|В проекте|项目中|專案中|プロジェクト内|프로젝트에서|In je project
+absent|Missing|Ausente|Ausente|Absent|Fehlt|Отсутствует|缺失|缺少|なし|없음|Ontbreekt
+open|Open file|Abrir archivo|Abrir arquivo|Ouvrir le fichier|Datei öffnen|Открыть файл|打开文件|開啟檔案|ファイルを開く|파일 열기|Bestand openen
+locate|Locate resource|Localizar recurso|Localizar recurso|Localiser la ressource|Ressource suchen|Найти ресурс|定位资源|尋找資源|リソースを探す|리소스 찾기|Bron zoeken
+safe|Review safe fixes|Revisar correcciones seguras|Revisar correções seguras|Examiner les corrections sûres|Sichere Korrekturen prüfen|Проверить безопасные исправления|检查安全修复|檢查安全修復|安全な修正を確認|안전한 수정 검토|Veilige correcties controleren
+recheck|Check again|Volver a comprobar|Verificar novamente|Revérifier|Erneut prüfen|Проверить снова|重新检查|重新檢查|再確認|다시 확인|Opnieuw controleren
+more|Show more|Mostrar más|Mostrar mais|Afficher plus|Mehr anzeigen|Показать ещё|显示更多|顯示更多|さらに表示|더 보기|Meer tonen
 cancel|Cancel|Cancelar|Cancelar|Annuler|Abbrechen|Отмена|取消|取消|キャンセル|취소|Annuleren
 `.trim().split('\n')){
  const [key,...cells]=row.split('|')
@@ -77,25 +94,56 @@ function texture(pr,doc){return state(pr)?.opaque.get(doc?.['minecraft:block']?.
 function summary(r){
  return [[r.count,'files'],[r.errors,'errors'],[r.warnings,'warnings'],[r.fixes,'fixes']].map(([n,k])=>t(k)+' '+n).join(' · ')
 }
-async function check(pr,output){
- const report=await (await review()).check(pr,output)
+async function check(pr,output,selection){
+ const report=await (await review()).check(pr,output,undefined,selection)
  remember(pr,report.index)
  return report
 }
-function display(parent,report){
+async function open(pr,path){
+ if(!pr||pr!==pr.app.project||!ScriptFiles.valid(path))return
+ try{
+  const handle=await pr.fileSystem.getFileHandle(path)
+  if(pr===pr.app.project)await pr.openFile(handle,{isTemporary:false})
+ }catch{if(pr===pr.app.project)QualityUI.open(pr)}
+}
+function display(parent,report,go,recheck){
  const append=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;parent.append(n);return n}
  append('strong',summary(report))
  if(report.errors)append('p',t('risk')).className='warning'
  const order=report.findings.slice().sort((a,b)=>Number(b.severity==='error')-Number(a.severity==='error'))
- for(const row of order.slice(0,12)){
+ const action=(node,key,fn)=>{
+  const b=document.createElement('button')
+  b.type='button';b.textContent=t(key);b.onclick=fn;node.append(b)
+ }
+ function render(row){
   const d=append('details','')
+  d.dataset.code=row.code
   const h=document.createElement('summary')
   h.textContent=(row.compiled||row.code.startsWith('dist.')?t('compiled')+' · ':'')+row.path+ (row.line?':'+row.line:'')+' · '+row.message
   d.append(h,document.createTextNode([row.component,row.solution].filter(Boolean).join(' · ')))
+  d.ontoggle=()=>{
+   if(!d.open)return
+   d.ontoggle=null
+   if(row.before!==undefined||row.after!==undefined){
+    const diff=document.createElement('details'),title=document.createElement('summary'),text=document.createElement('pre')
+    title.textContent=t('diff')
+    text.style.whiteSpace='pre-wrap';text.style.overflowWrap='anywhere'
+    text.textContent=t('source')+'\n'+(row.before??t('absent'))+'\n\n'+t('compiled')+'\n'+(row.after??t('absent'))
+    diff.append(title,text);d.append(diff)
+   }
+   if(go&&row.openable)action(d,'open',()=>go(row.path))
+   if(go&&row.resource)action(d,'locate',()=>go(row.resource))
+  }
  }
+ function page(start){
+  for(const row of order.slice(start,start+12))render(row)
+  if(start+12<order.length)action(parent,'more',e=>{e.currentTarget.remove();page(start+12)})
+ }
+ page(0)
+ if(recheck)action(parent,'recheck',recheck)
 }
-async function allow(pr,output){
- const report=await check(pr,output)
+async function allow(pr,output,selection){
+ const report=await check(pr,output,selection)
  if(!report.blocks&&!report.findings.length)return true
  const host=document.createElement('div')
  host.toggleAttribute('data-dark',document.body.classList.contains('dark'))
@@ -105,25 +153,39 @@ async function allow(pr,output){
  const style=document.createElement('link');style.rel='stylesheet';style.href='/quality.css'
  const d=document.createElement('dialog'),header=document.createElement('header'),main=document.createElement('main'),bar=document.createElement('div')
  d.setAttribute('aria-label',t('review'));header.textContent=t('review')
- main.className='results';bar.className='tools';display(main,report)
+  main.className='results';bar.className='tools'
  d.append(header,main,bar);root.append(style,d)
  return new Promise(resolve=>{
-  const finish=ok=>{d.close();host.remove();resolve(ok&&pr===pr.app.project)}
+   const finish=ok=>{d.close();host.remove();resolve(pr===pr.app.project?ok:false)}
+   display(main,report,path=>{
+    finish(false)
+    setTimeout(()=>{if(pr===pr.app.project){globalThis.SBEndWorkshop?.();open(pr,path)}},0)
+   })
   const button=(key,action)=>{const b=document.createElement('button');b.textContent=t(key);b.onclick=action;bar.append(b);return b}
   button('cancel',()=>finish(false))
-  if(report.findings.length)button('run',()=>{
+   if(report.findings.length)button(report.fixes?'safe':'run',()=>{
    finish(false)
    setTimeout(()=>{if(pr===pr.app.project){globalThis.SBEndWorkshop?.();QualityUI.open(pr)}},0)
   }).className='primary'
-  button(report.errors?'skip':'continue',()=>finish(true))
+   button('recheck',()=>finish('recheck'))
+   button(report.errors?'skip':'continue',()=>finish(true))
   d.oncancel=e=>{e.preventDefault();finish(false)}
   d.showModal()
  })
 }
 async function packageReview(pr,table,kind,bump=false){
  let output=new Map(Object.entries(table))
- if(bump)output=(await review()).increment(output,bump)
- if(!await allow(pr,output))return null
+ const selection={kind}
+ if(bump){
+  const mod=await review()
+  const history=await LiveState.known(mod.packIds(output))
+  selection.history=history
+  output=mod.increment(output,bump,history,kind)
+  LiveState.bind(bump)
+ }
+ const answer=await allow(pr,output,selection)
+ if(answer==='recheck')throw Error('recheck')
+ if(!answer)return null
  if(!kind)return bump?Object.fromEntries(output):table
  return (await review()).selectPack(output,kind)
 }
@@ -147,6 +209,6 @@ function editor(monaco,getApp){
    return QualityUI.open(pr,0,{model,path:relative,tab})
   }})
 }
-globalThis.SBBlockAssist=Object.freeze({editor,check,display,summary,packageReview,remember,suggest,texture,
+globalThis.SBBlockAssist=Object.freeze({editor,check,display,open,summary,packageReview,remember,suggest,texture,
  use(pr){invalidate(active);active=pr},invalidate})
 })()

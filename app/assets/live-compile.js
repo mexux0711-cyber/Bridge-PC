@@ -280,7 +280,7 @@ async function build(full=false){
   throw Error('compile',{cause:e});
  }finally{
   clearTimeout(timeout);
-  if(session){session.cancel=null;idle=setTimeout(reset,60000)}
+  if(session){session.cancel=null;idle=setTimeout(reset,document.hidden?1000:60000)}
   running=false;
  }
 }
@@ -340,8 +340,14 @@ async function initialized(){
 if(document.readyState==='complete')initialized();
 else window.addEventListener('load',initialized,{once:true});
 
+// The retained worker holds a full input and output snapshot. Release only an
+// idle session on backgrounding. An active build must finish without interruption.
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&!running&&session)reset();
+});
 globalThis.LiveCompiler=Object.freeze({
  project:()=>key,build,watch,legacy,restart:reset,
+ identity:async p=>p===current&&key?key:p&&!p.isVirtualProject?identify(p,await directoryKey(p)):null,
  incremental:()=>incremental,
  unlinkLegacy:async()=>{if(legacy())await current.app.comMojang.unlink()},
  onChange(fn){listeners.add(fn);return ()=>listeners.delete(fn)},

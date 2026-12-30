@@ -25,6 +25,7 @@ jobs:
           node quality/live-test.cjs
           node quality/test.mjs
           node quality/block-review.mjs
+          node quality/write-queue.cjs
           node quality/block-rules.mjs
           node quality/block-visual.cjs
           node v3/art-tests.cjs

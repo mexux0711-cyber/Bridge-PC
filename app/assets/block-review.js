@@ -67,31 +67,146 @@ function readBlock(doc,map,path){
  const id=keyOf(doc)
  if(id)map.set(id,{path,body:doc['minecraft:block']})
 }
-function aliases(block){
- const out=new Set()
- for(const c of [block.components,...(Array.isArray(block.permutations)?block.permutations.map(p=>p?.components):[])]){
-  for(const m of Object.values(c?.['minecraft:material_instances']||{}))if(typeof m?.texture==='string')out.add(m.texture)
- }
- return out
-}
+const list=v=>Array.isArray(v)?v:[]
+const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)
+const geom='minecraft:geometry',mat='minecraft:material_instances'
 function paths(v){
  if(Array.isArray(v))return v.flatMap(paths)
- return typeof v==='string'?[v]:typeof v?.path==='string'?[v.path]:[]
+ return typeof v==='string'?[v]:typeof v?.path==='string'?[v.path]:list(v?.variations).flatMap(paths)
 }
-export async function audit(ctx,output,{signal,cache=new Map(),source}={}){
+// Match permutation conditions without removing whitespace from quoted state
+// names or confusing different state literals. Never evaluate project Molang.
+function condition(s){
+ if(typeof s!=='string')return ''
+ return s.replace(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|\s+|\bquery\./g,
+  token=>token==='query.'?'q.':/^\s/.test(token)?'':token).replace(/;+$/,'')
+}
+const lower=s=>typeof s==='string'?s.toLowerCase():''
+const version=v=>Array.isArray(v)?v.join('.'):v
+const preview=v=>{
+ if(v===undefined)return
+ const text=JSON.stringify(v)
+ return text.length>300?text.slice(0,300)+'…':text
+}
+function dependencies(original,pack,roots,path,add,selection){
+ const exported=list(pack.doc.dependencies)
+ for(const dep of list(original?.dependencies)){
+  const id=dep?.uuid||dep?.module_name
+  if(!id)continue
+  const result=exported.find(d=>dep.uuid?lower(d?.uuid)===lower(id):d?.module_name===id)
+  if(!result){add('dependency',path,id,'error',dep);continue}
+  // Linked BP/RP versions can both advance legitimately on the exported copies.
+  const dest=dep.uuid&&[...roots.values()].find(p=>lower(p.doc.header?.uuid)===lower(id))
+  // An individual pack can target a previously issued companion. The other
+  // staged manifest remains untouched and is not part of this delivery.
+  const prior=dest&&selection?.kind&&selection.history?.[lower(id)]
+  const expected=dest?(prior?.some?.(Boolean)?prior:dest.doc.header.version):dep.version
+  if(expected!==undefined&&version(expected)!==version(result.version))
+   add('dependencyVersion',path,id,dest?'error':'warning',expected,result.version)
+ }
+}
+function indexModels(ctx,cache){
+ const index=new Map()
+ if(!ctx.rp)return index
+ for(const [path,text] of ctx.files){
+  if(!path.startsWith(ctx.rp+'/')||!text||!(/\.jsonc?$/i.test(path))||
+   !(text.includes('geometry.')||text.includes('minecraft:voxel_shape')||text.includes('minecraft:block_culling_rules')))continue
+  const doc=cache.get(path)?.parsed?.doc||read(text)
+  if(!obj(doc))continue
+  for(const g of list(doc[geom]))if(g?.description?.identifier)index.set('geometry:'+g.description.identifier,path)
+  for(const id of Object.keys(doc))if(id.startsWith('geometry.'))index.set('geometry:'+id,path)
+  for(const [key,kind] of [['minecraft:block_culling_rules','culling'],['minecraft:voxel_shape','culling_shape']]){
+   const id=doc[key]?.description?.identifier
+   if(id)index.set(kind+':'+id,path)
+  }
+ }
+ return index
+}
+function visualSets(c){
+ return [c,c?.['minecraft:item_visual'],c?.['minecraft:embedded_visual']].filter(obj)
+}
+// Compare from source to output. Compiler additions, JSON key ordering and
+// generated pack filenames carry no evidence that a saved value disappeared.
+function compareBlock(body,target,report){
+ function visit(a,b,keys){
+  if(a===b)return
+  const name=keys.at(-1)
+  if(name==='minecraft:geometry'||name==='geometry'){
+   if(typeof a==='string'&&obj(b))b=b.identifier
+   if(obj(a)&&typeof b==='string')b={identifier:b}
+   if(a===b)return
+  }
+  if((name==='condition'||name==='bone_visibility')&&typeof a==='string'&&typeof b==='string'&&condition(a)===condition(b))return
+  if(Array.isArray(a)&&Array.isArray(b)){
+   if(name==='minecraft:tags'||keys.at(-2)==='states'||name==='enabled_directions'){
+    const all=new Set(b)
+    if(a.every(x=>all.has(x)))return
+   }else{
+    for(let i=0;i<a.length;i++)visit(a[i],b[i],[...keys,i])
+    return
+   }
+  }
+  if(obj(a)&&obj(b)){
+   for(const key of Object.keys(a)){
+    if(key.startsWith('$')||key.startsWith('bridge:'))continue
+    visit(a[key],Object.hasOwn(b,key)?b[key]:undefined,[...keys,key])
+   }
+   return
+  }
+  const face=keys.findIndex(k=>k===mat||k==='material_instances')
+  const id=keys.at(-2)==='components'
+  const component=keys[keys.indexOf('components')+1]
+  const custom=keys.includes('components')&&typeof component==='string'&&!component.startsWith('minecraft:')
+  const code=id?'component':keys.includes('states')?'state':
+   face>=0&&(keys.length===face+2||name==='texture')?'face':
+   (name==='identifier'&&[geom,'geometry'].includes(keys.at(-2)))||name===geom?'geometry':
+   name==='condition'?'condition':'property'
+  const severity=custom||b!==undefined&&!['state','face','geometry','condition'].includes(code)?'warning':'error'
+  const alias=code==='face'?(name==='texture'?a:a?.texture):undefined
+  report(code,keys,a,b,severity,alias)
+ }
+ for(const k of ['description','components']){
+  if(obj(body[k]))visit(body[k],obj(target[k])?target[k]:{},[k])
+ }
+ // Match duplicate conditions by occurrence and let disjoint conditions move.
+ const before=list(body.permutations),after=list(target.permutations)
+ const byCondition=new Map()
+ for(const p of after){
+  const key=condition(p?.condition)
+  if(!byCondition.has(key))byCondition.set(key,{next:0,items:[]})
+  byCondition.get(key).items.push(p)
+ }
+ const missing=[]
+ for(const [i,p] of before.entries()){
+  const group=byCondition.get(condition(p?.condition))
+  const found=group?.items[group.next++]
+  if(found)visit(p,found,['permutations',i])
+  else missing.push([i,p])
+ }
+ if(missing.length){
+  const other=[...byCondition.values()].flatMap(g=>g.items.slice(g.next))
+  for(const [i,p] of missing){
+   if(other.length===1&&missing.length===1)visit(p,other[0],['permutations',i])
+   else report('permutation',['permutations',i],p,undefined,'error')
+  }
+ }
+}
+export async function audit(ctx,output,{signal,cache=new Map(),source,selection}={}){
  signal?.throwIfAborted()
  const raw=source||await analyze(ctx,{signal,cache,scripts:false})
  const roots=packs(output), files=new Map(),from=new Map(),to=new Map(),findings=[]
  let size=0,tick=performance.now()
- const add=(code,path,component='',severity='error')=>findings.push({code:'dist.'+code,path,component,severity,message:t(code)})
+ const add=(code,path,component='',severity='error',before,after,resource,loc)=>{
+  findings.push({code:'dist.'+code,path,component,severity,message:t(code),resource,openable:ctx.files.has(path),
+   before:preview(before),after:preview(after),line:loc?.line,column:loc?.column})
+ }
  for(const [kind,root] of [['BP',ctx.bp],['RP',ctx.rp]]){
   if(!root)continue
   const path=root+'/manifest.json',pack=roots.get(kind),original=read(ctx.files.get(path))
   if(!pack){add('pack',path);continue}
-  if(original?.header?.uuid&&pack.doc.header?.uuid!==original.header.uuid)add('uuid',path)
-  for(const dep of original?.dependencies instanceof Array?original.dependencies:[]){
-   if(dep?.uuid&&!pack.doc.dependencies?.some?.(d=>d?.uuid===dep.uuid))add('dependency',path,dep.uuid)
-  }
+  if(original?.header?.uuid&&lower(pack.doc.header?.uuid)!==lower(original.header.uuid))
+   add('uuid',path,'header.uuid','error',original.header.uuid,pack.doc.header?.uuid)
+  if(!selection?.kind||selection.kind===kind)dependencies(original,pack,roots,path,add,selection)
   for(const [p,data] of output){
    if(!p.startsWith(pack.prefix))continue
    const relative=p.slice(pack.prefix.length),dst=root+'/'+relative
@@ -109,20 +224,54 @@ export async function audit(ctx,output,{signal,cache=new Map(),source}={}){
  for(const [path,s] of files)if(blockPath(path,ctx.bp)&&s)readBlock(compiledCache.get(path)?.parsed.doc||read(s),to,path)
  const atlas=ctx.rp+'/textures/terrain_texture.json'
  const entries=read(ctx.files.get(atlas))?.texture_data||{},final=read(files.get(atlas))?.texture_data||{}
+ const models=indexModels(ctx,cache),checked=new Set(),images=new Map()
+ function checkTexture(alias,path){
+  if(typeof alias!=='string'||images.has(alias)||!Object.hasOwn(entries,alias))return
+  images.set(alias,null)
+  const local=paths(entries[alias]?.textures),out=paths(final[alias]?.textures)
+  const candidates=file=>['','.png','.jpg','.jpeg','.tga'].map(ext=>ctx.rp+'/'+file+ext)
+  const source=local.map(f=>candidates(f).find(p=>ctx.files.has(p))).filter(Boolean)
+  if(source.length)images.set(alias,source[0])
+  if(!Object.hasOwn(final,alias)){
+   if(!files.has(atlas)||files.get(atlas)!==null)add('alias',atlas,alias,'error',entries[alias],undefined,source[0])
+   return
+  }
+  const available=new Set(out.flatMap(candidates))
+  // An atlas may be rewritten to point to a generated texture. Only a proven
+  // local dependency which lost its target counts as a missing file.
+  for(const file of source)if(available.has(file)&&!files.has(file))add('image',path,alias,'error',file,undefined,file)
+  if(source.some(file=>!available.has(file))&&
+     (out.length<local.length||out.some(f=>!candidates(f).some(p=>files.has(p)))))
+   add('image',atlas,alias,'error',entries[alias].textures,final[alias]?.textures,source[0])
+ }
  for(const [id,{path,body}] of from){
+  if(performance.now()-tick>12){await delay();signal?.throwIfAborted();tick=performance.now()}
   const target=to.get(id)
-  if(!target){add('identifier',path,id);continue}
-  for(const key of Object.keys(body.components||{})){
-   if(!Object.hasOwn(target.body.components||{},key))add('component',path,key,key.startsWith('minecraft:')?'error':'warning')
+  if(!target){
+   if(!files.has(path)||files.get(path)!==null)add('identifier',path,id,'error',id,keyOf(read(files.get(path))))
+   continue
   }
-  for(const alias of aliases(body)){
-   if(!Object.hasOwn(entries,alias))continue
-   if(!Object.hasOwn(final,alias)){add('alias',atlas,alias);continue}
-   for(const file of paths(final[alias]?.textures)){
-    const candidates=['','.png','.jpg','.jpeg','.tga'].map(ext=>ctx.rp+'/'+file+ext)
-    if(candidates.some(p=>ctx.files.has(p))&&!candidates.some(p=>files.has(p)))add('image',path,file)
+  for(const c of [body.components,...list(body.permutations).map(p=>p?.components)]){
+   for(const visual of visualSets(c)){
+    const g=visual[geom]??visual.geometry
+    for(const [kind,name] of [['geometry',typeof g==='string'?g:g?.identifier],['culling',g?.culling],['culling_shape',g?.culling_shape]]){
+     if(typeof name!=='string')continue
+     const key=kind+':'+name,resource=models.get(key)
+     if(!resource||checked.has(key)||built.resources.has(key)||files.has(resource)&&files.get(resource)===null)continue
+     checked.add(key)
+     add('model',path,name,'error',name,undefined,resource)
+    }
+    for(const m of Object.values(visual[mat]||visual.material_instances||{}))checkTexture(m?.texture,path)
    }
+   const loot=c?.['minecraft:loot']
+   if(typeof loot==='string'&&ctx.files.has(ctx.bp+'/'+loot)&&!files.has(ctx.bp+'/'+loot))
+    add('missingFile',path,loot,'error',loot,undefined,ctx.bp+'/'+loot)
   }
+  const spans=cache.get(path)?.parsed?.spans
+  compareBlock(body,target.body,(code,keys,before,after,severity,alias)=>{
+   const loc=spans?.get(JSON.stringify(['minecraft:block',...keys]))
+   add(code,path,keys.join(' → '),severity,before,after,images.get(alias),loc)
+  })
  }
  const seen=new Set()
  for(const [compiled,list] of [[false,raw.results],[true,built.results]])for(const row of list){
@@ -130,7 +279,7 @@ export async function audit(ctx,output,{signal,cache=new Map(),source}={}){
   const key=JSON.stringify([row.path,row.code,row.keys||row.component,row.message])
   if(seen.has(key))continue
   seen.add(key)
-  findings.push({...row,compiled,edit:compiled?null:row.edit})
+  findings.push({...row,compiled,openable:ctx.files.has(row.path),edit:compiled?null:row.edit})
  }
  signal?.throwIfAborted()
  return {blocks:from.size,count:raw.count,findings,errors:findings.filter(x=>x.severity==='error').length,
@@ -138,45 +287,41 @@ export async function audit(ctx,output,{signal,cache=new Map(),source}={}){
   reused:raw.reused,index:inventory(ctx,raw)}
 }
 const caches=new WeakMap()
-export async function check(pr,output,signal){
+export async function check(pr,output,signal,selection){
  if(pr!==pr.app.project)throw Error('changed')
  const ctx=await snapshot(pr,{signal})
  if(!caches.has(pr))caches.set(pr,new Map())
- const report=await audit(ctx,output,{signal,cache:caches.get(pr)})
+ const report=await audit(ctx,output,{signal,cache:caches.get(pr),selection})
  if(pr!==pr.app.project)throw Error('changed')
  return report
 }
 
 // Keep the existing "increment on export" preference scoped to the export.
 // Decode fresh manifests. Never mutate the editor's map or pack versions.
-export function increment(output,transaction){
- const targets=packs(output),versions=new Map(),result=new Map(output)
- for(const {doc} of targets.values()){
-  const h=doc.header,v=h?.version
-  const next=Array.isArray(v)?v.slice():/^\d+\.\d+\.\d+$/.test(v)?v.split('.').map(Number):null
-  if(!h?.uuid||!next||next.length!==3||next.some(n=>!Number.isSafeInteger(n)||n<0||n>65535))throw Error('manifest')
-  const stored=transaction?.storage?.getItem('superior.export.'+h.uuid.toLowerCase())
-  if(stored&&/^\d+\.\d+\.\d+$/.test(stored)){
-   const prior=stored.split('.').map(Number)
-   if(prior.every(n=>n<=65535)&&(prior[0]-next[0]||prior[1]-next[1]||prior[2]-next[2])>0)
-    next.splice(0,3,...prior)
-  }
-  let i=2
-  while(i>=0&&next[i]===65535)next[i--]=0
-  if(i<0)throw Error('version')
-  next[i]++
-  h.version=Array.isArray(v)?next:next.join('.')
-  versions.set(h.uuid.toLowerCase(),next)
+import * as versionModule from './live-sync.js'
+const ledger=globalThis.LiveSync||versionModule.default
+function entries(output){
+ return Array.from(packs(output),([key,{doc:m,prefix}])=>{
+  if(typeof m.header?.uuid!=='string'||!m.header.uuid)throw Error('manifest')
+  return {key,m,prefix,id:m.header.uuid.toLowerCase()}
+ })
+}
+export function packIds(output){return entries(output).map(p=>p.id)}
+export function increment(output,transaction,history={},kind){
+ const result=new Map(output),targets=entries(output),previous=Object.create(null)
+ for(const {id} of targets){
+  const prior=ledger.highest(history[id],transaction?.storage?.getItem('superior.export.'+id))
+  if(prior.some(Boolean))previous[id]=prior
  }
- if(transaction?.storage)transaction.commit=()=>{
-  for(const [id,v] of versions)transaction.storage.setItem('superior.export.'+id,v.join('.'))
+ const versions=ledger.planVersions(targets,previous,'',kind)
+ for(const {prefix,m,id} of targets){
+  if(versions[id])result.set(prefix+'manifest.json',new TextEncoder().encode(JSON.stringify(m,null,2)+'\n'))
  }
- for(const {prefix,doc} of targets.values()){
-  for(const d of doc.dependencies||[]){
-   const v=versions.get(d?.uuid?.toLowerCase())
-   if(v)d.version=typeof d.version==='string'?v.join('.'):v
+ if(transaction){
+  transaction.versions=versions
+  transaction.commit=()=>{
+   for(const [id,v] of Object.entries(versions))transaction.storage?.setItem('superior.export.'+id,v.join('.'))
   }
-  result.set(prefix+'manifest.json',new TextEncoder().encode(JSON.stringify(doc,null,2)+'\n'))
  }
  return result
 }

@@ -94,8 +94,8 @@ export async function mobileOpenCopy(file){return hs({name:file.name,getFile:asy
   s=single(s,anchor,anchor+'if(i)await globalThis.SuperiorDefinitions?.apply(a);')
  s=script_import.patch(path.name,s)
  s=live_compile.patch(path.name,s)
- import block_export
- s=block_export.patch(path.name,s)
+ import block_export, write_queue
+ s=write_queue.patch(path.name,block_export.patch(path.name,s))
  (assets/'assets'/path.name).write_text(s)
 if Path('validator/multi.py').exists() and '--multi' in sys.argv:
  subprocess.run([sys.executable,'validator/multi.py',str(assets/'assets'/'main-eeb31a7b.js')],check=True)

@@ -15,7 +15,7 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyProduct("Superior Bridge")]
 [assembly: AssemblyCompany("IMe and hirxs")]
 [assembly: AssemblyVersion("0.1.0.1")]
-[assembly: AssemblyFileVersion("0.1.0.7")]
+[assembly: AssemblyFileVersion("0.1.0.8")]
 [assembly: AssemblyInformationalVersion("0.1.0-beta.1")]
 
 namespace BridgePC {
@@ -24,7 +24,7 @@ namespace BridgePC {
         const string Home = "https://" + VirtualDomain + "/";
         readonly WebView2 browser = new WebView2();
         readonly string profile;
-        bool checking, allowClose, loaded;
+        bool checking, allowClose, loaded, retried;
         int transfers;
 
         static string Say(string en, string es, string pt) {
@@ -117,8 +117,10 @@ namespace BridgePC {
                         Fail("WebView2: "+e.WebErrorStatus);
                 };
                 core.ProcessFailed+=(s,e)=>{
-                    if(e.ProcessFailedKind==CoreWebView2ProcessFailedKind.BrowserProcessExited||
-                       e.ProcessFailedKind==CoreWebView2ProcessFailedKind.RenderProcessExited)Fail(e.ProcessFailedKind.ToString());
+                    if(e.ProcessFailedKind==CoreWebView2ProcessFailedKind.RenderProcessExited){
+                        if(!allowClose&&!IsDisposed)BeginInvoke(new Action(()=>RecoverRenderer(core)));
+                    }else if(e.ProcessFailedKind==CoreWebView2ProcessFailedKind.BrowserProcessExited)
+                        Fail(e.ProcessFailedKind.ToString());
                 };
 #if BRIDGE_CHECKS
                 await ConfigureChecks(core);
@@ -161,6 +163,29 @@ namespace BridgePC {
             BeginInvoke(new Action(Close));
         }
 
+        void RecoverRenderer(CoreWebView2 core){
+            if(allowClose||IsDisposed)return;
+            string message=Say("The editor stopped. Unsaved changes may be lost.",
+                "El editor se detuvo. Es posible que se hayan perdido cambios sin guardar.",
+                "O editor parou. Alterações não salvas podem ter sido perdidas.");
+            if(retried||!loaded||transfers!=0){Fail(message);return;}
+            retried=true;
+#if !BRIDGE_CHECKS
+            if(MessageBox.Show(this,message+"\n"+Say("Reopen your saved workspace?",
+                "¿Volver a abrir tu espacio de trabajo guardado?",
+                "Reabrir seu espaço de trabalho salvo?"),"Superior Bridge",
+                MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes){
+                allowClose=true;
+                Close();
+                return;
+            }
+#endif
+            if(allowClose||IsDisposed)return;
+            loaded=false;
+            try {core.Reload();}
+            catch(Exception ex){Fail(ex.Message);}
+        }
+
         async void ClosingWindow(object sender,FormClosingEventArgs args) {
             if(allowClose||!loaded||args.CloseReason==CloseReason.WindowsShutDown)return;
             args.Cancel=true;
@@ -172,6 +197,7 @@ namespace BridgePC {
                     var query=browser.CoreWebView2.ExecuteScriptAsync("window.BridgePC?.closeState()");
                     if(await Task.WhenAny(query,Task.Delay(1800))==query)state=await query;
                 } catch(Exception) { state=""; }
+                if(allowClose||IsDisposed||!loaded)return;
                 if(state=="\"busy\""||transfers!=0){
                     MessageBox.Show(this,Say("Finish the file operation before closing.","Espera a que termine la operación antes de cerrar.","Aguarde a conclusão da operação antes de fechar."),"Superior Bridge");
                     return;
@@ -193,12 +219,25 @@ namespace BridgePC {
             var deferral=e.GetDeferral();
             e.Handled=true;
             transfers++;
+            // Correlate only with a pending Blob from the same editor document.
+            // No file path or file contents cross this channel.
+            var core=browser.CoreWebView2;
+            int page=liveDocument;
+            string uri=operation.Uri;
+            Action<string> notify=state=>{
+                if(!uri.StartsWith("blob:"+Home,StringComparison.Ordinal)||page!=liveDocument||IsDisposed)return;
+                try {if(EditorPage(core.Source))core.PostWebMessageAsString("SBD1\t"+uri+"\t"+state);}
+                catch(InvalidOperationException){}
+            };
+            notify("start");
             BeginInvoke(new Action(()=>{
                 bool started=false;
                 try {
                     string name=Path.GetFileName(e.ResultFilePath);
 #if BRIDGE_CHECKS
-                    e.ResultFilePath=TestOutput(name);
+                    string outputPath=TestOutput(name);
+                    if(outputPath==null){e.Cancel=true;notify("cancel");return;}
+                    e.ResultFilePath=outputPath;
 #else
                     using(var dialog=new SaveFileDialog()){
                         dialog.FileName=name;
@@ -206,7 +245,7 @@ namespace BridgePC {
                         dialog.AddExtension=false;
                         dialog.RestoreDirectory=true;
                         dialog.OverwritePrompt=true;
-                        if(dialog.ShowDialog(this)!=DialogResult.OK){e.Cancel=true;return;}
+                        if(dialog.ShowDialog(this)!=DialogResult.OK){e.Cancel=true;notify("cancel");return;}
                         e.ResultFilePath=dialog.FileName;
                     }
 #endif
@@ -215,12 +254,13 @@ namespace BridgePC {
                         if(operation.State==CoreWebView2DownloadState.InProgress)return;
                         operation.StateChanged-=changed;
                         transfers--;
+                        notify(operation.State==CoreWebView2DownloadState.Completed?"saved":"error");
                         if(operation.State==CoreWebView2DownloadState.Interrupted)
                             BeginInvoke(new Action(()=>DownloadError(operation.InterruptReason.ToString())));
                     };
                     operation.StateChanged+=changed;
                     started=true;
-                } catch(Exception ex) { e.Cancel=true;DownloadError(ex.Message); }
+                } catch(Exception ex) { e.Cancel=true;notify("error");DownloadError(ex.Message); }
                 finally { if(!started)transfers--;deferral.Complete(); }
             }));
         }

@@ -155,7 +155,9 @@ function renderPreview(parent){
  const {plan,payload,report}=preview;
  if(report){
   const box=create(parent,'section','','block-check')
-  SBBlockAssist.display(box,report)
+  SBBlockAssist.display(box,report,path=>{
+   if(!running&&close()&&project)SBBlockAssist.open(project,path)
+  },()=>run(()=>preview.payload?planQuick(preview.minimum):planSync(true)))
   if(report.findings.length)button(box,'reviewBlocks',()=>{setTimeout(()=>{if(close())QualityUI.open(project)},0)},false,SBBlockText('run'))
  }
  create(parent,'h3',payload?'Quick Deploy':t('preview'));
@@ -310,7 +312,7 @@ async function planQuick(minimum){
  const payload=await store.prepareDeploy(compiled,minimum);
  check(ticket);
  const report=await verifyBlocks(payload.files,false)
- check(ticket);preview={ticket,payload,report,rev:link.rev};
+ check(ticket);preview={ticket,payload,minimum,report,rev:link.rev};
 }
 let checked
 async function verifyBlocks(files,auto){
@@ -372,13 +374,7 @@ async function select(){
  else service.watch(link.mode==='watch');
  render();
 }
-async function exclusive(action){
- if(!navigator.locks)return action();
- return navigator.locks.request('superior-live-sync',{ifAvailable:true},lock=>{
-  if(!lock)throw Error('busy');
-  return action();
- });
-}
+const exclusive=action=>store.exclusive(action);
 async function run(action){
  if(running||!key||!link)return;
  running=true;problem=null;notice=null;

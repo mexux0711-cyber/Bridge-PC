@@ -43,6 +43,7 @@ namespace BridgePC {
         string TestOutput(string name) {
             if(name!=Path.GetFileName(name)||String.IsNullOrWhiteSpace(name))throw new IOException("Unsafe file name");
             Log("Download "+name);
+            if(name=="CancelTest.mcaddon")return null;
             return Path.Combine(output,name);
         }
 
@@ -143,6 +144,7 @@ namespace BridgePC {
             await Snap("ui-gallery");
             await Step("Select the HUD template",@"
               studio.querySelector('.cards .sample .thumb.hud').closest('button').click();
+              if(BridgePC.closeState()==='ready')throw Error('Designer draft not protected');
             ");
             await Until("studio.querySelector('.sbc-stage [data-id=gem] canvas')?.width===16");
             await Step("Inspect the HUD surface",@"
@@ -190,6 +192,17 @@ namespace BridgePC {
             await Task.Delay(1000);
             await Snap("welcome");
             await CheckTargets();
+            await Step("Cancel a native download, block simultaneous saves, then save a Blob",@"
+              const cancelled=BridgePC.saveDownload(new Uint8Array([1]),'CancelTest.mcaddon');
+              if(BridgePC.closeState()!=='busy')throw Error('Close during Save As');
+              const blocked=await BridgePC.saveDownload(new Uint8Array([2]),'ShouldNotSave.mcpack').then(()=>false,()=>true);
+              if(!blocked||await cancelled!==false)throw Error('Cancellation not propagated');
+              if(!await BridgePC.saveDownload(new Blob(['test bytes']),'SavedTest.mcpack'))throw Error('Save failed');
+            ");
+            if(transfers!=0||File.Exists(Path.Combine(output,"CancelTest.mcaddon"))||
+               File.Exists(Path.Combine(output,"ShouldNotSave.mcpack"))||
+               File.ReadAllText(Path.Combine(output,"SavedTest.mcpack"))!="test bytes")
+                throw new IOException("Incorrect native save outcome");
             await Step("Create a local project",@"
               await CreationFiles.quick(editor,{name:'Luna',namespace:'luna',author:'Test',scripts:true});
               if(editor.project.name!=='Luna'||!editor.project.isLocal) throw Error('Missing project');
@@ -197,6 +210,29 @@ namespace BridgePC {
               if(!await BridgePC.saveBackup())throw Error('Could not save');
             ");
             await Downloaded("brproject");
+            await Step("Protect an active file write and roll back the version on Save As cancellation",@"
+              let release;
+              const held=new Promise(resolve=>release=resolve);
+              const handle={name:'held',isVirtual:true,idbKey:'hold',
+                createWritable:async()=>({write:async()=>held,close:async()=>{}})};
+              const writing=editor.fileSystem.write(handle,'data');
+              try{
+                if(BridgePC.closeState()!=='busy')throw Error('Close during file write');
+              }finally{release();await writing}
+              const uuid=crypto.randomUUID(),versions={[uuid]:[1,0,1]};
+              const before=JSON.stringify(await LiveState.known([uuid]));
+              const deliver=name=>LiveState.exportPack(editor.project,true,async tx=>{
+                if(BridgePC.closeState()!=='busy')throw Error('Close during compilation');
+                tx.versions=versions;
+                return new Uint8Array(100);
+              },bytes=>LiveState.download(new Blob([bytes]),name));
+              if(await deliver('CancelTest.mcaddon')!==false)throw Error('Cancellation not returned');
+              if(JSON.stringify(await LiveState.known([uuid]))!==before)throw Error('Version consumed');
+              if(!await deliver('CommittedTest.mcpack'))throw Error('Save not returned');
+              if((await LiveState.known([uuid]))[uuid].join('.')!=='1.0.1')throw Error('Wrong version');
+            ");
+            if(new FileInfo(Path.Combine(output,"CommittedTest.mcpack")).Length!=100)
+                throw new IOException("Version receipt without a file");
             await Until("document.querySelector('#pc-toolbar .pc-files + #live-status:not([hidden]) + .pc-utility')");
             await Step("Live Sync toolbar",@"
                 const icon=document.querySelector('#live-status');
@@ -230,9 +266,13 @@ namespace BridgePC {
                 }
             ");
             await JS("window.oldPage=true");
-            browser.CoreWebView2.Reload();
+            // Exercise the retry path against the disposable profile without
+            // forcing a crash in the installed WebView2 runtime.
+            RecoverRenderer(core);
             await Until("!window.oldPage && window.issues");
             await Ready();
+            if(!loaded||!retried)throw new Exception("Renderer recovery did not finish");
+            Log("Simulated renderer recovery and real document reload OK");
             await Step("Reopen and read",@"
               if(!editor.projectManager.getProject('Luna'))throw Error('Missing saved project');
               await editor.projectManager.selectProject('Luna');

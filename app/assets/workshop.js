@@ -38,14 +38,8 @@ function close(){dialog.close()}
 globalThis.SBEndWorkshop=()=>{if(dialog.open&&!creator.locked())close()}
 async function exportPack(pr,kind){
  await creator.protect(async()=>{
-  const {mobileCompile}=await import('/assets/main-eeb31a7b.js')
-  const bytes=await mobileCompile(pr,true,kind)
-  if(!bytes||project()!==pr)return
-  const a=document.createElement('a')
-  a.download=pr.name+'-'+kind+'.mcpack'
-  a.href=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}))
-  a.click()
-  setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+  const {mobileDeliver}=await import('/assets/main-eeb31a7b.js')
+  await mobileDeliver(pr,kind)
  })
 }
 $('#close').onclick=()=>{if(!creator.locked())close()};

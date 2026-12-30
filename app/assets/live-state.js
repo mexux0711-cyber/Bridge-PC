@@ -88,34 +88,121 @@ async function disconnect(io,key,link){
  if(all.filter(x=>x.root?.id===id).length===1)await io.release?.(id);
  return next;
 }
-async function prepareDeploy(compiled,minimum){
- const {packs}=api.output(compiled),previous={};
- for(const p of packs)previous[p.id]=await transaction((l,j,v)=>v.get(p.id));
- return api.deploy(compiled,previous,minimum);
-}
-async function send(io,key,link,payload,valid){
- for(const [id,version] of Object.entries(payload.versions)){
-  const reserved=await transaction((l,j,v)=>v.get(id));
-  if(reserved){
-   const i=version.findIndex((n,index)=>n!==reserved[index]);
-   if(i<0||version[i]<reserved[i])throw Error('changed');
+// Merge legacy export strings and deployment arrays lazily, per UUID. A pending
+// receipt survives process death between the external handoff and local commit.
+const legacy=id=>localStorage.getItem('superior.export.'+id);
+async function known(ids){
+ const values=Object.create(null);
+ await transaction((l,j,v)=>{
+  for(const id of ids){
+   const prior=v.get(id),pending=v.get('pending:'+id);
+   pending.onsuccess=()=>{values[id]=api.highest(prior.result,pending.result,legacy(id))};
   }
- }
- const blob=await api.archive(payload.files);
- if(!valid())throw Error('changed');
- const detail=payload.packs.map(p=>p.key+' '+payload.versions[p.id].join('.')).join(' · ');
- // Reserve version numbers before crossing the Android process boundary. A return
- // from the activity cannot tell us whether Minecraft accepted the new packs.
- const state=await update(key,add(link,'prepared',payload.files.size,detail),(j,v)=>{
-  for(const [id,version] of Object.entries(payload.versions))v.put(version,id);
  });
- if(!valid())throw Error('changed');
- const name='SuperiorBridge-'+Date.now()+'.mcaddon';
- if(io?.deploy&&await io.deploy(blob,name))return update(key,add(state,'sent',0,detail));
+ return values;
+}
+async function reserve(versions){
+ let stale=false;
+ try{
+  await transaction((l,j,v)=>{
+   for(const [id,value] of Object.entries(versions)){
+    const prior=v.get(id),pending=v.get('pending:'+id);
+    pending.onsuccess=()=>{
+     if(api.compare(value,api.highest(prior.result,pending.result,legacy(id)))<=0){
+      stale=true;v.transaction.abort();return;
+     }
+     v.put(value,'pending:'+id);
+    };
+   }
+  },true);
+ }catch(err){throw stale?Error('changed'):err}
+}
+async function settle(versions,saved){
+ await transaction((l,j,v)=>{
+  for(const [id,value] of Object.entries(versions)){
+   const pending=v.get('pending:'+id);
+   pending.onsuccess=()=>{
+    if(pending.result&&api.compare(value,pending.result)===0){
+     if(saved)v.put(value,id);
+     v.delete('pending:'+id);
+    }
+   };
+  }
+ },true);
+ if(saved)for(const [id,value] of Object.entries(versions)){
+  try{localStorage.setItem('superior.export.'+id,api.highest(value,legacy(id)).join('.'))}catch{}
+ }
+}
+let delivering=false;
+async function deliver(versions,write){
+ if(delivering)throw Error('busy');
+ delivering=true;
+ try{
+  if(versions)await reserve(versions);
+  let saved=false;
+  try{saved=await write();return saved}
+  finally{if(versions)await settle(versions,!!saved)}
+ }finally{delivering=false}
+}
+function bind(tx){
+ const versions=tx.versions;
+ tx.commit=()=>deliver(versions,()=>true);
+}
+let exporting=false;
+async function exclusive(action){
+ if(exporting)throw Error('busy');
+ exporting=true;
+ try{
+  if(!navigator.locks)return await action();
+  return await navigator.locks.request('superior-live-sync',{ifAvailable:true},lock=>{
+   if(!lock)throw Error('busy');
+   return action();
+  });
+ }finally{exporting=false}
+}
+async function exportPack(project,enabled,compile,write){
+ return exclusive(async()=>{
+  const tx=enabled?{storage:localStorage}:null;
+  while(project.app.project===project){
+   let bytes;
+   try{bytes=await compile(tx)}
+   catch(err){if(err.message==='recheck')continue;throw err}
+   if(!bytes)return false;
+   if(bytes.length<25||project.app.project!==project)throw Error('changed');
+   return deliver(tx?.versions,()=>{
+    if(project.app.project!==project)throw Error('changed');
+    return write(bytes);
+   });
+  }
+  throw Error('changed');
+ });
+}
+async function download(blob,name){
+ if(globalThis.BridgePC?.saveDownload)return BridgePC.saveDownload(blob,name);
+ if(globalThis.AndroidSaveDownload)return AndroidSaveDownload(blob,name);
  const a=document.createElement('a');
  a.href=URL.createObjectURL(blob);a.download=name;a.click();
  setTimeout(()=>URL.revokeObjectURL(a.href),60000);
- return update(key,add(state,'download',0,detail));
+ return true; // Browser-only preview. The hosts use completion callbacks above.
 }
-globalThis.LiveState=Object.freeze({get,update,add,sync,undo,recover,disconnect,prepareDeploy,send});
+async function prepareDeploy(compiled,minimum){
+ const {packs}=api.output(compiled);
+ return api.deploy(compiled,await known(packs.map(p=>p.id)),minimum);
+}
+async function send(io,key,link,payload,valid){
+ const blob=await api.archive(payload.files);
+ if(!valid())throw Error('changed');
+ const detail=payload.packs.map(p=>p.key+' '+payload.versions[p.id].join('.')).join(' · ');
+ const name='SuperiorBridge-'+Date.now()+'.mcaddon';
+ let state;
+ const status=await deliver(payload.versions,async()=>{
+  if(!valid())throw Error('changed');
+  state=await update(key,add(link,'prepared',payload.files.size,detail));
+  if(!valid())throw Error('changed');
+  if(io?.deploy&&await io.deploy(blob,name))return 'sent';
+  return await download(blob,name)?'download':false;
+ });
+ return update(key,add(state,status||'cancelled',0,detail));
+}
+globalThis.LiveState=Object.freeze({busy:()=>delivering||exporting,get,update,add,sync,undo,recover,disconnect,known,bind,download,exportPack,exclusive,prepareDeploy,send});
 })();

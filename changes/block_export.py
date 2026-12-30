@@ -12,9 +12,9 @@ def patch(name, source):
     replace('async package(e,cards,portable=false){', 'async package(e,cards,portable=false,review){')
     anchor='portable&&superiorPortableNames(Object.keys(t)),new Promise((i,n)=>Ro(t,{level:6}'
     replace(anchor, 'portable&&superiorPortableNames(Object.keys(t)),review&&(t=await review(t)),t===null?null:new Promise((i,n)=>Ro(t,{level:6}')
-    replace('async function mobileCompile(project){', 'async function mobileCompile(project,review=false,kind){')
+    replace('async function mobileCompile(project){', 'async function mobileCompile(project,review=false,kind,tx){')
     replace('return new rn(folder).package()}',
-            'return new rn(folder).package(undefined,undefined,false,review?table=>SBBlockAssist.packageReview(project,table,kind):null)}')
+            'return new rn(folder).package(undefined,undefined,false,review?table=>SBBlockAssist.packageReview(project,table,kind,tx):null)}')
     # Delay the original opt-in version increment until the export has been reviewed.
     # Bump the copies in the output only. Cancel leaves both project manifests untouched.
     start=source.index('async function Rr(){')
@@ -27,17 +27,34 @@ def patch(name, source):
  const app=await d.getApp(),project=app.project;
  const available=project.config.getAvailablePacks();
  if(!("behaviorPack" in available||"resourcePack" in available))return superiorOtherExport();
- const bump=(b?.projects?.incrementVersionOnExport??j.value)?{storage:localStorage}:null;
  app.windows.loadingWindow.open();
  try{
-  await(await project.createDashService("production")).build();
-  const t=new rn(await project.fileSystem.getDirectoryHandle("builds/dist",{create:!0}));
-  const i=project.config.resolvePackPath(void 0,`builds/${project.name}.mcaddon`);
-  const bytes=await t.package(undefined,undefined,false,table=>SBBlockAssist.packageReview(project,table,null,bump));
-  if(bytes&&app.project===project){await Ji(i,bytes,app.fileSystem);bump?.commit?.()}
+  await LiveState.exportPack(project,superiorAuto(),tx=>mobileCompile(project,true,null,tx),async bytes=>{
+   const i=project.config.resolvePackPath(void 0,`builds/${project.name}.mcaddon`);
+   if(!bn&&!j.value){await Ji(i,bytes,app.fileSystem);return true}
+   const saved=await LiveState.download(new Blob([bytes],{type:"application/octet-stream"}),se(i));
+   if(saved&&j.value&&app.project===project){
+    try{await app.fileSystem.writeFile(i,bytes)}catch(err){console.warn(err)}
+   }
+   return saved;
+  });
  }catch(err){console.error(err);new z({description:BridgeLocale.text("No se pudo exportar. Abre Revisar y comprueba los archivos del proyecto.")})}
  finally{app.windows.loadingWindow.close()}
+}
+function superiorAuto(){return b?.projects?.incrementVersionOnExport??j.value}
+export function mobileDeliver(project,kind){
+ const name=project.name+(kind?"-"+kind+".mcpack":".mcaddon");
+ return LiveState.exportPack(project,superiorAuto(),tx=>mobileCompile(project,true,kind,tx),
+   bytes=>LiveState.download(new Blob([bytes],{type:"application/octet-stream"}),name));
 }''')
     anchor='async function Bd(){const{languages:s}=await M();'
     replace(anchor,anchor+'globalThis.SBBlockAssist?.editor(await M(),()=>d.getApp());')
+    source += '\nimport * as superiorCodeRescue from "../code-rescue.js";\n'
+    anchor='this.initialVersionId=this.editorModel.getAlternativeVersionId(),this.modelLoaded.dispatch()'
+    replace(anchor,anchor.replace('this.modelLoaded','await superiorCodeRescue.opened(this,p),this.modelLoaded'))
+    replace('Cd(this),this.fileDidChange()', 'Cd(this),this.fileDidChange(),superiorCodeRescue.changed(this)')
+    anchor='onDestroy(){var t;this.disposables.forEach(i=>i==null?void 0:i.dispose()),(t=this.editorModel)'
+    replace(anchor,anchor.replace('var t;', 'var t;superiorCodeRescue.detach(this);'))
+    replace('const t=await this.writeFile(this.editorModel.getValue());d.eventSystem.dispatch("modifiedProject",null),t&&(this.setIsUnsaved(!1),this.initialVersionId=this.editorModel.getAlternativeVersionId())',
+            'if(await superiorCodeRescue.persist(this))d.eventSystem.dispatch("modifiedProject",null)')
     return source

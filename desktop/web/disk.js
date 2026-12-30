@@ -2,12 +2,46 @@
 (() => {
  'use strict';
  const tr = message => BridgeLocale.text(message);
- let app, working=false;
- const busy=()=>working||!!window.workshopBusy?.()||!!window.LiveSyncUI?.busy();
+ let app, working=false, pending=null;
+ const channel=window===window.top&&window.chrome?.webview;
+ const busy=()=>working||!!pending||!!window.workshopBusy?.()||!!window.LiveSyncUI?.busy()||!!window.SBDesigner?.busy();
  const edited=()=>!!app?.projects?.some(pr=>pr.tabSystems.some(t=>t.hasUnsavedTabs));
  // The workshop also holds drafts that the file editor cannot see.
- const workshopOpen=()=>Array.from(document.querySelectorAll('[data-bridge-pc]'))
+ const workshopOpen=()=>!!window.SBStudio?.active()||Array.from(document.querySelectorAll('[data-bridge-pc]'))
   .some(host=>host.shadowRoot?.querySelector('dialog[open]'));
+ // On Windows a click only requests a chooser. A completed transfer is the
+ // sole success signal, including when a second export is requested rapidly.
+ function settle(url,state){
+  if(!pending||url!==pending.url)return;
+  clearTimeout(pending.timer);
+  if(state==='start')return;
+  const {resolve,reject}=pending;
+  pending=null;
+  URL.revokeObjectURL(url);
+  if(state==='saved'||state==='cancel')resolve(state==='saved');
+  else reject(Error(tr('No se pudo completar la acción.')));
+ }
+ if(channel)channel.addEventListener('message',({data})=>{
+  if(typeof data!=='string'||!data.startsWith('SBD1\t'))return;
+  const [,url,state]=data.split('\t');
+  settle(url,state);
+ });
+ async function saveDownload(bytes,name){
+  if(pending)throw Error(tr('Espera a que termine la operación anterior.'));
+  const link=document.createElement('a');
+  const url=URL.createObjectURL(bytes instanceof Blob?bytes:new Blob([bytes],{type:'application/octet-stream'}));
+  link.href=url;
+  link.download=name;
+  if(!channel){
+   link.click();
+   setTimeout(()=>URL.revokeObjectURL(url),30000);
+   return true;
+  }
+  return new Promise((resolve,reject)=>{
+   pending={url,resolve,reject,timer:setTimeout(()=>settle(url,'error'),30000)};
+   try{link.click()}catch{settle(url,'error')}
+  });
+ }
  const ready=async()=>{
   const core=await import('/assets/main-eeb31a7b.js');
   app=await core.A.getApp();
@@ -28,7 +62,7 @@
   if(!file)return false;
   if(!/\.brproject$/i.test(file.name))throw Error(tr('Elige una copia que termine en .brproject.'));
   const {mobileOpenCopy}=await ready();
-  if(edited()){
+  if(edited()||window.SBStudio?.active()){
    const messages={
     es:'Guarda los archivos abiertos antes de importar la copia.',
     pt:'Salve os arquivos abertos antes de importar a cópia.',
@@ -66,16 +100,13 @@
    if(edited()&&!confirm(tr('Guarda primero los archivos abiertos. La copia incluye las fichas del taller y los dibujos guardados. El .mcaddon sirve para jugar.')))return false;
    const bytes=await mobileBackup(pr,CreationFiles.backupCards(pr));
    if(!bytes?.length)throw Error(tr('No se pudo completar la acción.'));
-   const link=document.createElement('a');
-   link.href=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));
-   link.download=pr.name+'.brproject';
-   link.click();
-   setTimeout(()=>URL.revokeObjectURL(link.href),30000);
-   return true;
+   return saveDownload(bytes,pr.name+'.brproject');
   });
  }
  globalThis.BridgePC=Object.freeze({
+  ...(channel?{saveDownload}:{}),
   openProject,saveBackup,openFolder:()=>exclusive(()=>BridgeWorkspace.openFolder()),
-  closeState:()=>busy()?'busy':edited()||workshopOpen()||app?.taskManager?.hasRunningTasks?'unsaved':'ready'
+  closeState:()=>busy()||app?.fileSystem?.savingQueue?.size||window.LiveState?.busy?.()
+   ?'busy':edited()||workshopOpen()||app?.taskManager?.hasRunningTasks?'unsaved':'ready'
  });
 })();

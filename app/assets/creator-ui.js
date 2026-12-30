@@ -76,13 +76,8 @@ async function exportAddon(pr){
  await protect(async()=>{
   status(tr('Compilando los archivos guardados…'));
   try{
-   const {mobileCompile}=await import('/assets/main-eeb31a7b.js');
-   const bytes=await mobileCompile(pr,true);
-   if(!bytes){status(tr('Cancelar'));return}
-   if(!bytes?.length||bytes.length<25)throw Error();
-   const a=document.createElement('a');a.download=pr.name+'.mcaddon';
-   a.href=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));a.click();URL.revokeObjectURL(a.href);
-   status(tr('Elige dónde guardar el add-on en Android.'));
+   const {mobileDeliver}=await import('/assets/main-eeb31a7b.js');
+   status(tr(await mobileDeliver(pr)?'Archivo exportado':'Cancelar'));
   }catch{throw Error(tr('No se pudo exportar. Abre Revisar y comprueba los archivos del proyecto.'))}
  });
 }

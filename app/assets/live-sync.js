@@ -70,21 +70,39 @@ function output(compiled){
  }
  return {files,packs};
 }
-// Generate an import-only version. Never edit the compiler's map or Script API versions.
-function deploy(compiled,previous={},minimum=''){
- const {files,packs}=output(compiled),versions={};
- for(const p of packs){
-  const floor=minimum?version(minimum):p.v;
-  versions[p.id]=next(max(max(p.v,version(previous[p.id]||p.v)),floor));
+// One planner for export copies and Quick Deploy. Keep the input manifests untouched.
+function highest(...values){
+ let best=[0,0,0];
+ for(const value of values){
+  try{best=max(best,version(value))}catch{} // A corrupt historical record is not a valid floor.
  }
- for(const {m,id,key} of packs){
+ return best;
+}
+function planVersions(packs,previous={},minimum='',kind){
+ const versions=Object.create(null),pairs=new Map();
+ for(const {id,key,m} of packs){
+  if(!id||pairs.has(id))fail('duplicate',key);
+  pairs.set(id,m);
+  const current=version(m.header.version);
+  if(!kind||kind===key)versions[id]=next(highest(current,previous[id],minimum?version(minimum):null));
+ }
+ for(const {m,id} of packs){
+  if(!versions[id])continue;
   m.header.version=formatted(versions[id],m.header.version);
   for(const mod of m.modules)mod.version=formatted(versions[id],mod.version??m.header.version);
   for(const dep of m.dependencies||[]){
-   if(dep.uuid&&versions[lower(dep.uuid)])dep.version=formatted(versions[lower(dep.uuid)],dep.version);
+   if(!dep.uuid||dep.module_name)continue;
+   const target=lower(dep.uuid);
+   // A single .mcpack must not depend on an unissued revision of its companion.
+   const v=versions[target]||(pairs.has(target)&&previous[target]);
+   if(v)dep.version=formatted(version(v),dep.version);
   }
-  files.set(key+'/manifest.json',enc.encode(JSON.stringify(m,null,2)+'\n'));
  }
+ return versions;
+}
+function deploy(compiled,previous={},minimum=''){
+ const {files,packs}=output(compiled),versions=planVersions(packs,previous,minimum);
+ for(const {m,key} of packs)files.set(key+'/manifest.json',enc.encode(JSON.stringify(m,null,2)+'\n'));
  return {files,packs,versions};
 }
 async function archive(files){
@@ -251,7 +269,7 @@ async function apply(io,plan,journal,valid=()=>true){
   throw err;
  }
 }
-const api={output,deploy,archive,preview,apply,restore,reload,sha,version,gameFile,resolve};
+const api={output,deploy,planVersions,highest,compare,archive,preview,apply,restore,reload,sha,version,gameFile,resolve};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 else globalThis.LiveSync=Object.freeze(api);
 })();

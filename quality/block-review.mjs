@@ -36,6 +36,78 @@ assert(lost.errors>=2)
 edited['minecraft:block'].description.identifier='dr:changed'
 bad.set(path,bytes(JSON.stringify(edited)))
 assert((await audit(source,bad)).findings.some(x=>x.code==='dist.identifier'))
+// Partial failures must remain distinguishable from the working package.
+{
+ const variant=structuredClone(block),b=variant['minecraft:block']
+ const floorPath=bp+'/blocks/refurbished/testa/tdtd.json',atlas=rp+'/textures/terrain_texture.json'
+ b.components['minecraft:material_instances'].up={texture:'dr_top',render_method:'opaque',ambient_occlusion:0.5}
+ b.components['minecraft:geometry']={identifier:'geometry.slab',culling:'dr:cull'}
+ b.components['minecraft:tags']=['dr:wood','dr:floor']
+ b.description.states={'dr:special':[false,true]}
+ b.permutations=[{condition:"q.block_state('dr:special') == true",components:{'minecraft:light_emission':14}},
+  {condition:"q.block_state('dr:special') == false",components:{'minecraft:light_emission':2}}]
+ const src={...source,files:new Map(source.files)}
+ src.files.set(floorPath,JSON.stringify(variant))
+ src.files.set(atlas,JSON.stringify({texture_data:{dr_tdtd:{textures:'textures/blocks/a'},dr_top:{textures:{variations:[{path:'textures/top'}]}}}}))
+ src.files.set(rp+'/textures/top.png',null)
+ src.files.set(rp+'/models/blocks/slab.geo.json',JSON.stringify({'minecraft:geometry':[{description:{identifier:'geometry.slab'}}]}))
+ src.files.set(rp+'/block_culling/cull.json',JSON.stringify({'minecraft:block_culling_rules':{description:{identifier:'dr:cull'}}}))
+ const out=new Map([...src.files].map(([p,s])=>[p.replace(bp,'X BP').replace(rp,'Y RP'),bytes(s??'pixels')]))
+ const probe=async (change,mutate=()=>{})=>{
+  const doc=structuredClone(variant),next=new Map(out)
+  change(doc['minecraft:block'])
+  next.set(path,bytes(JSON.stringify(doc,null,2)))
+  mutate(next)
+  return (await audit(src,next)).findings.filter(x=>x.code.startsWith('dist.'))
+ }
+ assert.deepEqual(await probe(v=>{
+  v.components=Object.fromEntries(Object.entries(v.components).reverse())
+  v.components['minecraft:tags'].reverse()
+  v.permutations[0].condition="query.block_state( 'dr:special' )==true"
+  v.permutations.reverse()
+ }),[])
+ const face=await probe(v=>delete v.components['minecraft:material_instances'].up)
+ assert.equal(face[0]?.code,'dist.face')
+ assert.equal(face[0].path,floorPath)
+ assert.equal(face[0].resource,rp+'/textures/top.png')
+ assert.match(face[0].before,/dr_top/)
+ assert.equal(face[0].after,undefined)
+ assert.equal(face[0].edit,undefined)
+ const gone=await probe(v=>{delete v.description.states;delete v.permutations})
+ for(const code of ['dist.state','dist.permutation'])assert(gone.some(x=>x.code===code),code)
+ for(const [change,code] of [
+  [v=>delete v.components['minecraft:material_instances'].up.texture,'face'],
+  [v=>delete v.components['minecraft:material_instances'].up.ambient_occlusion,'property'],
+  [v=>v.permutations[1].condition="q.block_state('dr:other')==false",'condition'],
+  [v=>delete v.permutations[0].components['minecraft:light_emission'],'component'],
+  [v=>v.components['minecraft:geometry'].identifier='geometry.changed','geometry'],
+  [v=>v.description.states['dr:special'].pop(),'state'],
+  [v=>delete v.components['minecraft:geometry'].culling,'property']
+ ])assert((await probe(change)).some(r=>r.code==='dist.'+code),code)
+ for(const [lost,code] of [['textures/top.png','image'],['models/blocks/slab.geo.json','model'],['block_culling/cull.json','model']]){
+  const rows=await probe(()=>{},next=>next.delete('Y RP/'+lost))
+  assert(rows.some(r=>r.code==='dist.'+code&&r.resource===rp+'/'+lost),lost)
+ }
+ const manifestBP=JSON.parse(src.files.get(bp+'/manifest.json')),manifestRP=JSON.parse(src.files.get(rp+'/manifest.json'))
+ manifestBP.dependencies=[{uuid:manifestRP.header.uuid,version:[1,0,0]},{module_name:'@minecraft/server',version:'2.0.0'}]
+ src.files.set(bp+'/manifest.json',JSON.stringify(manifestBP))
+ const dep=await probe(()=>{},next=>{
+  manifestBP.dependencies.pop()
+  manifestBP.dependencies[0].version=[1,0,3]
+  next.set('X BP/manifest.json',bytes(JSON.stringify(manifestBP)))
+ })
+ assert(dep.some(r=>r.code==='dist.dependency'&&r.component==='@minecraft/server'))
+ assert(dep.some(r=>r.code==='dist.dependencyVersion'))
+ const selection={kind:'BP',history:{[manifestRP.header.uuid]:[1,0,3]}}
+ const staged=new Map(out)
+ staged.set('X BP/manifest.json',bytes(src.files.get(bp+'/manifest.json')))
+ const individual=(await load('block-review')).increment(staged,{},selection.history,'BP')
+ const mismatches=async options=>(await audit(src,individual,options)).findings.filter(r=>r.code==='dist.dependencyVersion')
+ assert.equal((await mismatches({selection})).length,0)
+ assert.equal((await mismatches({})).length,1)
+ selection.history[manifestRP.header.uuid]=[1,0,4]
+ assert.equal((await mismatches({selection})).length,1)
+}
 const cached=new Map()
 await audit(source,output,{cache:cached})
 assert((await audit(source,output,{cache:cached})).reused>0)
