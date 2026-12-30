@@ -37,7 +37,7 @@ namespace BridgePC {
                 active=0;
                 foreach(int pid in cpu.Keys)try{
                     using(var p=Process.GetProcessById(pid))if(p.ProcessName=="msedgewebview2"&&!p.HasExited)active++;
-                }catch(ArgumentException){}
+                }catch(ArgumentException){}catch(InvalidOperationException){} // Process exited between lookup and ProcessName.
                 if(active==0)break;
                 System.Threading.Thread.Sleep(100);
             }

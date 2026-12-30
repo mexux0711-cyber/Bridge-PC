@@ -6,6 +6,14 @@
 
 Create Minecraft Bedrock add-ons on Windows with Superior Bridge. The editor, workshop and schemas work offline. This desktop edition shares its editor with the [Android project](https://github.com/mexux0711-cyber/Bridge-Movile).
 
+## Windows Beta 1 r8 · Stability review
+
+Automatic exports and Quick Deploy share the last issued version for each pack on this device. Check individual faces, states and permutations before exporting. If a text save fails, keep the tab open and use **Save As** to keep a copy of the current edits.
+
+[Recovery and export guide](quality/STABILITY.md) · [Test results](quality/STABILITY-RESULTS.md) · [Review files and checksums](desktop/STABILITY-RELEASE.md) · [Windows measurements](desktop/checks/MEASURE.md) · [Build and test](BUILD.md)
+
+This review branch is paired with Android Beta 17.1. The public downloads below refer to the last published build.
+
 ## Windows Beta 1 r7 · Custom blocks
 
 Open **Create → Block** to draw a texture, choose a material for each face and rotate the preview. Project Diagnostics can help repair an older block. Review the changes before saving or exporting.

@@ -1,5 +1,13 @@
 # Superior Bridge for Windows changelog
 
+## Windows Beta 1 r8 · Review candidate · 30 December 2026
+
+- Merge local automatic export and Quick Deploy history by pack UUID. Keep source versions intact, prevent overlapping handoffs and release cancelled reservations.
+- Compare partial block output, including face textures, states, conditions, permutations and resource links. Inspect differences, open the source and rebuild for a new review.
+- Preserve typed array ranges and positioned writes. Release queued writers on failure. Protect edits made during an outstanding save, guard against external changes and offer private recovery drafts in the text editor.
+- Wait for WebView2 download completion, guard closure during writes and let the user retry after renderer failure.
+- [Scope, recovery steps and reproducible checks](quality/STABILITY.md).
+
 ## 0.1.0-beta.1 r7 · Windows x64 · 29 December 2026
 
 - Route Blank, Basic, Custom Geometry, Ore and simple block files through version-aware presets. Pair geometry with materials and use the correct type for shadow intensity.

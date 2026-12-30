@@ -128,6 +128,7 @@
     "checks3.cjs": "3f1c9fce1de9bc030bcc4de8e499a2d32def57bf4293bf7ec954d6a506bbef9d",
     "community.json": "4f64103afc9f0ea978679fc49975e017cb80e8a5c577ed53d528ff50fa84749f",
     "dependencies.json": "05386ee6b94f818926f86a30d4ed9564b3f2dc43b55aa6805d3772f540a8313a",
+    "quality/archive-stress.py": "f6c3f814358baafb0e156ab116b62a69147141669ea5732a6b9836fa5ce3c047",
     "quality/artifacts.py": "bc252b2e57c8c1d62e41ad18eb9b4438fa9d4f05296451105b9a178c024ed494",
     "quality/bench.mjs": "85c7062f7a32ed3b465626dc6573166180db230dc31ad2d36ff62075a5017e44",
     "quality/block-deploy.py": "61b0f6025e4b63ea1ca873e22a6870af25e1cd357b6ef40b9f43f20c77f36c07",
