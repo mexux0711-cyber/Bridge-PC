@@ -1,12 +1,14 @@
 # Superior Bridge · Creator guide
 
+For version numbers, export checks and interrupted saves, see the [export and recovery guide](quality/STABILITY.md). Confirm imports in Minecraft. Export history and recovery drafts stay on each device.
+
 ## Create a custom block
 
 Start with [the block workshop](quality/BLOCKS.md). The walkthrough covers the first texture, a 3D preview, migration, shadow intensity, missing materials and the export review.
 
-## UI Designer · Windows Beta 1 r7
+## UI Designer · Windows Beta 1 r8
 
-[Windows installer](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r7-setup.exe) · [Portable ZIP](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r7-portable.zip) · [Five examples (ZIP)](https://github.com/mexux0711-cyber/Bridge-Movile/raw/refs/heads/main/examples/SuperiorBridge-UI-Designer-examples.zip) · [Windows checksums](desktop/BLOCKS.md)
+[Windows installer](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r8-setup.exe) · [Portable ZIP](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r8-portable.zip) · [Five examples (ZIP)](https://github.com/mexux0711-cyber/Bridge-Movile/raw/refs/heads/main/examples/SuperiorBridge-UI-Designer-examples.zip) · [Windows checksums](desktop/STABILITY-RELEASE.md)
 
 In **Create → UI Designer** choose **Custom HUD** or **Settings menu**. Select a control, open **Inspector**, make one change and choose **Preview**. Use **Save** to compare the files. Preview uses sample data. To keep the design editable across platforms, transfer a complete `.brproject` backup. [Step-by-step guide](quality/UI-DESIGNER.md) · [Test a shop](quality/UI-FORMS.md#try-a-shop).
 
@@ -16,7 +18,7 @@ Choose **Projects → Link to Minecraft**. Start with a spare world and a backup
 
 ## Checking a project before export
 
-Windows r7 and Android Beta 17 include the [same inspection tools](quality/GUIDE.md).
+Windows r8 and Android Beta 17.1 include the [same inspection tools](quality/GUIDE.md).
 
 1. Save all open files and keep a separate `.brproject` backup. Export personal templates separately if you plan to move to another device.
 2. Choose **Review → Project Diagnostics**. Open a result to review its file, location and suggested change. A compatibility warning means you should check the project against the target Minecraft version.
@@ -56,7 +58,7 @@ You need Android 8 or later and an up-to-date Android System WebView. Download [
 
 **Already using Beta 9 through Beta 16?** Keep it installed. Save your files and events, then use **Create → Projects → Save .brproject backup** for each project. Choose a folder outside the app and [export private templates](#share-or-import-one-template) separately. Open the official APK and choose **Update**. Android requires the same app ID (`app.ime.bridgemobile`) and signing certificate. If Android refuses the update, keep the existing app and its data. After updating, reopen a project and check your events, templates and language preference.
 
-**Coming from Beta 8?** That release has a different app ID and certificate. Keep both installations while you transfer your projects. Save each event in Beta 8, back up each project as above and export each private template as a separate `.brtemplate.json`. In Beta 17 use **Create → Projects → Open .brproject backup**, then import templates under **My templates**. Unsaved drafts and app preferences stay in the older installation.
+**Coming from Beta 8?** That release has a different app ID and certificate. Keep both installations while you transfer your projects. Save each event in Beta 8, back up each project as above and export each private template as a separate `.brtemplate.json`. In Beta 17.1 use **Create → Projects → Open .brproject backup**, then import templates under **My templates**. Unsaved drafts and app preferences stay in the older installation.
 
 Open Superior Bridge and tap **Create** in the top bar. The workshop uses the same light or dark theme as bridge. **Quick start** links a behavior pack and a resource pack, with events enabled by default. For advanced options, open **Projects → + New project**. New projects target Bedrock 1.26.70. Existing projects keep their target version.
 

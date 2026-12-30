@@ -1,12 +1,14 @@
 # Superior Bridge for Windows changelog
 
-## Windows Beta 1 r8 · Review candidate · 30 December 2026
+## 0.1.0-beta.1 r8 · Windows x64 · 30 December 2026
 
 - Merge local automatic export and Quick Deploy history by pack UUID. Keep source versions intact, prevent overlapping handoffs and release cancelled reservations.
 - Compare partial block output, including face textures, states, conditions, permutations and resource links. Inspect differences, open the source and rebuild for a new review.
 - Preserve typed array ranges and positioned writes. Release queued writers on failure. Protect edits made during an outstanding save, guard against external changes and offer private recovery drafts in the text editor.
 - Wait for WebView2 download completion, guard closure during writes and let the user retry after renderer failure.
 - [Scope, recovery steps and reproducible checks](quality/STABILITY.md).
+
+[Download Windows r8](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) · [Release notes and checksums](desktop/STABILITY-RELEASE.md) · [Test results and limits](quality/STABILITY-RESULTS.md)
 
 ## 0.1.0-beta.1 r7 · Windows x64 · 29 December 2026
 
@@ -15,7 +17,7 @@
 - Resolve terrain images, offer selective repairs, protect shared drawings and diagnose known Content Log entries. Check compiled content before deployment.
 - Keep automatic migration disabled. The opt-in native BP/RP version counter records a successful export in the local profile. The source manifests keep their original versions.
 
-[Download Windows r7](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) · [Release notes and checksums](desktop/BLOCKS.md) · [Compatibility and results](quality/BLOCK-RESULTS.md)
+Superseded by r8. [Original release notes and checksums](desktop/BLOCKS.md) · [Compatibility and results](quality/BLOCK-RESULTS.md)
 
 ## 0.1.0-beta.1 r6 · Windows x64 · 29 December 2026
 

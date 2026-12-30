@@ -1,6 +1,6 @@
 # Superior Bridge for Windows · 0.1.0-beta.1 r7
 
-**Pre-release** · Windows x64 · IMe and Hirxs
+**Superseded by [revision 8](STABILITY-RELEASE.md)** · Windows x64 · IMe and Hirxs
 
 [Build source](https://github.com/mexux0711-cyber/Bridge-PC/commit/61b9be2fda2c595cfab1bf181162a51a648d8d75) · [Workshop guide](../quality/BLOCKS.md) · [Verification](../quality/BLOCK-RESULTS.md)
 
@@ -11,9 +11,9 @@
 - Review generated pack files before export or synchronization. Keep `.brproject` and separate template backups. Windows and Android Beta 17 use the same editor snapshot.
 - The installer and portable edition retain the existing user profile and WebView2 origin. Test in a copy of your project. The preview approximates the game. See the verification report for Windows Bedrock 26.71 tests of both repairs and a new block drawn in the workshop.
 
-## Downloads and checksums
+## Historical r7 checksums
 
-[Installer](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r7-setup.exe) · [Portable ZIP](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r7-portable.zip)
+The [Windows release](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) now offers r8. See [current downloads and checksums](STABILITY-RELEASE.md). The hashes below identify copies of r7.
 
 | File | Bytes | SHA-256 |
 | --- | ---: | --- |

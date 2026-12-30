@@ -1,6 +1,6 @@
 # Superior Bridge for Windows roadmap
 
-## Windows Beta 1 r8 · Stabilization
+## Windows Beta 1 r8 · Stability update released
 
 - [x] Cover both directions of automatic exports and Quick Deploy, cancellation and history migration.
 - [x] Check material faces and variants against real compiled output and controlled losses.
@@ -8,7 +8,7 @@
 - [ ] Verify import into a running Minecraft client with the signed-off packages.
 - [ ] Repeat long editing sessions and abrupt interruption tests on physical target devices.
 
-The stability branch keeps the current creation tools and visual identity.
+The [r8 release](desktop/STABILITY-RELEASE.md) keeps the existing creation tools and visual identity. See the [test results and remaining limits](quality/STABILITY-RESULTS.md).
 
 ## Windows Beta 1 r7 · Custom blocks released
 

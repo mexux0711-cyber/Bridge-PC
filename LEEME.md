@@ -1,10 +1,12 @@
 # Superior Bridge · Guía para creadores
 
-[**Superior Bridge para Windows · 0.1.0-beta.1 r7**](README.es.md) · [Minecraft Live Sync (EN)](quality/LIVE-SYNC.md) · [Project Diagnostics & Content Log Analyzer (EN)](quality/GUIDE.md)
+[**Superior Bridge para Windows · 0.1.0-beta.1 r8**](README.es.md) · [Minecraft Live Sync (EN)](quality/LIVE-SYNC.md) · [Project Diagnostics & Content Log Analyzer (EN)](quality/GUIDE.md)
 
-[Instalador para Windows](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r7-setup.exe) · [ZIP portátil](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r7-portable.zip) · [Sumas de verificación (EN)](desktop/BLOCKS.md) · [Cinco ejemplos (ZIP)](https://github.com/mexux0711-cyber/Bridge-Movile/raw/refs/heads/main/examples/SuperiorBridge-UI-Designer-examples.zip)
+[Instalador para Windows](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r8-setup.exe) · [ZIP portátil](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r8-portable.zip) · [Sumas de verificación (EN)](desktop/STABILITY-RELEASE.md) · [Cinco ejemplos (ZIP)](https://github.com/mexux0711-cyber/Bridge-Movile/raw/refs/heads/main/examples/SuperiorBridge-UI-Designer-examples.zip)
 
 En Windows, empieza en [Tu primer proyecto](README.es.md#tu-primer-proyecto). Con el proyecto abierto, pulsa **Ctrl+Alt+U** o elige **Crear → UI Designer**. Selecciona **HUD personalizado** o **Menú de ajustes**. Cambia un control en **Inspector**, usa **Vista previa** con datos de ejemplo y pulsa **Guardar** para revisar los archivos. Transfiere la copia completa `.brproject` para seguir editando en Android. [Guía de los ejemplos (EN)](quality/UI-EXCHANGE.md).
+
+Consulta la [guía de exportación y recuperación (EN)](quality/STABILITY.md) si tienes dudas sobre las versiones de los paquetes, los avisos de exportación o los cambios pendientes de guardar. Confirma la importación en Minecraft. Cada dispositivo conserva su propio historial de exportaciones y sus borradores.
 
 Las instrucciones de instalación que siguen corresponden a la beta 17 para Android.
 
@@ -18,7 +20,7 @@ Necesitas Android 8 o posterior y Android System WebView actualizado. Descarga [
 
 **Si ya tienes una versión de la beta 9 a la 16, mantenla instalada.** Guarda los archivos y eventos. Para cada proyecto, pulsa **Crear → Proyectos → Guardar copia .brproject** y elige una carpeta fuera de la app. [Exporta las plantillas privadas](#compartir-e-importar) por separado. Abre la APK oficial y elige **Actualizar**. Android exige el mismo identificador (`app.ime.bridgemobile`) y certificado. Si rechaza la actualización, conserva la instalación actual y sus datos. Al terminar, abre un proyecto y comprueba los eventos, las plantillas y el idioma.
 
-**Si vienes de la beta 8**, su identificador y su certificado son distintos. Mantén las dos instalaciones durante la transferencia. Guarda los eventos en la beta 8, crea las copias como se indica arriba y exporta cada plantilla privada en un archivo `.brtemplate.json`. En la beta 17 pulsa **Crear → Proyectos → Abrir copia .brproject** e importa las plantillas desde **Mis plantillas**. Los borradores sin guardar y las preferencias quedan en la instalación anterior.
+**Si vienes de la beta 8**, su identificador y su certificado son distintos. Mantén las dos instalaciones durante la transferencia. Guarda los eventos en la beta 8, crea las copias como se indica arriba y exporta cada plantilla privada en un archivo `.brtemplate.json`. En la beta 17.1 pulsa **Crear → Proyectos → Abrir copia .brproject** e importa las plantillas desde **Mis plantillas**. Los borradores sin guardar y las preferencias quedan en la instalación anterior.
 
 Abre Superior Bridge y toca **Crear** en la barra superior. El taller sigue el tema claro u oscuro de bridge. **Inicio rápido** prepara los dos paquetes vinculados y permite crear eventos de forma predeterminada. Para elegir opciones avanzadas usa **Proyectos → Nuevo proyecto**. Los proyectos nuevos usan el objetivo 1.26.70 y los existentes conservan su versión.
 
