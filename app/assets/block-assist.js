@@ -169,7 +169,7 @@ async function allow(pr,output,selection){
   }).className='primary'
    button('recheck',()=>finish('recheck'))
    button(report.errors?'skip':'continue',()=>finish(true))
-  d.oncancel=e=>{e.preventDefault();finish(false)}
+  d.oncancel=e=>{if(e.target!==e.currentTarget)return;e.preventDefault();finish(false)}
   d.showModal()
  })
 }

@@ -56,7 +56,7 @@ function screen(label){
   const header=el(box,'header');title=el(header,'div');title.id='script-title';
   const x=el(header,'button','×');x.id='close';x.setAttribute('aria-label',tr('Cerrar'));x.onclick=close;
   main=el(box,'main');footer=el(box,'footer');
-  box.oncancel=e=>{e.preventDefault();close()};
+  box.oncancel=e=>{if(e.target!==e.currentTarget)return;e.preventDefault();close()};
   box.onclose=()=>{if(!box.open){main.replaceChildren();footer.replaceChildren()}};
  }
  host.toggleAttribute('data-dark',document.body.classList.contains('dark'));

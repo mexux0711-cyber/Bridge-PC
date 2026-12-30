@@ -77,7 +77,7 @@ async function open(pr,tab=0,buffer=null){
  button(header,'×',close,'close',t('Cerrar')).setAttribute('aria-label',t('Cerrar'));
  s.status=add(box,'div',pr.displayName,'status');s.status.setAttribute('role','status');
  s.body=add(box,'main');
- box.oncancel=e=>{e.preventDefault();close()};
+ box.oncancel=e=>{if(e.target!==e.currentTarget)return;e.preventDefault();close()};
  box.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();close()}};
  if(pc){box.show();nav.children[tab].focus()}else box.showModal();
  nav.children[tab].scrollIntoView({block:'nearest',inline:'nearest'});

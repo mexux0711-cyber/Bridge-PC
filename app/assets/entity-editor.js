@@ -128,7 +128,8 @@ async function open(pr,options={}){
  }
  function closeButton(){const b=button(top,'×',leave,'close','ed-close');b.setAttribute('aria-label',t('Close','Cerrar'))}
  active={exit:()=>{leave().catch(warn)},busy:()=>saving};
- dlg.oncancel=e=>{e.preventDefault();active?.exit()};
+ // File inputs also bubble cancel. Only a request on the dialog should close the editor.
+ dlg.oncancel=e=>{if(e.target!==e.currentTarget)return;e.preventDefault();active?.exit()};
  on(document,'visibilitychange',()=>{if(document.hidden&&dirty&&!saving)saveDraft().catch(()=>{})});
  on(dlg,'keydown',e=>{
   if(e.key==='Escape'){e.preventDefault();if(dlg.classList.contains('ed-full'))dlg.classList.remove('ed-full');else active?.exit();return}

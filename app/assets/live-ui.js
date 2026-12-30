@@ -446,7 +446,7 @@ async function open(){
  const label=create(dialog,'div','','status');label.setAttribute('role','status');
  const body=create(dialog,'main');
  session={dialog,host,label,body};
- dialog.oncancel=e=>{e.preventDefault();close()};
+ dialog.oncancel=e=>{if(e.target!==e.currentTarget)return;e.preventDefault();close()};
  dialog.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();close()}};
  if(pc)dialog.show();else dialog.showModal();
  render();

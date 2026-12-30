@@ -411,6 +411,6 @@ const templates=installTemplates({main,dialog,el,button,field,combo,check,catalo
   if(k==='entity'&&globalThis.SBEntities){close();return SBEntities.open(pr,{legacy:o,catalog})}
   origins.set(o,previous);configure(k,pr,null,o,k==='script'?'guide':null)}
 });
-dialog.addEventListener('cancel',e=>{if(busy||back){e.preventDefault();if(!busy)back()}});
+dialog.addEventListener('cancel',e=>{if(e.target!==dialog)return;if(busy||back){e.preventDefault();if(!busy)back()}});
 return {start,nodes,quick,protect,exportAddon,locked:()=>busy,onBack:()=>{if(busy)return true;if(!back)return false;back();return true},reset:()=>{leaveEditor();back=null}};
 };

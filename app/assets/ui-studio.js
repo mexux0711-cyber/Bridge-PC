@@ -154,7 +154,7 @@ async function open(pr,options={}){
   if(preview){togglePreview();return}
   keepWork(()=>{clear();abort.abort();clearTimeout(noticeTimer);P.dispose(c);dialog.close();host.remove();active=null});
  }
- active={exit,busy:()=>writing};dialog.oncancel=e=>{e.preventDefault();exit()};
+ active={exit,busy:()=>writing};dialog.oncancel=e=>{if(e.target!==e.currentTarget)return;e.preventDefault();exit()};
  window.addEventListener('pagehide',draft,{signal});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)draft()},{signal});
  root.addEventListener('focusin',e=>{if(e.target.matches('input,select,textarea')){const field=e.target;setTimeout(()=>{if(field.isConnected)field.scrollIntoView({block:'nearest'})},120)}});
