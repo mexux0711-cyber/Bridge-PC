@@ -62,7 +62,7 @@ A backup contains saved revisions, the active selection, tags and favorites. It 
 
 | Resource | Included when recognized | Review separately |
 | --- | --- | --- |
-| Entity | Server and client IDs, geometry, textures, animation and render controllers, named effects, selected language entries and a matching Entity Designer record | Dynamic Molang, custom events, scripts and external assets. A stale designer record is skipped. The workshop holds up to 100 cards. |
+| Entity | Server and client IDs, geometry, textures, animation and render controllers, named effects, selected language entries and a matching Entity Designer record | Dynamic Molang, custom events, scripts and external assets. [Behavior graphs](AI-LIBRARY.md) require a matching actor and generated runtime. A stale legacy hint may be skipped. The workshop holds up to 100 cards. |
 | Model and animation | Bedrock geometry and animation JSON, including multiple definitions in the same file | A standalone model has no guaranteed texture or clip. The comparison requires local cube geometry. The 3D view uses the chosen thumbnail and available clips. |
 | Block and item | Known geometry, material and icon references, selected atlas rows, block metadata, loot tables and translations | Custom components, generated assets, experimental requirements, recipes and reverse references may need manual attachment. |
 | Texture | PNG, JPG, JPEG and TGA data under resource-pack textures | Inline thumbnails and the visual texture picker use PNG. The thumbnail browser limits dimensions to 1024 pixels per side and the detail preview to 2048. |

@@ -4,6 +4,7 @@
 import {limit,hash,check,pause,bytes,binary,list,obj,own,require,allowed,stem,namedKinds,
  isRecord,isScript,isShared,blank,register,graph,subset,read,recordName,docOf,creditPath} from './library-core-graph.js';
 import {prepare,apply,history,undo} from './library-core-plan.js';
+import {version2,isGraphPath,validateRecord,verifySource,scriptFile,scriptGraph,api} from './library-ai.js';
 export {scan,read} from './library-core-graph.js';
 export {apply,history,undo};
 const F=globalThis.ScriptFiles,C=globalThis.CreationFiles;
@@ -32,7 +33,8 @@ function validateManifest(m){
  require(Array.isArray(m.requirements)&&m.requirements.length<512&&m.requirements.every(r=>plain(r)));
  require(Array.isArray(m.dependencies)&&m.dependencies.length<=2048);
  for(const d of m.dependencies){
-  keys(d,d?.path?'kind from ref path':'kind from ref');
+  keys(d,(d?.path?'kind from ref path':'kind from ref')+(d?.role?' role':''));
+  if(d.role)require(isGraphPath(d.from)&&plain(d.role,48));
   require(['local','shared','missing','vanilla','external','optional','dynamic'].includes(d.kind));
   require(allowed(d.from)&&plain(d.ref,1024)&&(!d.path||allowed(d.path)),'unsafe');
  }
@@ -68,12 +70,15 @@ function validateMedia(path,data){
 function requirements(files,deps){
  const out=new Set();
  for(const path of files.keys())if(isScript(path))out.add('scripts');
- for(const d of deps)if(d.kind==='external'&&isScript(d.from))out.add(d.ref);
+ for(const d of deps)if(d.kind==='external'){
+  if(isScript(d.from))out.add(d.ref);
+  if(isGraphPath(d.from)&&d.ref===api){out.add('scripts');out.add(api)}
+ }
  return [...out];
 }
 function validRecord(ctx,path){
  const record=ctx.docs.get(path);
- return record?.format==='superior-entity/1'&&typeof record.id==='string'&&path===recordName(record.id)&&
+ return (record?.format==='superior-entity/1'||version2(record))&&typeof record.id==='string'&&path===recordName(record.id,version2(record))&&
   ctx.info.get(record.path)?.type==='entity'&&ctx.info.get(record.path).id===record.id&&
   obj(record.fields)&&Object.values(record.fields).every(v=>['string','boolean','number'].includes(typeof v))&&
   typeof record.template==='string'&&/^[a-f0-9]{64}$/.test(record.hash);
@@ -88,11 +93,17 @@ export async function collect(ctx,path,{extra=[],signal,progress=()=>{}}={}){
  for(const p of paths){
   check(signal);
   const data=await read(ctx,p);
-  // A sidecar is an editing hint. Never trust it after manual edits.
+  // Legacy sidecars are optional editing hints. A graph, in contrast,
+  // describes actual gameplay and must never disappear on stale input.
   if(isRecord(p)){
    const r=ctx.docs.get(p);
    if(!validRecord(ctx,p)||!paths.has(r.path)||r.hash!==await hash(ctx.text.get(r.path))){
+    if(isGraphPath(p))F.fail('changed',p);
     dependencies=dependencies.filter(d=>d.path!==p);continue;
+   }
+   if(scriptGraph(r)){
+    await validateRecord(r,p);
+    await verifySource(r,await read(ctx,scriptFile(r.id)));
    }
   }
   const selected=isShared(p)?subset(ctx,p,required.get(p)):data;
@@ -150,10 +161,15 @@ async function verify(pkg,signal){
   if(isRecord(path)){
    const r=ctx.docs.get(path);
    require(validRecord(ctx,path)&&r.hash===await hash(files.get(r.path)),'corrupt',path);
-   keys(r,'format id path template fields hash');
+   keys(r,version2(r)?'format id path template fields hash ai':'format id path template fields hash');
+   await validateRecord(r,path);
   }
  }
  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ // Duplicate definitions in a source project cannot be reconstructed inside
+ // an archive which intentionally omits both. Preserve the decision prompt
+ // only for unresolved, typed references. Never accept a hidden local edge.
+ for(const [i,d] of g.dependencies.entries())if(d.role&&d.kind==='missing'&&m.dependencies[i]?.kind==='dynamic')d.kind='dynamic';
  require(same(g.dependencies,m.dependencies)&&same(requirements(files,g.dependencies),m.requirements),'corrupt');
  return ctx;
 }

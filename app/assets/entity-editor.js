@@ -8,9 +8,9 @@ const clone=x=>JSON.parse(JSON.stringify(x));
 const last=p=>p.split('/').at(-1);
 const L={general:['General','General'],appearance:['Model','Modelo'],texture:['Textures','Texturas'],hitbox:['Hitbox','Colisión'],measure:['Measure','Medir'],
  animation:['Animations','Animaciones'],movement:['Movement','Movimiento'],combat:['Combat','Combate'],interaction:['Interaction','Interacción'],
- effects:['Sounds & particles','Sonidos y partículas'],egg:['Spawn egg','Huevo'],advanced:['Files & components','Archivos y componentes']};
+ effects:['Sounds & particles','Sonidos y partículas'],egg:['Spawn egg','Huevo'],ai:['Behavior','Comportamiento'],advanced:['Files & components','Archivos y componentes']};
 const words={walk:['Walk','Caminar'],fly:['Fly','Volar'],swim:['Swim','Nadar'],still:['Still','Inmóvil']};
-const symbols=['M4 6h16M4 12h16M4 18h16M9 4v4m6 2v4m-6 2v4','M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10','M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18','M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4M8 8h8v8H8z','M3 15L15 3l6 6L9 21zM7 11l3 3m0-6 2 2m1-5 3 3','M4 4h16v16H4zM10 8l6 4-6 4z','M3 12h17l-6-6m6 6-6 6','M3 3l4 1 12 12-3 3L4 7zm11 17 6-6m-2 4 3 3','M12 20L3 11C-2 4 8 1 12 7c4-6 14-3 9 4z','M9 17V5l11-2v12M9 17a3 3 0 1 1-3-3h3m11 1a3 3 0 1 1-3-3h3','M20 15c0-5-4-13-8-13S4 10 4 15a8 7 0 0 0 16 0M8 11h2m4 4h2','M7 6l-5 6 5 6m10-12 5 6-5 6m-3-15-4 18'];
+const symbols=['M4 6h16M4 12h16M4 18h16M9 4v4m6 2v4m-6 2v4','M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10','M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18','M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4M8 8h8v8H8z','M3 15L15 3l6 6L9 21zM7 11l3 3m0-6 2 2m1-5 3 3','M4 4h16v16H4zM10 8l6 4-6 4z','M3 12h17l-6-6m6 6-6 6','M3 3l4 1 12 12-3 3L4 7zm11 17 6-6m-2 4 3 3','M12 20L3 11C-2 4 8 1 12 7c4-6 14-3 9 4z','M9 17V5l11-2v12M9 17a3 3 0 1 1-3-3h3m11 1a3 3 0 1 1-3-3h3','M20 15c0-5-4-13-8-13S4 10 4 15a8 7 0 0 0 16 0M8 11h2m4 4h2','M2 3h6v6H2zM16 15h6v6h-6zM16 3h6v6h-6zM8 6h8M11 6v12h5','M7 6l-5 6 5 6m10-12 5 6-5 6m-3-15-4 18'];
 function el(parent,tag,text='',cls=''){
  const item=document.createElement(tag);item.className=cls;if(text)item.textContent=text;parent.append(item);return item;
 }
@@ -62,7 +62,20 @@ async function open(pr,options={}){
  let c,m,previous,viewer,canvas,geometry,cleanPaint,advanced=false,auto=true,panel='general',editing=false,playing='idle',variant=-1;
  let dirty=false,saving=false,working=false,revision=0,queued=Promise.resolve(),timer,audio,controller,clip,openedDraft;
  const undo=[],redo=[],invalidDims=new Map();
- let collision,measurement,measureState={};
+ let collision,measurement,measureState={},aiState={},cleanAI,aiDraft;
+ function closeAI(){
+  cleanAI?.();cleanAI=null;
+ }
+ function go(key){
+  panel=key;recent='';nav();render();
+  rail.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+ }
+ const lifecycle=setInterval(()=>{
+  if(pr.app&&(pr.app.project!==pr||pr.app.isNoProjectSelected)&&!saving){
+   if(dirty&&m)queue(capture());
+   end();
+  }
+ },600);
  function closeMeasurement(){
   measurement?.dispose();measurement=null;collision=null;
  }
@@ -103,7 +116,7 @@ async function open(pr,options={}){
  }
  function dropAudio(){if(audio){audio.pause();URL.revokeObjectURL(audio.src);audio=null}}
  function clear(){
-  revision++;controller?.abort();cleanPaint?.();cleanPaint=null;
+  revision++;closeAI();controller?.abort();cleanPaint?.();cleanPaint=null;
   closeMeasurement();dropAudio();viewer?.dispose();viewer=null;top.replaceChildren();area.replaceChildren();actions.replaceChildren();
   dlg.classList.remove('ed-full','ed-small','ed-keyboard');status('');
  }
@@ -112,12 +125,14 @@ async function open(pr,options={}){
  }
  function end(){
   if(signal.aborted||saving)return;
-  clearTimeout(timer);clear();ctrl.abort();dlg.close();host.remove();active=null;
+  clearInterval(lifecycle);clearTimeout(timer);clear();ctrl.abort();dlg.close();host.remove();active=null;
   canvas=geometry=clip=c=null;undo.length=redo.length=0;
  }
  function queue(value){
   clearTimeout(timer);
-  queued=queued.catch(()=>{}).then(()=>P.draft(pr,value));
+  if(value?.m?.ai&&!aiDraft)aiDraft=previous?.row.id||P.ident(value.m)+'@'+crypto.randomUUID();
+  const subject=aiDraft;
+  queued=queued.catch(()=>{}).then(()=>P.draft(pr,value,subject));
   queued.catch(()=>status(t('Draft not stored. Save the project before closing.','No se guardó el borrador. Guarda el proyecto antes de cerrar.'),true));
   return queued;
  }
@@ -158,7 +173,7 @@ async function open(pr,options={}){
  on(dlg,'focusin',size);on(dlg,'focusout',()=>requestAnimationFrame(size));
 
  async function home(opts={}){
-  clear();m=previous=canvas=geometry=clip=null;dirty=editing=false;undo.length=redo.length=0;
+  clear();aiState={};aiDraft=null;m=previous=canvas=geometry=clip=null;dirty=editing=false;undo.length=redo.length=0;
   area.className='ed-body ed-gallery';titlebar(pr.displayName);closeButton();
   const page=el(area,'div','','ed-page');
   controller=new AbortController();working=true;status(t('Reading project…','Leyendo el proyecto…'));
@@ -178,7 +193,31 @@ async function open(pr,options={}){
     button(actions,history.pending?t('Recover save','Recuperar guardado'):t('Undo last save','Deshacer guardado'),restore,'restore');
     if(history.pending){status(t('Recover the interrupted save before editing.','Recupera el guardado interrumpido antes de editar.'),true);return}
    }
-   const existing=async row=>{const data=await P.existing(c,row);return start(data.m,data)};
+   const drafts=await P.draft(pr,undefined,'*').catch(()=>[]);
+   async function resumeAI(key){
+    const item=await P.draft(pr,undefined,key);
+    if(!item||signal.aborted)return;
+    const ref=item.actor&&c.entities.find(x=>x.id===item.actor);
+    const data=ref&&await P.existing(c,ref);
+    if(item.actor&&(!data||data.sourceHash!==item.hash)){
+     status(t('The source changed. Review the original in code before resuming.','El origen cambió. Revisa el original en código antes de retomar.'),true);return;
+    }
+    aiDraft=key;P.setAssets(c,item.added);
+    return start(item.m,data,true);
+   }
+   for(const key of drafts){
+    const banner=el(page,'div','','ed-banner');
+    el(banner,'strong',t('Behavior draft','Borrador de comportamiento')+' · '+key.split('@')[0]);
+    button(banner,t('Resume','Retomar'),()=>resumeAI(key),'ai-resume','primary');
+    button(banner,t('Discard','Descartar'),async()=>{
+     if(!confirm(t('Discard this behavior draft?','¿Descartar este borrador de comportamiento?')))return;
+     await P.draft(pr,null,key);return home();
+    },'ai-discard');
+   }
+   const existing=async row=>{
+    if(drafts.includes(row.id))return resumeAI(row.id);
+    const data=await P.existing(c,row);return start(data.m,data);
+   };
    async function available(){
     if(!openedDraft)return true;
     if(!confirm(t('Discard the earlier draft to begin a new edit?','¿Descartar el borrador anterior para comenzar otra edición?')))return false;
@@ -212,6 +251,31 @@ async function open(pr,options={}){
     const n=button(cards,'',async()=>{if(await available())return start(P.fresh(c,tpl.id))},'','ed-card');
     n.dataset.template=tpl.id;portrait(n,tpl.id);const text=el(n,'span');el(text,'b',t(...tpl.label));el(text,'small',t(...tpl.description));
    }
+   title(page,t('Behavior templates','Plantillas de comportamiento'));
+   hint(page,t('Native templates use Bedrock 1.21.130 or later. Advanced Vigía requires 1.26.0 and stable Script API 2.4.0. Review the changes before saving.',
+    'Las plantillas nativas requieren Bedrock 1.21.130 o posterior. Vigía avanzado requiere 1.26.0 y Script API 2.4.0 estable. Revisa los cambios antes de guardar.'));
+   const aiCards=el(page,'div','','ed-cards');
+   for(const [key,en,es,desc,descripcion] of [
+    ['guardian','Vigía · Guardian','Vigía · Guardián','Guard against zombies. Bedrock controls pursuit and return.','Vigila a los zombis. Bedrock controla la persecución y el regreso.'],
+    ['advanced','Vigía · Script API','Vigía · Script API','Signal once, allow three seconds out of sight and guard a 14-block perimeter.','Alerta una vez, espera tres segundos sin visión y vigila un perímetro de 14 bloques.'],
+    ['companion','Protector','Protector','Tame with a bone. Defends its owner.','Domestícalo con un hueso. Defiende a su dueño.'],
+    ['flee','Sprinter','Corredor','Runs away from nearby players.','Huye de los jugadores cercanos.'],
+    ['npc','Interactive NPC','NPC interactivo','Greets a player with a sound.','Saluda al jugador con un sonido.'],
+    ['merchant','Baker','Panadero','Trades one emerald for bread.','Cambia una esmeralda por pan.'],
+    ['boss','Two-phase boss','Jefe de dos fases','Speeds up at half health.','Acelera al perder la mitad de su vida.'],
+    ['vehicle','Mount','Montura','Player steering while mounted.','Control del jugador mientras está montado.']
+   ]){
+    const n=button(aiCards,'',async()=>{
+     if(!await available())return;
+     const advanced=key==='advanced',model=await P.aiPreset(c,advanced?'guardian':key,advanced?'script':'native');
+     if(signal.aborted)return;
+     let i=1;const stem=model.slug;
+     while(c.entities.some(x=>x.id===P.ident(model)))model.slug=stem+'_'+(++i);
+     await start(model,null,false,true);
+    },'','ed-card');
+    n.dataset.aiPreset=key;portrait(n,key==='guardian'||key==='advanced'?'golem':key==='flee'?'peaceful':key==='boss'?'hostile':'companion');
+    const text=el(n,'span');el(text,'b',t(en,es));el(text,'small',t(desc,descripcion));
+   }
    if(!opts.templates)personal();
    if(c.entities.length){
     title(page,t('Project entities','Entidades del proyecto'));
@@ -240,9 +304,10 @@ async function open(pr,options={}){
    if(opts.card&&!found)status(t('The original file is missing. The old card was kept.','Falta el archivo original. Se conservó la ficha anterior.'),true);
   }catch(e){warn(e)}finally{working=false}
  }
- async function start(state,data=null,resumed=false){
+ async function start(state,data=null,resumed=false,behavior=false){
+  aiState={};
   invalidDims.clear();measureState={};m=clone(state);previous=data;auto=!m.slug;dirty=resumed;advanced=false;
-  variant=-1;playing=m.animationSlots.idle?'idle':'walk';panel='general';
+  variant=-1;playing=m.animationSlots.idle?'idle':'walk';panel=behavior?'ai':'general';
   await layout();
  }
  function updateHistory(){
@@ -300,7 +365,7 @@ async function open(pr,options={}){
  }
  function nav(){
   rail.replaceChildren(identifier);identifier.textContent=P.ident(m);
-  for(const [key,labels] of Object.entries(L)){
+  for(const [key,labels] of Object.entries({general:L.general,ai:L.ai,...L})){
    if(key==='advanced'&&!advanced)continue;
    const btn=button(rail,t(...labels),()=>{
     if(working)return;
@@ -316,13 +381,26 @@ async function open(pr,options={}){
   if(!invalidDims.size&&note.textContent===t('Review the collision size and scale.','Revisa la colisión y la escala.'))status();
  }
  function play(slot,restart=true){playing=slot;clip=P.animationFor(c,m.animationSlots[slot]);viewer.update({animation:clip,restart})}
+ function basePaint(){
+  const surface=Paint.surface();
+  if(m.geometry==='@vigia'){
+   const ctx=surface.getContext('2d'),pixels=ctx.getImageData(0,0,surface.width,surface.height);
+   for(let i=0;i<pixels.data.length;i+=4){
+    const [r,g,b]=pixels.data.subarray(i,i+3);
+    if(b>r&&g>r){pixels.data[i]=Math.round(b*.36);pixels.data[i+1]=Math.round(g*.32);pixels.data[i+2]=Math.round(b*.53)}
+   }
+   ctx.putImageData(pixels,0,0);ctx.fillStyle='#e53538';ctx.fillRect(0,27,38,2);ctx.fillRect(40,25,10,5);
+   ctx.fillStyle='#ffce69';ctx.fillRect(25,48,8,12);ctx.fillRect(9,10,2,2);ctx.fillRect(15,10,2,2);
+  }
+  return surface;
+ }
  async function loadPreview(){
   const token=++revision;
   geometry=P.modelFor(c,m);viewer.update({geometry});play(playing,false);dimensions();
   const texture=variant<0?m.texture:m.variants[variant];
   canvas=null;
   let source,mat;
-  if(texture==='@paint')source=Paint.surface();
+  if(texture==='@paint')source=basePaint();
   else{
    const data=texture&&await P.readBytes(c,'RP/'+texture+'.png');
    if(data)source=Paint.surface(await P.image(data));
@@ -406,6 +484,11 @@ async function open(pr,options={}){
   hint(card,t(...f.help));
  }
  function fields(p){
+  if(['general','movement','combat','interaction'].includes(panel)){
+   const jump=button(p,t('Behavior','Comportamiento')+(m.ai?' · '+m.ai.states.length+' '+t('states','estados'):'  ›'),()=>go('ai'),'behavior','primary');
+   if(m.ai)hint(p,t('Check shared movement and attack rules here before changing a basic goal.','Revisa aquí las reglas de movimiento y ataque antes de cambiar una tarea básica.'));
+   if(previous?.m?.ai&&!previous.trusted)el(p,'div',t('The behavior file changed outside the designer. Review the differences before saving.','El archivo cambió fuera del diseñador. Revisa las diferencias antes de guardar.'),'ed-alert');
+  }
   const dims=['width','height','scale'];
   if(panel==='general'){
    textInput(p,'name',t('Display name','Nombre visible'),m.name,v=>change('name',v)).placeholder='Brisa';
@@ -520,7 +603,7 @@ async function open(pr,options={}){
   },'library-import');
   picker(p,'geometry',t('Import geometry','Importar geometría'),'geometry-import');
   hint(p,t('Select related files together. The original files stay unchanged.','Elige los archivos relacionados juntos. Se conservan los originales.'));
-  const presets=previous?[]:[['@brisa','Brisa'],['@golem',t('Golem','Gólem')]];
+  const presets=previous?[]:[['@brisa','Brisa'],['@vigia','Vigía'],['@golem',t('Golem','Gólem')]];
   const pending=m.imports?.choices;
   const choice=['?',t('Choose a match','Elige una opción')];
   const candidates=pending?.geometry?[choice,...pending.geometry]:[];
@@ -561,7 +644,7 @@ async function open(pr,options={}){
   const paths=P.pngPaths(c);
   picker(p,'texture',t('Import PNG','Importar PNG'),'import');
   const materials=MobileEntity.textures.map(x=>['textures/blocks/'+x.id,x.label]);
-  select(p,'texture',t('Main texture','Textura principal'),[...(!previous?[['@paint','Brisa']]:[]),...paths,...materials],m.texture,v=>chooseTexture(-1,v));
+  select(p,'texture',t('Main texture','Textura principal'),[...(!previous?[['@paint',m.geometry==='@vigia'?'Vigía':'Brisa']]:[]),...paths,...materials],m.texture,v=>chooseTexture(-1,v));
   if(m.variants.length){
    const line=row(p);
    [m.texture,...m.variants].forEach((v,i)=>{
@@ -636,7 +719,7 @@ async function open(pr,options={}){
  function render(keep=false){
   if(!editing||signal.aborted)return;
   const scroll=keep?props.scrollTop:0;cleanPaint?.();cleanPaint=null;dropAudio();
-  closeMeasurement();viewer.update({handles:panel==='hitbox'});
+  closeAI();closeMeasurement();viewer.update({handles:panel==='hitbox'});
   props.replaceChildren();props.onchange=null;title(props,t(...L[panel]));
   const ctx={c,m,previous,p:props,el,button,select,textInput,row,hint,title,t,render,remember,status,play,previewAudio,picker,advanced};
   const unresolved=Object.keys(m.imports?.choices||{});
@@ -645,7 +728,14 @@ async function open(pr,options={}){
    for(const dest of new Set(unresolved.map(k=>['texture','geometry'].includes(k)?'appearance':'animation')))
     if(panel!==dest)button(box,t(...L[dest]),()=>{panel=dest;nav();render()});
   }
-  if(panel==='measure')measurement=Measure.panel(measureContext(props));
+  if(panel==='ai'){
+   const token=el(props,'div','','ai-root');
+   token.textContent=t('Opening behavior…','Abriendo comportamiento…');
+   import('./entity-ai-ui.js').then(AI=>{
+    if(signal.aborted||panel!=='ai'||!token.isConnected||!editing)return;
+    token.replaceChildren();cleanAI=AI.mount({...ctx,p:token,viewer,state:aiState,go});
+   }).catch(e=>{if(token.isConnected){token.textContent=t('Reopen this tab to try again.','Vuelve a abrir esta pestaña para reintentar.');warn(e)}});
+  }else if(panel==='measure')measurement=Measure.panel(measureContext(props));
   else if(panel==='appearance')appearance(props);
   else if(panel==='texture')texturePanel(props);
   else if(panel==='advanced')advancedPanel(props);
@@ -655,10 +745,13 @@ async function open(pr,options={}){
  }
  function previewChange(parent,r){
   const d=el(parent,'details','','ed-review');
-  el(d,'summary',(r.before===null?'+ ':'↔ ')+r.label);
+  el(d,'summary',(r.text===null?'− ':r.before===null?'+ ':'↔ ')+r.label);
   d.ontoggle=()=>{
    if(!d.open||d.childElementCount>1)return;
-   if(typeof r.text==='string'){
+   if(r.text===null){
+    hint(d,t('Remove this managed file. Undo keeps the previous contents.','Quitar este archivo administrado. Deshacer conserva el contenido anterior.'));
+    el(d,'pre',String(r.before).slice(0,80000));
+   }else if(typeof r.text==='string'){
     const pair=el(d,'div','','ed-pair');
     if(r.before!==null)el(pair,'pre',r.before.slice(0,80000));
     el(pair,'pre',r.text.slice(0,80000));
@@ -680,7 +773,7 @@ async function open(pr,options={}){
   try{
    await pixels;
    if(!m.name.trim()){panel='general';nav();render();props.querySelector('[data-field=name]').focus()}
-   const bytes=m.texture==='@paint'?await Paint.bytes(Paint.surface()):null;
+   const bytes=m.texture==='@paint'?await Paint.bytes(basePaint()):null;
    plan=await P.plan(c,m,previous,bytes);
   }catch(e){
    if(e.path&&previous){advanced=true;panel='advanced';nav();render()}
@@ -697,12 +790,21 @@ async function open(pr,options={}){
   notes(page,plan.issues.filter(x=>!x.fix));
   for(const [k,a,b] of plan.log)el(page,'code',k+' · '+a+' → '+b,'ed-code');
   for(const r of plan.rows)previewChange(page,r);
+  let consent;
+  if(plan.scriptConsent){
+   const wrap=el(page,'label','','ed-control');
+   consent=el(wrap,'input');consent.type='checkbox';consent.dataset.action='script-consent';
+   el(wrap,'span',m.ai?.mode==='script'?t('Allow the listed script files and manifest changes. Advanced rules use stable @minecraft/server 2.4.0 or compatible 2.x. Choose Native in Behavior to avoid scripts.',
+    'Autorizo los archivos de script y los cambios de manifiesto indicados. Las reglas avanzadas usan @minecraft/server 2.4.0 estable o 2.x compatible. Elige Nativo en Comportamiento para evitar scripts.'):
+    t('Remove this managed behavior script and review changes to its entry point.','Quitar el script de comportamiento administrado y revisar los cambios de su punto de entrada.'));
+  }
   const saveTemplate=el(page,'details');el(saveTemplate,'summary',t('Save as a project template','Guardar como plantilla del proyecto'));
   const template=textInput(saveTemplate,'templateName',t('Template name (optional)','Nombre de plantilla (opcional)'),'',()=>{});
   const where=hint(saveTemplate,'');
   template.oninput=()=>{where.textContent=template.value?'entity-designer/template-'+F.slug(template.value)+'.json':''};
   button(actions,t('Back','Volver'),layout,'return');
-  button(actions,t('Save files','Guardar archivos'),async()=>{
+  const apply=button(actions,t('Save files','Guardar archivos'),async()=>{
+   if(consent&&!consent.checked||pr.app&&(pr.app.project!==pr||pr.app.isNoProjectSelected))return;
    const rows=[...plan.rows];
    if(template.value.trim())rows.push(P.templateRow(c,m,template.value.trim()));
    saving=true;area.inert=true;status(t('Saving…','Guardando…'));
@@ -726,6 +828,7 @@ async function open(pr,options={}){
     button(actions,t('Done','Listo'),end,'done','primary');
    }finally{saving=false;area.inert=false}
   },'apply','primary');
+  if(consent){apply.disabled=true;consent.onchange=()=>{apply.disabled=!consent.checked}}
  }
  on(dlg,'dragover',e=>{if(editing)e.preventDefault()});
  on(dlg,'drop',e=>{if(!editing)return;e.preventDefault();e.stopPropagation();if(e.dataTransfer.files.length)receive(e.dataTransfer.files).catch(warn)});

@@ -123,6 +123,19 @@
                 await Snap("01-templates");
                 await Step("Select peaceful template","pressEd('[data-template=peaceful]')");
                 await Until("findEd('[data-field=name]')&&findEd('.sev-seek')?.max>0&&realFrame()?.mint>300");
+                await Step("Open Behavior", "pressEd('[data-action=behavior]')");
+                await Until("findEd('[data-ai-template=guardian]')");
+                await Step("Try native guardian in draft", "pressEd('[data-ai-template=guardian]')");
+                await Until("findEd('[data-ai-mode=native]')?.getAttribute('aria-pressed')==='true'");
+                await Step("Open Test", "pressEd('[data-ai-view=test]')");
+                await Until("findEd('[data-ai-action=step]')");
+                await Step("Simulate one tick", "pressEd('[data-ai-action=step]')");
+                await Until("findEd('[data-ai-current=watch]')");
+                await Snap("behavior-watch");
+                await Step("Undo trial", "pressEd('[data-action=undo]')");
+                await Until("findEd('[data-ai-template=guardian]')");
+                await Step("Return to General", "pressEd('[data-panel=general]')");
+                await Until("findEd('[data-field=name]')&&realFrame()?.mint>300");
                 await Step("Set Brisa and inspect the texture",@"
                     const name=findEd('[data-field=name]');
                     name.value='Brisa';name.dispatchEvent(new Event('input',{bubbles:true}));

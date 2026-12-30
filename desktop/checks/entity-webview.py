@@ -1,4 +1,4 @@
-"""Windows x64 native smoke for the Beta 1 r11 portable package.
+"""Windows x64 native smoke for the Beta 1 r12 portable package.
 
 Run python -B desktop/checks/entity-webview.py --sha256 ZIP_SHA256 [--portable PATH].
 Requires Python 3.9+, a matching desktop host checkout, .NET Framework 4.x csc,
@@ -10,20 +10,20 @@ import argparse,hashlib,json,os,shutil,subprocess,uuid
 from zipfile import ZipFile
 repo=Path(__file__).resolve().parents[2]
 assert os.name=='nt' and __debug__
-qa=repo/'build'/'qa18'
+qa=repo/'build'/'qa19'
 qa.mkdir(parents=True,exist_ok=True)
 assert not os.getenv('WEBVIEW2_USER_DATA_FOLDER'), 'A custom profile is not allowed'
 desktop=repo/'desktop'
 options=argparse.ArgumentParser()
-options.add_argument('--portable',type=Path,default=repo/'build/desktop/SuperiorBridge-0.1.0-beta.1-win-x64-r11-portable.zip')
-options.add_argument('--sha256',required=True,help='Expected digest of the r11 portable ZIP')
+options.add_argument('--portable',type=Path,default=repo/'build/desktop/SuperiorBridge-0.1.0-beta.1-win-x64-r12-portable.zip')
+options.add_argument('--sha256',required=True,help='Expected digest of the r12 portable ZIP')
 args=options.parse_args()
 archive=args.portable.resolve(strict=True)
 def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 signature=sha256(archive)
 assert signature==args.sha256.lower(),signature
-trial=qa/('webview-r11-'+uuid.uuid4().hex[:10])
+trial=qa/('webview-r12-'+uuid.uuid4().hex[:10])
 trial.mkdir()
 print('Test folder',trial,flush=True)
 dist=trial/'app'
@@ -91,6 +91,7 @@ assert png.read_bytes().startswith(b'\x89PNG\r\n\x1a\n')
 clips=doc('RP/animations/brisa.animation.json')['animations']
 assert all(rp['animations'][k] in clips for k in ['idle','walk'])
 assert any(line=='entity.brisatrial:brisa.name=Brisa' for line in (project/'RP/texts/en_US.lang').read_text('utf-8-sig').splitlines())
+assert (logs/'behavior-watch.png').is_file()
 assert len(list(logs.glob('0*.png')))==9
 copy=project.parent/'LibraryTrial'
 server=(copy/'BP/entities/brisa.json').read_bytes()
@@ -127,4 +128,4 @@ summary={'portable':archive.name,'sha256':signature,'profile':str(workspace.rela
          'files':{f.relative_to(project).as_posix():sha256(f) for f in project.rglob('*') if f.is_file()},
          'evidence':{f.name:sha256(f) for f in logs.iterdir() if f.is_file()}}
 (logs/'verified.json').write_text(json.dumps(summary,indent=2),encoding='utf8')
-print('PASS native WebView2, unmodified package assets, two NTFS projects and 9 screenshots',flush=True)
+print('PASS native WebView2, unmodified package assets, two NTFS projects and 10 screenshots',flush=True)

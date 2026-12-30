@@ -1,5 +1,13 @@
 # Superior Bridge for Windows changelog
 
+## Windows Beta 1 r12 · Behavior review
+
+- Open the on-demand Behavior workspace in Entity Designer. Use Guided, Nodes and Test together with shared undo, per-actor drafts, motion preview and a decision trace.
+- Create a guardian, protector, fleeing creature, NPC, merchant, two-phase boss or mount. Confirm optional stable Script API changes separately. Native AI remains available without a script module.
+- Store editable behavior as versioned actor metadata. Preview selective JSONC edits and keep display coordinates out of compiled packs. Transfer referenced files through the Library and regenerate reviewed script modules under the new namespace.
+- Keep author and license fields editable while saving tags. Test the pending write, exported attribution and restored copy.
+- Preserve v1 event rules, existing actors, the 18.2 measurement tools and offline operation. See [review notes](desktop/BEHAVIOR-RELEASE.md) and [testing limits](v3/AI-MODEL.md).
+
 ## Windows Beta 1 r11 · Library and measurements · 30 December 2026
 
 - Select **Create → Library** to save resources with related files. Review dependencies, suggested names and changes before adding a copy. Keep scripts under review. Back up the library separately as a .brlibrary file.

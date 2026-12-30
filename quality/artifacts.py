@@ -33,11 +33,11 @@ def check_desktop(setup,portable):
 def verify(archive,prefix):
     common=['code-rescue','block-visual','block-preview','blocks','block-review','block-assist','template-ui','template-model','creator-ui','creation-files','art-files','pixel-art','workshop','live-sync','live-state','live-ui','live-compile','bedrock-rules','definitions','content-log','quality-core','quality-ui','script-diagnostics',
             'script-worker','script-journal','script-files','pack-rules','validate','compat','assets/jsoncParser-9d3282e2']
-    common+=['entity']+['entity-designer','entity-strings','entity-rules','entity-resources','entity-view','entity-project','entity-paint','entity-editor','entity-panels','entity-measure', 'library-core', 'library-core-graph', 'library-core-plan', 'library-store', 'library-ui']
+    common+=['entity']+['entity-designer','entity-strings','entity-rules','entity-resources','entity-view','entity-project','entity-paint','entity-editor','entity-panels','entity-measure', 'library-core', 'library-core-graph', 'library-core-plan', 'library-store', 'library-ui', 'entity-ai-machine', 'entity-ai-model', 'entity-ai-output', 'entity-ai-runtime', 'entity-ai-ui', 'entity-ai-ui-canvas', 'entity-ai-ui-inspector', 'entity-ai-ui-test', 'entity-ai-ui-tools', 'library-ai']
     result=[]
     with TemporaryDirectory() as temp, ZipFile(archive) as pkg:
         root=Path(temp)
-        for name in [x+'.js' for x in common]+['library.css', 'library-index.json', 'library-f3886c267fc46bc8f274b09fcbac7cd0ccbb5590e0f9079455aad696447f6d93.brresource.json','entity-view.css','entity-editor.css','live.css','quality.css','packages.zip','img/superior.png']:
+        for name in [x+'.js' for x in common]+['entity-ai.css','library.css', 'library-index.json', 'library-f3886c267fc46bc8f274b09fcbac7cd0ccbb5590e0f9079455aad696447f6d93.brresource.json','entity-view.css','entity-editor.css','live.css','quality.css','packages.zip','img/superior.png']:
             raw=pkg.read(prefix+name)
             dest=root/name
             dest.parent.mkdir(parents=True,exist_ok=True)

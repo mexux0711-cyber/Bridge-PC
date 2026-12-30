@@ -3,10 +3,34 @@ import runpy,os,sys,json
 from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
 api=runpy.run_path('v3/entity-browser.py')
-out=Path('build/qa182/versions')
+out=Path('build/qa19/versions')
 out.mkdir(exist_ok=True,parents=True)
 source=Path('examples/Brisa.brproject').read_bytes()
 act=api['action']
+
+def stored(page):
+ return page.evaluate("""async () => {
+  const store=await import('/library-store.js');
+  const [row]=await store.list();
+  const {origin,author,license,version}=JSON.parse(await (await store.load(row)).text()).manifest;
+  return {origin,author,license,version};
+ }""")
+
+def hold_tag_ack(page):
+ # Delay just the completion notification. IndexedDB still performs a real write.
+ page.evaluate("""() => {
+  const proto=IDBDatabase.prototype,original=proto.transaction;
+  proto.transaction=function(names,mode,...args) {
+   const tx=original.call(this,names,mode,...args);
+   if(this.name==='superior.resources.1' && mode==='readwrite' && String(names)==='prefs'){
+    proto.transaction=original;
+    Object.defineProperty(tx,'oncomplete',{set(fn){
+     tx.addEventListener('complete',event=>{window.releaseTagAck=()=>fn.call(tx,event)});
+    }});
+   }
+   return tx;
+  };
+ }""")
 with sync_playwright() as pw:
  browser=pw.chromium.launch(executable_path=os.environ['CHROME'])
  for pc in [False,True]:
@@ -24,13 +48,25 @@ with sync_playwright() as pw:
    lib.locator('details').filter(has=lib.page.locator('input[name=tags]')).locator('summary').first.click()
    lib.locator('input[name=tags]').fill('Creatures, Brisa 15')
    lib.locator('details').filter(has=p.locator('input[name=tags]')).get_by_role('checkbox').check()
+   hold_tag_ack(p)
    lib.locator('details').filter(has=p.locator('input[name=tags]')).get_by_role('button').first.click()
+   p.wait_for_function('!!window.releaseTagAck')
+   assert not lib.locator('input[name=author]').evaluate("el=>!!el.closest('[inert]')"),'Saving tags blocked the credits form'
    lib.locator('input[name=author]').fill('IMe')
    lib.locator('input[name=license]').fill('GPL-3.0')
+   before={k:lib.locator(f'input[name={k}]').input_value() for k in ['author','license','version']}
+   before['origin']=p.evaluate("""async () => {
+    const {A}=await import('/assets/main-eeb31a7b.js'),pr=(await A.getApp()).project;
+    return pr.displayName||pr.name||'';
+   }""")
+   print(stage,'before first save',before,flush=True)
+   assert before['author']=='IMe' and before['license']=='GPL-3.0' and before['version']=='1.0.0'
    act(lib,'save')
+   p.evaluate('window.releaseTagAck()')
    lib.locator('input[name=search]').fill('Creatures')
    expect(lib.locator('.entry')).to_have_count(1)
    expect(lib.locator('.entry')).to_contain_text('★')
+   assert stored(p)==before
    act(lib,'project')
    row.click()
    expect(lib.locator('[name=version]')).to_have_value('1.0.1')
@@ -40,6 +76,9 @@ with sync_playwright() as pw:
    lib.locator('details').filter(has=p.locator('[data-action=restore-version]')).locator('summary').first.click()
    act(lib,'restore-version')
    expect(lib.locator('.entry')).to_contain_text('1.0.0')
+   restored=stored(p)
+   print(stage,'after restore',restored,flush=True)
+   assert restored==before
    print(stage,'tags, favorite, 2 saves, restoring 1.0.0 OK',flush=True)
    lib.locator('.entry').click()
    act(lib,'share')

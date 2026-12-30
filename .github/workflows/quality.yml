@@ -27,6 +27,14 @@ jobs:
           node v3/entity-existing-test.mjs
           node v3/entity-loading-test.mjs
           node v3/entity-stress.mjs
+          node v3/ai-model-test.mjs
+          node v3/ai-output-test.mjs
+          node v3/ai-library-test.mjs
+          node v3/flow-drafts-test.cjs
+          node v3/flow-engine-test.cjs
+          node v3/flow-model-test.cjs
+          node v3/flow-preview-test.cjs
+          node v3/flow-settings-test.cjs
           node v3/library-core-test.mjs
           node v3/library-store-test.mjs
           node v3/ui-model-test.cjs

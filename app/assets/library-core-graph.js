@@ -2,6 +2,7 @@
 // Only inert UTF-8/JSONC and pack-relative names cross the graph boundary.
 // Keep project, pack and compiler configuration outside transferable data.
 import {parse} from './quality-core.js';
+import {legacyRecord,graphRecord,visitRefs,version2,api,scriptGraph} from './library-ai.js';
 const F=globalThis.ScriptFiles;
 export const MiB=1024*1024;
 export const limit={count:256,total:24*MiB,wire:34*MiB,one:2*MiB,binary:8*MiB};
@@ -18,9 +19,9 @@ export const pairs=v=>obj(v)?Object.entries(v):[];
 export const lines=v=>v.replace(/^\uFEFF/,'').split(/\r?\n/);
 export const namedKinds=['entity','item','block','particle'];
 export const isScript=p=>/^BP\/scripts\/.+\.[jt]s$/i.test(p);
-export const isRecord=p=>/^entity-designer\/actor-[\w.-]+\.json$/.test(p);
+export const isRecord=p=>/^entity-designer\/actor2?-[\w.-]+\.json$/.test(p);
 export const isLang=p=>/^(BP|RP)\/texts\/[\w-]+\.lang$/.test(p);
-export const recordName=id=>'entity-designer/actor-'+id.replace(':','_')+'.json';
+export const recordName=(id,v2=false)=>v2?graphRecord(id):legacyRecord(id);
 // Local attribution is outside both packs and not an allowed archive path.
 export const creditPath=async path=>'library-resources/credit-'+(await hash(path)).slice(0,32)+'.json';
 export const sections={
@@ -194,7 +195,7 @@ export function langKeys(type,id){
 }
 // Split a reference supplier from the graph walker to reuse the same logic
 // when inspecting a package received from a third party.
-function outgoing(ctx,path,filter,send){
+function outgoing(ctx,path,filter,send,root){
  const {id,type}=ctx.info.get(path)||{},doc=ctx.docs.get(path),text=ctx.text.get(path);
  const side=path.slice(0,2);
  const link=(kind,value,missing='missing')=>{
@@ -229,8 +230,29 @@ function outgoing(ctx,path,filter,send){
  }
  if(type==='entity'){
   link('client',id);
-  const record=recordName(id);
-  if(ctx.entries.has(record))send('local',id,record);
+  // An old a_b:c sidecar and an old a:b_c sidecar share a filename. Compare
+  // the owner and prefer the new unambiguous key whenever it exists.
+  const v2=graphRecord(id),v1=legacyRecord(id);
+  if(ctx.entries.has(v2)){
+   require(ctx.info.has(v2)&&ctx.docs.get(v2)?.id===id,'behavior',v2);
+   send('local',id,v2);
+  }else if(ctx.docs.get(v1)?.id===id)send('local',id,v1);
+ }
+ if(isRecord(path)&&version2(doc)){
+  if(scriptGraph(doc))send('external',api);
+  visitRefs(doc.ai,(kind,value)=>{
+   const missing=kind===sounds?(value==='random.orb'?'vanilla':'external'):'missing';
+   // An item and an entity can both be called e.g. example:coin. Keep
+   // separate dependency rows even when neither definition is installed.
+   const matches=ctx.index.get(address(kind,value))||[];
+   if(matches.length===1)send('local',value,matches[0],value,kind);
+   else send(matches.length?'dynamic':value.startsWith('minecraft:')?'vanilla':missing,value,null,null,kind);
+  });
+ }
+ if(type==='sound'&&root===path){
+  for(const [event,def] of pairs(ctx.docs.get(sounds)?.sound_definitions)){
+   if(list(def?.sounds).some(v=>(typeof v==='string'?v:v?.name)?.replace?.(/\.(ogg|wav|mp3)$/i,'')===id))link(sounds,event);
+  }
  }
  if(type==='block'&&own(ctx.docs.get('RP/blocks.json'),id))link('RP/blocks.json',id);
  if(type==='json-ui'){
@@ -317,8 +339,8 @@ export function graph(ctx,root,extra=[]){
  }
  while(queue.length){
   const p=queue.shift();
-  outgoing(ctx,p,required.get(p),(kind,ref,path,selection)=>{
-   const k=JSON.stringify([p,ref,path]);
+  outgoing(ctx,p,required.get(p),(kind,ref,path,selection,role)=>{
+   const k=JSON.stringify([p,ref,path,role]);
    if(seen.has(k))return;
    seen.add(k);
    require(seen.size<=2048,'limit');
@@ -327,8 +349,8 @@ export function graph(ctx,root,extra=[]){
     if(ctx.info.has(path))add(path,selection);
     else {kind='missing';path=undefined}
    }
-   dependencies.push({kind,from:p,ref,...(path?{path}:{})});
-  });
+   dependencies.push({kind,from:p,ref,...(path?{path}:{}),...(role?{role}:{})});
+  },root);
  }
  return {paths,dependencies,required};
 }

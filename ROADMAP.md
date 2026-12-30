@@ -1,5 +1,12 @@
 # Superior Bridge for Windows roadmap
 
+## Windows Beta 1 r12 · Behavior review
+
+- [x] Share one behavior graph between guided controls, nodes, preview and reviewed Bedrock output.
+- [x] Provide [Vigía](v3/VIGIA.md), Library transfer, graph validation, simulation scenarios and an isolated dedicated-server test.
+- [ ] Expand field tests on physical devices, multiplayer sessions, pathfinding obstacles and client effects.
+- [ ] Check the release candidate and wait for maintainer approval before distribution. Animation authoring remains outside this release.
+
 ## Windows Beta 1 r11 · Library and measurements
 
 - [x] Release [Windows r11](desktop/LIBRARY-RELEASE.md) alongside [Android Beta 18.2](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta18.2).

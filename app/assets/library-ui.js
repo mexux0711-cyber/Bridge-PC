@@ -5,6 +5,7 @@ import * as Core from './library-core.js';
 import * as Store from './library-store.js';
 import {parse} from './quality-core.js';
 import {modelRows,binary,namedKinds} from './library-core-graph.js';
+import {choices,selectable,soundTable} from './library-ai.js';
 function t(en,es){
  const code=globalThis.BridgeLocale?.code;
  if(code==='es')return es;
@@ -25,6 +26,7 @@ const explanations={
  limit:['This selection is too large. Try fewer or smaller files.','La selección es demasiado grande. Prueba con menos archivos o con archivos más pequeños.'],
  unsupported:['This format is not supported.','Este formato no es compatible.'],
  script:['Review the scripts first.','Revisa los scripts antes.'],
+ behavior:['This behavior is incomplete or incompatible. Review its nodes in Entity Designer before copying.','Este comportamiento está incompleto o no es compatible. Revisa sus nodos en Entity Designer antes de copiarlo.'],
  changed:['A file changed. Reopen this view to compare again.','Un archivo cambió. Abre esta vista de nuevo para comparar.'],
  restore:['Complete the previous recovery first.','Primero completa la recuperación anterior.'],
  rollback:['Recovery is pending. Reopen Library to restore the files.','Hay una recuperación pendiente. Vuelve a abrir Biblioteca para restaurar los archivos.'],
@@ -38,6 +40,7 @@ const explanations={
  offline:['Could not download this version. Your saved resources are still available.','No se pudo descargar esta versión. Tus recursos guardados siguen disponibles.']
 };
 function error(e){
+ if(e.entity)return e.message;
  const code=e.name==='QuotaExceededError'?'space':e.code;
  if(e.name==='AbortError')return t('Cancelled','Cancelado');
  return t(...(explanations[code]||explanations.invalid))+(e.path?' · '+e.path:'');
@@ -106,9 +109,10 @@ export async function open(pr,{source=pr?'project':'local',path,file,pick}={}){
  footer.setAttribute('role','status');
  let finished;
  const promise=new Promise(resolve=>finished=resolve);
- let back,job,ctx,prefs,history,changed=false,closed=false,scope=source,filters={},page=0;
+ let back,job,ctx,prefs,history,pendingTags,changed=false,closed=false,scope=source,filters={},page=0;
  let cleanup=[],view,thumbQueue;
  const target=String(pr?.config.get()?.targetVersion||'');
+ const aiPick=/^ai-(?:entity|item|sound|particle|animation)$/.test(pick)?pick.slice(3):'';
  const release=()=>{
   view?.abort();view=new AbortController();
   for(const f of cleanup.splice(0))f();
@@ -134,6 +138,8 @@ export async function open(pr,{source=pr?'project':'local',path,file,pick}={}){
   main.inert=nav.inert=true;close.textContent=t('Cancel','Cancelar');close.className='cancel';
   status(t('Working…','Procesando…'));
   try{
+   if(pendingTags)await pendingTags;
+   if(job.signal.aborted)throw new DOMException('','AbortError');
    const result=await fn(job.signal);
    if(typeof result==='string')status(result);
    else status('');
@@ -179,7 +185,7 @@ export async function open(pr,{source=pr?'project':'local',path,file,pick}={}){
    button(main,'↶ '+restore,()=>reviewUndo(restore),'flat','undo');
    if(history.pending)element(main,'p',t('Recover before adding anything else.','Recupera antes de añadir otra copia.'),'warning');
   }
-  const allowed=pick==='model'?['entity','model']:pick==='entity'?['model','texture','animation','entity']:pick==='texture'?['texture','entity','block','item']:pick==='animation'?['animation','entity']:pick==='geometry'?['model','entity','block']:Object.keys(types);
+  const allowed=aiPick?[aiPick]:pick==='model'?['entity','model']:pick==='entity'?['model','texture','animation','entity']:pick==='texture'?['texture','entity','block','item']:pick==='animation'?['animation','entity']:pick==='geometry'?['model','entity','block']:Object.keys(types);
   const bar=line(main),search=field(bar,t('Name, identifier or tag','Nombre, identificador o etiqueta'),filters.query||'','search');
   const type=select(bar,t('Type','Tipo'),[['',t('All','Todos')],...allowed.map(k=>[k,kind(k)])],filters.type);
   const refinement=fold(main,t('Filters and sorting','Filtros y orden'));
@@ -312,7 +318,7 @@ export async function open(pr,{source=pr?'project':'local',path,file,pick}={}){
   if(pick==='model'){
    if(geometry.length)button(area,t('Compare at this scale','Comparar a esta escala'),()=>finish(selected()),'primary','select');
    else element(area,'p',t('A local cube model is needed to compare.','Para comparar se necesita un modelo local de cubos.'),'warning');
-  }else if(pick){
+  }else if(pick&&!aiPick){
    const paths=[...files.keys()].filter(p=>{
     if(pick==='geometry')return /^RP\/models\/.*\.json$/i.test(p);
     if(pick==='animation')return /^RP\/animations\/.*\.json$/i.test(p);
@@ -365,16 +371,41 @@ export async function open(pr,{source=pr?'project':'local',path,file,pick}={}){
   for(const label of [m.description,[m.credits?.startsWith(m.author+' · ')?'':m.author,m.credits,m.license].filter(Boolean).join(' · ')])if(label)element(main,'p',label);
   preview(pkg);inventory(pkg,main);
   const actions=line(main);
+  if(pr&&aiPick){
+   const ids=selectable(pkg);
+   if(!ids.length)element(main,'p',aiPick==='sound'?
+    t('This audio file has no sound event. Define it in sound_definitions.json first.','Este archivo de audio no tiene evento. Defínelo primero en sound_definitions.json.'):
+    t('Choose a resource pack animation.','Elige una animación del paquete de recursos.'),'warning');
+   else{
+    const id=select(actions,kind(aiPick),dots(ids));
+    if(own)button(actions,t('Use selection','Usar selección'),()=>finish({type:aiPick,id:id.value,copied:false}),'primary','select');
+    else{
+     element(main,'p',t('First add the resource to the project. It will stay there even if you cancel editing the behavior.','Añade primero el recurso al proyecto. Permanecerá allí aunque canceles la edición del comportamiento.'));
+     button(actions,t('Use an independent copy','Usar una copia independiente'),s=>customize(pkg,row,s,{pickId:id.value}),'primary','use');
+    }
+   }
+  }
   if(pr&&!pick&&!own)button(actions,t('Use an independent copy','Usar una copia independiente'),s=>customize(pkg,row,s),'primary','use');
   if(!pr&&!pick)element(main,'p',t('Open a destination project to use this resource.','Abre el proyecto de destino para usar este recurso.'));
   const tags=fold(main,t('Tags and favorites','Etiquetas y favoritos'));
   const favorite=check(tags,t('Favorite','Favorito'),pref.favorite);
   const tag=field(tags,t('Comma-separated tags','Etiquetas separadas por comas'),pref.tags?.join(', ')||'','tags',440);
-  button(tags,tr('Guardar'),async()=>{
-   const values=[...new Set(tag.value.split(',').map(v=>v.trim()).filter(Boolean))];
-   assertion(values.length<=12&&values.every(v=>v.length<=36),'limit');
-   pref=await Store.mark(globalKey,{favorite:favorite.checked,tags:values});return t('Saved','Guardado');
-  });
+  // A preference transaction must not make the adjacent credit fields inert.
+  // Keep those inputs editable while saving tags and serialize later operations
+  // so the first resource version inherits only the committed preferences.
+  const saveTags=element(tags,'button',tr('Guardar'));
+  saveTags.onclick=async()=>{
+   if(pendingTags||job||closed)return;
+   try{
+    const values=[...new Set(tag.value.split(',').map(v=>v.trim()).filter(Boolean))];
+    assertion(values.length<=12&&values.every(v=>v.length<=36),'limit');
+    tags.inert=true;status(t('Working…','Procesando…'));
+    pendingTags=Store.mark(globalKey,{favorite:favorite.checked,tags:values});
+    pref=await pendingTags;
+    if(!closed&&!job)status(t('Saved','Guardado'));
+   }catch(e){if(!closed)status(error(e),true)}
+   finally{pendingTags=null;tags.inert=false}
+  };
   let get=()=>pkg;
   if(own){
    const form=fold(main,t('Name, version and credits','Nombre, versión y créditos'));
@@ -469,17 +500,31 @@ export async function open(pr,{source=pr?'project':'local',path,file,pick}={}){
   const ns=named?field(main,'Namespace',defaults.namespace??(ctx.namespace||m.parameters.namespace),'namespace',48):null;
   const slug=field(main,named?t('Identifier','Identificador'):t('File name without extension','Nombre sin extensión'),defaults.slug??m.parameters.slug,'slug',48);
   const rename=check(main,t('Suggest new names for conflicts','Sugerir nombres para los conflictos'),defaults.rename??true);
+  const refs=choices(ctx,pkg),bindings=new Map();
+  if(refs.length){
+   element(main,'p',t('Resolve each behavior reference. Keep an external identifier only if another pack provides it.','Resuelve cada referencia del comportamiento. Conserva un identificador externo solo si lo proporciona otro paquete.'),'warning');
+   for(const {key,kind:k,value,ids,external} of refs){
+    const field=kind(k===soundTable?'sound':k==='RP-animation'?'animation':k);
+    bindings.set(key,select(main,field+' · '+value,[
+     ['',t('Select a replacement','Elige un reemplazo')],...dots(ids),
+     ['@external',t('Keep as an external link','Mantener como vínculo externo')]
+    ],defaults.bindings?.[key]??(ids.includes(value)?value:external?'@external':'')));
+   }
+  }
   element(main,'p',t('Identical files can be reused. Existing files are never replaced wholesale.','Los archivos idénticos se pueden reutilizar. Nunca se reemplazan archivos existentes completos.'));
   button(main,t('Show changes','Ver cambios'),async s=>{
-   const params={name:name?.value.trim()??m.parameters.name,namespace:ns?.value.trim(),slug:slug.value.trim(),rename:rename.checked};
+   const params={name:name?.value.trim()??m.parameters.name,namespace:ns?.value.trim(),slug:slug.value.trim(),rename:rename.checked,
+    pickId:defaults.pickId,bindings:Object.fromEntries([...bindings].map(([k,b])=>[k,b.value]))};
    const plan=await Core.plan(ctx,pkg,{...params,signal:s});
    clear(next=>customize(pkg,row,next,params));
    element(main,'h3',plan.id);
    element(main,'p',t('Files to write','Archivos para guardar')+' · '+plan.changes.length);
+   if(plan.scriptApi)element(main,'p',t('This behavior requires Script API. Superior Bridge generates the script locally. Check the manifest, script entry and behavior code before allowing these changes.','Este comportamiento requiere Script API. Superior Bridge genera el script en tu dispositivo. Revisa el manifiesto, el archivo de inicio y el código de comportamiento antes de permitir estos cambios.'),'warning');
    for(const problem of [...plan.conflicts,...plan.issues]){
     const {code,path,ref}=problem;
     const hint={
      optional:t('Optional link','Vínculo opcional'),dynamic:t('Check the dynamic reference manually','Comprueba la referencia dinámica manualmente'),
+     binding:t('Use the selected project resource','Usar el recurso elegido del proyecto'),
      external:t('Check the external dependency','Comprueba la dependencia externa'),version:t('Requires a newer Minecraft target','Requiere una versión de Minecraft más reciente'),
      identifier:t('This identifier already exists. Try a new name.','Este identificador ya existe. Prueba con otro nombre.')
     }[code]||error({code});
@@ -497,7 +542,7 @@ export async function open(pr,{source=pr?'project':'local',path,file,pick}={}){
     clear(browse);element(main,'h3',t('Copy saved','Copia guardada'));
     element(main,'p',plan.id+' · '+plan.changes.length);
     if(!refreshed)element(main,'p',t('Refresh the project to see all files.','Actualiza el proyecto para ver todos los archivos.'));
-    button(main,t('Done','Listo'),()=>finish(),'primary','done');
+    button(main,t('Done','Listo'),()=>finish(aiPick?{type:aiPick,id:plan.pickId,copied:true}:undefined),'primary','done');
     button(main,t('Undo','Deshacer'),async()=>{history=await Core.history(pr);reviewUndo(t('Undo','Deshacer'))},'flat','undo');
    },'primary','apply');
    if(consent){apply.disabled=true;consent.onchange=()=>apply.disabled=!consent.checked}

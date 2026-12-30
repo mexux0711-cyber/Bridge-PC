@@ -79,7 +79,9 @@ const tr=globalThis.BridgeLocale?.text||(s=>s);
  const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
  const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
  const midpoint=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
- function mount({parent,flow,describe,ports,edit,connect,add,move,notify,view={}}){
+ // The default policy remains the v1 event DAG. State graphs own their
+ // reachability, edge labels and link policy, but share the same input layer.
+ function mount({parent,flow,describe,ports,edit,connect,add,move,notify,view={},policy}){
   const board=el(parent,'div','fc-board');
   const stage=el(board,'div','fc-stage'),scene=el(stage,'div','fc-scene');
   stage.tabIndex=0;
@@ -120,7 +122,7 @@ const tr=globalThis.BridgeLocale?.text||(s=>s);
    const {x,y,scale}=view;
    if(renderScale!==scale){
     renderScale=scale;
-    readout.textContent=scale<OVERVIEW?tr('Toca un nodo para acercar'):
+    readout.textContent=scale<OVERVIEW&&!policy?.selectOverview?tr('Toca un nodo para acercar'):
      nodes.size+(nodes.size===1?tr(' nodo'):tr(' nodos'))+' · '+Math.round(scale*100)+' %';
     board.classList.toggle('fc-overview',scale<OVERVIEW);
     board.classList.toggle('fc-small',scale<.9);
@@ -133,6 +135,7 @@ const tr=globalThis.BridgeLocale?.text||(s=>s);
    stage.style.backgroundPosition=(x-step/2)+'px '+(y-step/2)+'px';
    zoomOut.disabled=scale<=MIN_ZOOM;
    zoomIn.disabled=scale>=MAX_ZOOM;
+
   };
   function lookAt(p,anchor,z){
    view.scale=clamp(z,MIN_ZOOM,MAX_ZOOM);
@@ -201,6 +204,7 @@ const tr=globalThis.BridgeLocale?.text||(s=>s);
   function relocate(n,x,y){
    n.x=x;n.y=y;place(n);measure();
    for(const line of lines)if(line.from===n||line.to===n)renderLine(line);
+   policy?.redraw?.(n,nodes);
   }
   function makeNode(model){
    const {id,type,x,y}=model;
@@ -210,7 +214,7 @@ const tr=globalThis.BridgeLocale?.text||(s=>s);
    const box=el(scene,'div','fc-node');
    box.dataset.node=id;box.classList.toggle('fc-repeat',type==='repeat');box.style.setProperty('--node-color',desc.color||'var(--active)');
    box.setAttribute('role','group');box.setAttribute('aria-label',title);
-   const number=id.replace(/^n/,'');
+   const number=policy?.number?.(model)??id.replace(/^n/,'');
    const n={id,type,x,y,outputs,box,model,sockets:{},title,detail,number,links:new Map()};
    nodes.set(id,n);
    const body=button(box,'fc-edit',tr('Editar ')+title+(detail?' · '+detail:''));
@@ -221,7 +225,7 @@ const tr=globalThis.BridgeLocale?.text||(s=>s);
    el(head,'span','fc-title',title);
    el(head,'span','fc-number',number).setAttribute('aria-hidden',true);
    if(detail)el(body,'span','fc-detail',detail);
-   if(type!=='event'){
+   if(type!=='event'&&!policy?.readOnly){
     const input=button(box,'fc-input fc-socket',tr('Entrada de ')+title);
     input.style.setProperty('--port','var(--active)');
     input.dataset.action='input';n.input=input;
@@ -247,11 +251,11 @@ const tr=globalThis.BridgeLocale?.text||(s=>s);
   function canLink(from,port,to){
    if(!to.input||from===to)return false;
    const key=port+':'+to.id;
-   if(!from.links.has(key))from.links.set(key,FlowModel.canLink(flow,from.id,port,to.id));
+   if(!from.links.has(key))from.links.set(key,policy?.canLink?policy.canLink(from.id,port,to.id):FlowModel.canLink(flow,from.id,port,to.id));
    return from.links.get(key);
   }
   function indexLinks(){
-   const linked=FlowModel.reachable(flow);
+   const linked=policy?.reachable?policy.reachable():FlowModel.reachable(flow);
    for(const n of nodes.values()){
     n.loose=!linked.has(n.id);
     n.box.setAttribute('aria-label',tr('Paso ')+n.number+' · '+n.title+(n.loose?tr(' · Sin conectar'):''));
@@ -373,7 +377,8 @@ const tr=globalThis.BridgeLocale?.text||(s=>s);
    // A rejected change may restore a new copy of the graph from undo history.
    connect(from.id,port,to?.id??null);refresh();
   }
-  function action(n,kind,port){
+  function action(n,kind,port,multiple=false){
+   if(kind==='edge'&&policy?.edge){cancel();policy.edge(port);return}
    if(!n){cancel();return}
    if(selection){
     const prev=selection;
@@ -392,7 +397,7 @@ const tr=globalThis.BridgeLocale?.text||(s=>s);
    }
    if(kind==='output'||kind==='input'){select({node:n,port});return}
    cancel();
-   if(kind==='edit')edit(n.id);
+   if(kind==='edit'){if(policy)edit(n.id,multiple);else edit(n.id)}
    if(kind==='add')add(n.id,port);
   }
   function target(e){
@@ -484,6 +489,7 @@ const tr=globalThis.BridgeLocale?.text||(s=>s);
     const line={from,port,to,path};lines.push(line);renderLine(line);
    }
    measure();indexLinks();select(null);renderScale=0;
+   policy?.render?.({scene,wires,nodes,vector,curve});
    if(width&&height)camera();
   }
   function startPinch(){
@@ -501,7 +507,7 @@ const tr=globalThis.BridgeLocale?.text||(s=>s);
    touches.set(e.pointerId,p);
    if(touches.size>1){startPinch();return}
    const t=target(e);
-   gesture={...t,mode:'tap',start:p,anchor:world(p),x:t.node?.x,y:t.node?.y};
+   gesture={...t,mode:'tap',start:p,anchor:world(p),x:t.node?.x,y:t.node?.y,multiple:e.shiftKey||e.ctrlKey||e.metaKey};
   };
   stage.onpointermove=e=>{
    if(!touches.has(e.pointerId)||!gesture)return;
@@ -517,7 +523,7 @@ const tr=globalThis.BridgeLocale?.text||(s=>s);
     if(view.scale<OVERVIEW)g.mode='pan';
     else if(g.kind==='output'||g.kind==='input'){
      select({node:g.node,port:g.port});g.mode='wire';
-    }else if(g.kind==='edit'&&!selection){
+    }else if(g.kind==='edit'&&!selection&&!policy?.locked){
      g.mode='move';g.node.box.classList.add('fc-dragging');
     }else g.mode='pan';
    }
@@ -537,8 +543,8 @@ const tr=globalThis.BridgeLocale?.text||(s=>s);
    const g=gesture,pos=position(e),n=g.node,x=n?.x,y=n?.y;
    clearDrag();
    if(g.mode==='tap'){
-    if(view.scale<OVERVIEW&&n)focus(n.id);
-    else action(n,g.kind,g.port);
+    if(view.scale<OVERVIEW&&n&&!policy?.selectOverview)focus(n.id);
+    else action(n,g.kind,g.port,g.multiple);
    }
    if(g.mode==='move'&&(n.model.x!==x||n.model.y!==y)){
     if(move(n.id,x,y)!==false&&!disposed)relocate(n,x,y);
@@ -562,7 +568,7 @@ const tr=globalThis.BridgeLocale?.text||(s=>s);
    // Keyboard and assistive activation have no preceding pointer event.
    if(e.detail===0&&!e.pointerType&&!e.sourceCapabilities?.firesTouchEvents){
     const {node,kind,port}=target(e);
-    action(node,kind,port);
+    action(node,kind,port,e.shiftKey||e.ctrlKey||e.metaKey);
    }
   };
   stage.onfocusin=e=>{

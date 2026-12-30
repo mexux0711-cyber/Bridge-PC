@@ -6,6 +6,14 @@
 
 Create Minecraft Bedrock add-ons on Windows with Superior Bridge. The editor, workshop and schemas work offline. This desktop edition shares its editor with the [Android project](https://github.com/mexux0711-cyber/Bridge-Movile).
 
+## Windows Beta 1 r12 · Behavior review
+
+Build **Vigía** with **Create → Entity → Behavior**. A native guardian uses built-in Bedrock goals. The optional Script API variant alerts once, pursues a visible zombie and returns to its post. Follow a decision in **Test**, edit the winning rule in **Nodes** and save the complete project to keep editing on the other device.
+
+[First guardian](v3/VIGIA.md) · [Editable examples](examples/VIGIA.md) · [Behavior reference](v3/AI-MODEL.md) · [Review notes](desktop/BEHAVIOR-RELEASE.md)
+
+This is a review branch. Public downloads below refer to the previously published builds.
+
 ## Windows Beta 1 r11 · Library and measurements
 
 Save a complete creation once, reuse it in another namespace and measure the copy in Entity Designer. Open **Create → Library → Community → Brisa** offline and save an independent copy. In **Measure**, set her resting height to 15 blocks. Review the hitbox and compare two openings before exporting.

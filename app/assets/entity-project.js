@@ -41,6 +41,12 @@ export function patch(source,old,next,path,log=[]){
   if(!loc&&a!==undefined)conflict(path+' · '+keys.join('/'));
   const value=keys.reduce((v,k)=>v?.[k],ast.doc);
   if(equal(value,b))return;
+  // A hand-written entity can already have unrelated groups, properties and events.
+  // Treat managed children as a delta, never as ownership of their parent.
+  if(obj(value)&&['events','component_groups','properties'].includes(keys.at(-1))){
+   if(a===undefined&&obj(b))a={};
+   if(b===undefined&&obj(a)&&!equal(value,a))b={};
+  }
   if(obj(a)&&obj(b)&&obj(value)){
    for(const k of new Set([...Object.keys(a),...Object.keys(b)]))
     change([...keys,k],Object.hasOwn(a,k)?a[k]:undefined,Object.hasOwn(b,k)?b[k]:undefined);
@@ -141,11 +147,15 @@ export async function scan(pr,signal,progress=()=>{}){
    const path=dir+'/'+h.name,p=label+'/'+h.name;
    if(!F.valid(path)||!F.valid(p))continue;
    if(h.kind==='directory'){
-    if(label===meta||label==='BP'&&!['entities','items'].includes(h.name)||label==='RP'&&!['entity','models','textures','animations','animation_controllers','render_controllers','particles','sounds','texts'].includes(h.name))continue;
+    if(label===meta||label==='BP'&&!['entities','items','trading','scripts'].includes(h.name)||label==='RP'&&!['entity','models','textures','animations','animation_controllers','render_controllers','particles','sounds','texts'].includes(h.name))continue;
     await walk(path,p);continue;
    }
    if(isPng(p)||/\.(ogg|wav|mp3)$/i.test(p)){c.handles.set(p,h);continue}
-   if(!relevant(p)&&!p.startsWith(meta+'/')&&!/^RP\/texts\/[\w-]+\.lang$/.test(p)&&!p.endsWith('/manifest.json'))continue;
+   // A pack can contain thousands of scripts. Only load the selected actor
+   // and entry point when the user actually requests a Script API plan.
+   if(/^BP\/scripts\/.+\.[jt]s$/i.test(p)){(c.scriptHandles??=new Map()).set(path,h);continue}
+   const managed=/^BP\/trading\/superior_ai\/[^/]+\.json$/i.test(p);
+   if(!relevant(p)&&!managed&&!p.startsWith(meta+'/')&&!/^RP\/texts\/[\w-]+\.lang$/.test(p)&&!p.endsWith('/manifest.json'))continue;
    const file=await h.getFile();
    c.files.set(path,null);
    if(file.size>F.limit.one||total+file.size>32*1024*1024){c.blocked.push(p);continue}
@@ -153,7 +163,7 @@ export async function scan(pr,signal,progress=()=>{}){
    let text;
    try{text=F.decode(await file.arrayBuffer())}catch{c.blocked.push(p);continue}
    c.files.set(path,text);
-   if(p.endsWith('.lang'))continue;
+   if(p.endsWith('.lang')||/\.[jt]s$/i.test(p))continue;
    const doc=decode(text);
    if(!obj(doc)){c.blocked.push(p);continue}
    c.docs.set(p,doc);
@@ -446,6 +456,14 @@ function legacy(){
  return MobileEntity.build({id:'studio:original',texture:'copper_block',health:20,speed:0.2});
 }
 export function modelFor(c,m){
+ if(m.geometry==='@vigia'){
+  const g=A.model('geometry.'+m.namespace+'.'+m.slug);
+  const head=g.bones.find(b=>b.name==='head');
+  head.cubes.push({origin:[-5.5,14,-11.5],size:[11,2,9],uv:[0,16]});
+  for(const x of [-4.5,2.5])head.cubes.push({origin:[x,16,-9],size:[2,8,2],uv:[40,25]});
+  head.cubes.push({origin:[-1,16,-11],size:[2,10,2],uv:[25,48]});
+  return g;
+ }
  if(m.geometry==='@brisa')return A.model('geometry.'+m.namespace+'.'+m.slug);
  if(m.geometry==='@golem'){
   const g=legacy()['RP/models/entity/original.geo.json']['minecraft:geometry'][0];
@@ -458,12 +476,109 @@ export function animationFor(c,id){
  if(id==='@walk'||id==='@idle')return A.motions()[id.slice(1)];
  return c.clips.get(id)?.value;
 }
+const greeter=m=>m.ai?.mode==='native'&&m.ai.preset==='npc';
 export function options(m,target){
  const id=ident(m),name=m.namespace+'.'+m.slug;
  const slots=Object.fromEntries(entries(m.animationSlots).filter(([,v])=>v).map(([k,v])=>[k,v.startsWith('@')?idFor(id,k):v]));
  return {id,target,geometry:m.geometry.startsWith('@')?'geometry.'+name:m.geometry,
-  texture:m.texture==='@paint'?'textures/entity/'+m.slug:m.texture,variants:m.variants,animationSlots:slots,effects:m.effects,
+  texture:m.texture==='@paint'?'textures/entity/'+m.slug:m.texture,variants:m.variants,animationSlots:slots,
+  effects:greeter(m)?{...m.effects,interaction:{sound:m.ai.settings.signal}}:m.effects,
   egg:m.spawnable?{base:m.eggBase,overlay:m.eggOverlay,texture:m.eggTexture}:null};
+}
+export const actorPath=id=>meta+'/actor2-'+id.indexOf(':')+'-'+id.replace(':','_')+'.json';
+export async function aiPreset(c,preset,mode='native'){
+ const {template}=await import('./entity-ai-model.js');
+ const [name,slug]=({
+  guardian:['Vigía','vigia'],companion:[t('Protector','Protector'),'protector'],
+  flee:[t('Sprinter','Corredor'),'sprinter'],npc:[t('Greeter','Anfitrión'),'greeter'],
+  merchant:[t('Baker','Panadero'),'baker'],boss:[t('Ember','Ascua'),'ember'],vehicle:[t('Rover','Explorador'),'rover']
+ })[preset];
+ const m={...fresh(c,'blank'),name,slug,ai:template(preset,mode),persistent:true,
+  family:'mob, sb_'+preset,eggBase:'#23314d',eggOverlay:'#f3253e',float:true};
+ if(preset==='guardian'){m.geometry='@vigia';m.width=1.15;m.height=1.625;m.speed=.24}
+ if(preset==='boss'){m.initial=m.health=60;m.scale=1.4}
+ return m;
+}
+function actorRecord(c,id,path){
+ for(const file of [actorPath(id),sidecar(id)]){
+  const value=c.docs.get(file);
+  if(value?.id===id&&value.path===path&&value.format===(file===actorPath(id)?'superior-entity/2':'superior-entity/1'))
+   return {file,value};
+ }
+ return {};
+}
+function applyOverlay(raw,before,after,path,log){
+ const a={},b={},doc=decode(raw)?.[bp];
+ if(!doc)conflict(path);
+ for(const key of new Set([...Object.keys(before),...Object.keys(after)])){
+  const incoming=after[key]||{},managed=before[key]||{},current=doc[key];
+  if(current!=null&&!obj(current))conflict(path+' · '+key);
+  // Treat additions as insertions only, even if a hand-authored goal looks identical.
+  for(const prop of Object.keys(incoming))
+   if(!Object.hasOwn(managed,prop)&&Object.hasOwn(current||{},prop))conflict(path+' · '+prop);
+  for(const [prop,value] of Object.entries(managed)){
+   if(!equal(current?.[prop],value))conflict(path+' · '+prop);
+  }
+  if(current)a[key]=managed;
+  b[key]=incoming;
+ }
+ return patch(raw,{[bp]:a},{[bp]:b},path,log);
+}
+export function aiResources(c,m,version,events={}){
+ return {
+   sound:new Set(['random.orb','random.levelup','random.pop','note.pling','mob.wolf.bark','mob.villager.yes','mob.villager.no','random.click','mob.zombie.say',...c.sounds.keys()]),
+   particle:new Set(['minecraft:basic_flame_particle','minecraft:heart_particle','minecraft:basic_smoke_particle','minecraft:villager_happy','minecraft:totem_particle',...c.particles]),
+   animation:new Set([...c.clips.keys(),...Object.values(options(m,version).animationSlots)]),
+   event:new Set(Object.keys(events||{}))
+  };
+}
+async function stageAI(c,m,previous,result){
+ const {id,path,changes,log}=result,old=previous?.m?.ai,g=m.ai;
+ if(!g&&!old)return;
+ const [{validate},{nativeParts,scriptPlan,tradePlan,overlaps}]=await Promise.all([import('./entity-ai-model.js'),import('./entity-ai-output.js')]);
+ const doc=decode(changes.get(path)??c.files.get(actual(c,path)));
+ if(g){
+  const clash=overlaps(m);
+  if(clash.length)fail('Open Behavior and resolve the overlapping goals.','Abre Comportamiento y resuelve las tareas que se superponen.',clash.join(', '));
+  const version=doc.format_version;
+  const resources=aiResources(c,m,version,doc[bp].events);
+  const error=validate(g,{version,speed:m.speed,mode:m.mode,navigation:!!doc[bp].components?.['minecraft:navigation.walk'],resources}).find(x=>x.level==='error');
+  if(error){
+   if(error.code==='missing')fail('Choose another resource in Behavior. Missing','Elige otro recurso en Comportamiento. Falta',error.detail);
+   if(error.code==='version')fail('Choose a compatible behavior or a project at least this recent','Elige un comportamiento compatible o un proyecto desde esta versión',error.detail);
+   fail('Check the highlighted rules in Behavior before saving.','Revisa las reglas marcadas en Comportamiento antes de guardar.',error.detail);
+  }
+ }
+ const raw=changes.get(path)??c.files.get(actual(c,path));
+ const next=applyOverlay(raw,nativeParts(old,id,previous?.m),nativeParts(g,id,m),path,log);
+ if(next!==raw)changes.set(path,next);
+ const was=tradePlan(old,id),now=tradePlan(g,id);
+ if(was||now){
+  const loc=(was||now).path,found=c.files.get(actual(c,loc));
+  if(was?found!==was.text:found!==undefined)conflict(loc);
+  if(was?.text!==now?.text)changes.set(loc,now?.text??null);
+ }
+ if(g?.mode==='script'||old?.mode==='script'){
+  const read=async p=>{
+   if(!c.files.has(p)){
+    const handle=c.scriptHandles?.get(p);
+    if(!handle)return null;
+    const file=await handle.getFile();
+    if(file.size>F.limit.one)conflict(p);
+    c.files.set(p,F.decode(await file.arrayBuffer()));
+   }
+   const raw=c.files.get(p);
+   if(typeof raw!=='string')conflict(p);
+   return new TextEncoder().encode(raw);
+  };
+  const planned=await scriptPlan({graph:g,previous:old,id,pr:c.pr,read});
+  for(const op of planned.changes){
+   const label=canonical(c,op.path);
+   if(!label.startsWith('BP/')||changes.has(label))conflict(op.path);
+   changes.set(label,op.after===null?null:F.decode(op.after));
+  }
+  result.scriptConsent=!!planned.changes.length;
+ }
 }
 function sidecar(id){return meta+'/actor-'+id.replace(':','_')+'.json'}
 function lang(c,key){
@@ -473,13 +588,24 @@ function lang(c,key){
 export async function existing(c,row){
  const id=row.id,[namespace,slug]=id.split(':'),clients=c.clients.filter(x=>x.id===id);
  const client=clients.length===1?clients[0]:null,d=client?.doc[rp].description;
- const record=c.docs.get(sidecar(id));
+ const {value:record,file:recordPath}=actorRecord(c,id,row.path);
  const file=c.files.get(actual(c,row.path));
- const known=record?.format==='superior-entity/1'&&record.id===id&&record.path===row.path;
+ const known=!!record;
  const trusted=known&&record.hash===await hash(file);
- const template=trusted&&R.templates.some(x=>x.id===record.template)?record.template:'blank';
+ const template=(trusted||record?.ai)&&R.templates.some(x=>x.id===record.template)?record.template:'blank';
  const m=fresh(c,template);
- Object.assign(m,R.read(row.doc),{template,slug,namespace,name:lang(c,'entity.'+id+'.name')||slug,
+ let base=row.doc;
+ if(record?.ai){
+  const {nativeParts}=await import('./entity-ai-output.js');
+  const {validate}=await import('./entity-ai-model.js');
+  if(validate(record.ai).some(x=>x.level==='error'))conflict(recordPath);
+  base=JSON.parse(JSON.stringify(row.doc));
+  const parts=nativeParts(record.ai,id,{...record.fields,name:lang(c,'entity.'+id+'.name')||slug});
+  for(const [part,keys] of entries(parts))for(const k of Object.keys(keys))
+   if(base[bp]?.[part])delete base[bp][part][k];
+  m.ai=JSON.parse(JSON.stringify(record.ai));
+ }
+ Object.assign(m,R.read(base),{template,slug,namespace,name:lang(c,'entity.'+id+'.name')||slug,
   eggName:lang(c,'item.spawn_egg.entity.'+id+'.name'),geometry:d?.geometry?.default||'',texture:d?.textures?.default||'',
   variants:Object.keys(d?.textures||{}).filter(k=>/^variant_\d+$/.test(k))
    .sort((a,b)=>Number(a.slice(8))-Number(b.slice(8))).map(k=>d.textures[k]),
@@ -493,11 +619,23 @@ export async function existing(c,row){
   if(f.dimension)continue; // Keep the precise committed pack values, even with an older sidecar.
   const v=record.fields[f.key];if(['boolean','number','string'].includes(typeof v)&&typeof v===typeof m[f.key])m[f.key]=v;
  }
- return {m,row,client,known,trusted,sourceHash:await hash(file)};
+ if(greeter(m)){
+  m.interact=false;
+  if(m.effects.interaction?.sound===m.ai.settings.signal&&!m.effects.interaction.particle)delete m.effects.interaction;
+ }
+ return {m,row,client,known,trusted,recordPath,sourceHash:await hash(file)};
 }
 function behavior(m,target,old){
  const opts=options(m,target);
- const doc=R.build(m,opts.id,target,{preserveVersion:!!old});
+ // Reuse the synchronized interaction property and its two-second reset.
+ // Bedrock play_sound requires an actor event name, not a sound definition ID.
+ const doc=R.build(greeter(m)?{...m,interact:true}:m,opts.id,target,{preserveVersion:!!old});
+ if(greeter(m)){
+  const greeting=doc[bp].components['minecraft:interact'].interactions[0];
+  const filters=greeting.on_interact.filters;
+  filters.all_of=filters.all_of.filter(f=>f.test!=='has_equipment');
+  greeting.interact_text='action.interact.talk';
+ }
  if(m.variants.length){
   const extra=A.variantMetadata(opts);
   for(const k of ['component_groups','events']){
@@ -769,11 +907,14 @@ export async function plan(c,m,previous,paintBytes){
   if(!safePNG(paintBytes)||changes.has(dest)||c.handles.has(dest))conflict(dest);
   changes.set(dest,paintBytes);
  }
- const metaFile=sidecar(id),fields=Object.fromEntries(R.fields.map(f=>[f.key,m[f.key]]));
+ await stageAI(c,m,previous,result);
+ const v2=!!m.ai||previous?.recordPath===actorPath(id)||(!previous&&c.files.has(sidecar(id)));
+ const metaFile=v2?actorPath(id):sidecar(id),fields=Object.fromEntries(R.fields.map(f=>[f.key,m[f.key]]));
  const source=changes.get(path)??c.files.get(actual(c,path));
- if(!previous||previous.known){
-  if(c.files.has(metaFile)&&!previous?.known)conflict(metaFile);
-  const record=json({format:'superior-entity/1',id,path,template:m.template,fields,hash:await hash(source)});
+ if(!previous||previous.known||m.ai){
+  if(c.files.has(metaFile)&&previous?.recordPath!==metaFile)conflict(metaFile);
+  if(previous?.recordPath&&previous.recordPath!==metaFile)changes.set(previous.recordPath,null);
+  const record=json({format:v2?'superior-entity/2':'superior-entity/1',id,path,template:m.template,fields,hash:await hash(source),...(v2?{ai:m.ai??null}:{})});
   if(record!==c.files.get(metaFile))changes.set(metaFile,record);
  }
  const rows=[];
@@ -787,6 +928,7 @@ export async function plan(c,m,previous,paintBytes){
 }
 export async function commit(c,rows){
  // Only roots from the active project and approved sidecar directory are eligible.
+ if(c.pr.app&&(c.pr.app.project!==c.pr||c.pr.app.isNoProjectSelected))conflict(c.pr.name);
  if(c.target!==c.pr.config.get().targetVersion||c.bp!==CreationFiles.root(c.pr,'BP')||c.rp!==CreationFiles.root(c.pr,'RP'))conflict(c.pr.name);
  return J.commit(c.pr,{files:c.files,dirs:c.dirs,roots:[c.bp,c.rp,meta]},rows,rows.map(r=>r.path));
 }
@@ -809,6 +951,7 @@ export function setAssets(c,added){
 }
 export function fromTemplate(c,input){
  const m=fresh(c,input.template);
+ if(obj(input.ai))m.ai=JSON.parse(JSON.stringify(input.ai));
  for(const f of R.fields)if(typeof input[f.key]===typeof m[f.key])m[f.key]=input[f.key];
  for(const k of ['geometry','texture','eggName','eggBase','eggOverlay','eggTexture'])if(typeof input[k]==='string')m[k]=input[k];
  m.variants=list(input.variants).filter(x=>typeof x==='string');
@@ -820,7 +963,7 @@ export function fromTemplate(c,input){
  return m;
 }
 // Drafts, including uncommitted imports, never enter web storage or pack output.
-export async function draft(pr,value){
+export async function draft(pr,value,actor){
  const db=await new Promise((resolve,reject)=>{
   const r=indexedDB.open('superior.entity.drafts',1);
   r.onupgradeneeded=()=>r.result.createObjectStore('session');
@@ -829,7 +972,13 @@ export async function draft(pr,value){
  try{
   return await new Promise((resolve,reject)=>{
    const tx=db.transaction('session',value===undefined?'readonly':'readwrite');
-   const store=tx.objectStore('session'),key=JSON.stringify([pr.projectPath,pr.bpUuid||pr.name]);
+   const store=tx.objectStore('session'),scope=[pr.projectPath,pr.bpUuid||pr.name];
+   if(actor==='*'){
+    const list=store.getAllKeys();
+    tx.oncomplete=()=>resolve(list.result.map(k=>JSON.parse(k)).filter(k=>k[0]===scope[0]&&k[1]===scope[1]&&k[2]==='behavior').map(k=>k[3]));
+    tx.onabort=()=>reject(tx.error);return;
+   }
+   const key=JSON.stringify(actor?[...scope,'behavior',actor]:scope);
    const req=value===undefined?store.get(key):value===null?store.delete(key):store.put(value,key);
    tx.oncomplete=()=>resolve(req.result);tx.onabort=()=>reject(tx.error);
   });
