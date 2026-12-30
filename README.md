@@ -31,7 +31,7 @@ Open a project and press **Ctrl+Alt+U** or choose **Create → UI Designer**. St
 
 [Download five examples (ZIP)](https://github.com/mexux0711-cyber/Bridge-Movile/raw/refs/heads/main/examples/SuperiorBridge-UI-Designer-examples.zip) · [First design](quality/UI-DESIGNER.md) · [Example walkthroughs](quality/UI-EXCHANGE.md) · [Checks and limits](quality/UI-RESULTS.md)
 
-To continue editing on [Android Beta 16 (APK)](https://github.com/mexux0711-cyber/Bridge-Movile/releases/download/v2.7.54-beta16/SuperiorBridge-2.7.54-beta16.apk), save your work and transfer the complete `.brproject` backup. Use the compiled `.mcaddon` to try it in Minecraft.
+To continue editing on [Android Beta 17 (APK)](https://github.com/mexux0711-cyber/Bridge-Movile/releases/download/v2.7.54-beta17/SuperiorBridge-2.7.54-beta17.apk), save your work and transfer the complete `.brproject` backup. Use the compiled `.mcaddon` to try it in Minecraft.
 
 ## Minecraft Live Sync
 
@@ -53,7 +53,7 @@ Close the editor and run the r7 installer under the same Windows account. It upd
 
 ## Optional Android installation checker
 
-[Download the Windows checker](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-Android-Diagnostics.zip) to look up Android installer codes offline. The [optional device check](android-diagnostics/) requires the owner's permission. The checker compares installed versions with Android Beta 15 (code 16). A higher version is expected for Beta 16 (code 17). The Windows editor works without ADB.
+[Download the Windows checker](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-Android-Diagnostics.zip) to look up Android installer codes offline. The [optional device check](android-diagnostics/) requires the owner's permission. The checker compares installed versions with Android Beta 15 (code 16). A higher version is expected for Beta 17 (code 18). The Windows editor works without ADB.
 
 ## Import and repair scripts
 

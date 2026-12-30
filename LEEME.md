@@ -6,7 +6,7 @@
 
 En Windows, empieza en [Tu primer proyecto](README.es.md#tu-primer-proyecto). Con el proyecto abierto, pulsa **Ctrl+Alt+U** o elige **Crear → UI Designer**. Selecciona **HUD personalizado** o **Menú de ajustes**. Cambia un control en **Inspector**, usa **Vista previa** con datos de ejemplo y pulsa **Guardar** para revisar los archivos. Transfiere la copia completa `.brproject` para seguir editando en Android. [Guía de los ejemplos (EN)](quality/UI-EXCHANGE.md).
 
-Las instrucciones de instalación que siguen corresponden a la beta 16 para Android.
+Las instrucciones de instalación que siguen corresponden a la beta 17 para Android.
 
 [English guide](GUIDE.md) · **Español** · [Inicio del proyecto](README.es.md) · [Configuración del addon](#configuración-del-addon) · [Importar y reparar scripts](#importar-y-reparar-scripts)
 
@@ -14,11 +14,11 @@ Guía para crear add-ons de Minecraft Bedrock en Android. **IMe** creó esta ada
 
 ## Instalar o actualizar
 
-Necesitas Android 8 o posterior y Android System WebView actualizado. Descarga [`SuperiorBridge-2.7.54-beta16.apk`](https://github.com/mexux0711-cyber/Bridge-Movile/releases/download/v2.7.54-beta16/SuperiorBridge-2.7.54-beta16.apk) desde la [beta 16 para Android](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta16).
+Necesitas Android 8 o posterior y Android System WebView actualizado. Descarga [`SuperiorBridge-2.7.54-beta17.apk`](https://github.com/mexux0711-cyber/Bridge-Movile/releases/download/v2.7.54-beta17/SuperiorBridge-2.7.54-beta17.apk) desde la [beta 17 para Android](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta17).
 
-**Si ya tienes una versión de la beta 9 a la 15, mantenla instalada.** Guarda los archivos y eventos. Para cada proyecto, pulsa **Crear → Proyectos → Guardar copia .brproject** y elige una carpeta fuera de la app. [Exporta las plantillas privadas](#compartir-e-importar) por separado. Abre la APK oficial y elige **Actualizar**. Android exige el mismo identificador (`app.ime.bridgemobile`) y certificado. Si rechaza la actualización, conserva la instalación actual y sus datos. Al terminar, abre un proyecto y comprueba los eventos, las plantillas y el idioma.
+**Si ya tienes una versión de la beta 9 a la 16, mantenla instalada.** Guarda los archivos y eventos. Para cada proyecto, pulsa **Crear → Proyectos → Guardar copia .brproject** y elige una carpeta fuera de la app. [Exporta las plantillas privadas](#compartir-e-importar) por separado. Abre la APK oficial y elige **Actualizar**. Android exige el mismo identificador (`app.ime.bridgemobile`) y certificado. Si rechaza la actualización, conserva la instalación actual y sus datos. Al terminar, abre un proyecto y comprueba los eventos, las plantillas y el idioma.
 
-**Si vienes de la beta 8**, su identificador y su certificado son distintos. Mantén las dos instalaciones durante la transferencia. Guarda los eventos en la beta 8, crea las copias como se indica arriba y exporta cada plantilla privada en un archivo `.brtemplate.json`. En la beta 16 pulsa **Crear → Proyectos → Abrir copia .brproject** e importa las plantillas desde **Mis plantillas**. Los borradores sin guardar y las preferencias quedan en la instalación anterior.
+**Si vienes de la beta 8**, su identificador y su certificado son distintos. Mantén las dos instalaciones durante la transferencia. Guarda los eventos en la beta 8, crea las copias como se indica arriba y exporta cada plantilla privada en un archivo `.brtemplate.json`. En la beta 17 pulsa **Crear → Proyectos → Abrir copia .brproject** e importa las plantillas desde **Mis plantillas**. Los borradores sin guardar y las preferencias quedan en la instalación anterior.
 
 Abre Superior Bridge y toca **Crear** en la barra superior. El taller sigue el tema claro u oscuro de bridge. **Inicio rápido** prepara los dos paquetes vinculados y permite crear eventos de forma predeterminada. Para elegir opciones avanzadas usa **Proyectos → Nuevo proyecto**. Los proyectos nuevos usan el objetivo 1.26.70 y los existentes conservan su versión.
 
@@ -236,7 +236,7 @@ Si ya te gusta la textura de tu gema, abre **Crear → Receta**, ponle nombre a 
 4. En **Cambiar ingrediente**, busca un material por su nombre. Toca una casilla para colocarlo. Toca otra vez el mismo material para quitarlo. Elige **Con patrón** para exigir esa forma o **Sin patrón** si solo importan los ingredientes y las cantidades.
 5. Elige cuántas gemas obtienes. Pulsa **Revisar cambios → Añadir al proyecto → Exportar .mcaddon**. Abre el archivo en Minecraft, activa los dos paquetes en un mundo nuevo y coloca los ingredientes en una mesa de trabajo.
 
-El editor usa dibujos de 16 × 16. **Importar PNG** admite imágenes cuadradas de hasta 1024 × 1024 y 4 MB, y ajusta la resolución a 16 × 16. Los objetos admiten píxeles transparentes. Los bloques requieren una cara opaca que se aplica en los seis lados. Para dibujar, el proyecto debe incluir un paquete de recursos.
+El editor usa dibujos de 16 × 16. **Importar PNG** admite imágenes cuadradas de hasta 1024 × 1024 y 4 MB, y ajusta la resolución a 16 × 16. Los objetos admiten píxeles transparentes. En los bloques puedes elegir una textura base y cambiar cada cara. El modo opaco rellena los píxeles transparentes. Usa `alpha_test` para recortes o `blend` para transparencias parciales. Para dibujar, el proyecto debe incluir un paquete de recursos.
 
 ## Crea un bloque desde cero
 
@@ -246,11 +246,12 @@ El editor usa dibujos de 16 × 16. **Importar PNG** admite imágenes cuadradas d
 4. Toca **Revisar cambios**. Puedes desplegar **Ver archivos** para comprobar el contenido, volver para corregirlo o pulsar **Añadir al proyecto**. En la pantalla siguiente se puede deshacer ese guardado antes de salir de la ficha.
 5. Guarda tus ediciones de bridge. Toca **Exportar .mcaddon**, elige la carpeta y abre el archivo en Minecraft. Activa ambos paquetes en un mundo de prueba. Con los trucos habilitados, usa el comando que aparece al guardar la creación. Para Farol nocturno sería `/give @s valle_lunar:farol_nocturno 1`.
 
-La exportación del taller conserva la versión de los paquetes. Si ya has importado esa versión, sube el número en los manifiestos y mantén sincronizadas las dependencias o usa las opciones avanzadas de exportación de bridge. Exportar un .mcaddon para jugar y guardar una copia editable .brproject son operaciones distintas.
+Revisa los archivos compilados antes de exportar. Para actualizar un paquete instalado, conserva los UUID y avanza las versiones de ambos paquetes y sus dependencias. El contador opcional se guarda en este dispositivo y ajusta las copias exportadas. Exportar un .mcaddon para jugar y guardar una copia editable .brproject son operaciones distintas.
 
 ## Qué puedes hacer
 
-- **Bloque** ofrece 12 materiales, luz y tiempo de rotura. **Objeto** ofrece 12 apariencias, brillo y tamaño de pila. Ambos permiten dibujar una textura propia y usan el formato 1.21.90.
+- **Bloque** adapta los materiales, las caras, la minería, la luz, los estados y las permutaciones a la versión elegida. Gira la vista 3D para revisar tu textura.
+- **Objeto** ofrece 12 apariencias, brillo, tamaño de pila y dibujo de texturas en formato 1.21.90.
 - **Receta** permite elegir entre 42 materiales de Minecraft y los objetos y bloques disponibles en **Mis creaciones**. La cantidad del resultado respeta el límite de la pila.
 - **Gólem** crea una criatura pequeña con seis materiales, vida, velocidad, huevo de aparición y animación si camina. Usa un modelo propio, texturas vanilla y el idioma de respaldo en_US. Aparece por huevo o comando.
 - **Evento** permite enviar mensajes, mostrar avisos sobre la barra de objetos, dar experiencia, aplicar efectos, entregar objetos, reproducir sonidos, crear partículas, modificar variables y añadir o quitar etiquetas.
