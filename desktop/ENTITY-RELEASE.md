@@ -2,7 +2,7 @@
 
 **Pre-release** · Windows x64 · File version 0.1.0.9 · IMe and Hirxs
 
-This revision pairs with Android Beta 18. Use the [r9 build source](https://github.com/mexux0711-cyber/Bridge-PC/commit/c9ea7e49cee716d5f46960e4d89144a5e64e3e60) to inspect the editor. GitHub generates the automatic source archives from the original Beta 1 tag.
+This revision pairs with [Android Beta 18](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta18). Use the [r9 build source](https://github.com/mexux0711-cyber/Bridge-PC/commit/c9ea7e49cee716d5f46960e4d89144a5e64e3e60) to inspect the editor. GitHub generates the automatic source archives from the original Beta 1 tag.
 
 ## Entity Designer
 
