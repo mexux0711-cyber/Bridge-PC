@@ -1,13 +1,13 @@
 # Superior Bridge for Windows changelog
 
-## Windows Beta 1 r11 · Library and measurements · Review candidate
+## Windows Beta 1 r11 · Library and measurements · 30 December 2026
 
 - Select **Create → Library** to save resources with related files. Review dependencies, suggested names and changes before adding a copy. Keep scripts under review. Back up the library separately as a .brlibrary file.
 - Open **Community → Brisa** offline. Copy her to a new project, open the copy in Entity Designer and choose **Measure**. Set the resting height to 15 blocks, compare openings and review the hitbox separately.
 - Enter decimal dimensions or drag the collision handles. The fields and sliders now agree beyond four blocks, and a 65-block column no longer shrinks to 64. Fit uses base dimensions because Bedrock 26.71 applies entity scale to the physical box. Compare both sizes before saving.
 - Compare at a common scale, inspect bones and export transparent PNGs. Clearance is a geometric check. Confirm actual collisions, navigation and sampled animation bounds in your target Bedrock version.
 
-[Library and Brisa](v3/LIBRARY.md) · [Measurements](v3/MEASURE.md) · [Candidate notes](desktop/LIBRARY-RELEASE.md)
+[Library and Brisa](v3/LIBRARY.md) · [Measurements](v3/MEASURE.md) · [Release notes and checksums](desktop/LIBRARY-RELEASE.md) · [Download Windows r11](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) · [Android Beta 18.2](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta18.2)
 
 ## Windows Beta 1 r10 · File selection and import reliability · 30 December 2026
 
@@ -16,7 +16,7 @@
 - Stage imports before changing the pending resources. Preserve compound filenames and keep portable texture paths. Reuse identical resources and check for conflicting identifiers.
 - Keep the editor open when you cancel a file selection. On devices reporting enough memory, accept larger PNGs without raising the JSON editing ceiling.
 
-[Download Windows r10](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) · [Guide](quality/IMPORTS.md) · [Checksums](desktop/IMPORT-RELEASE.md) · [Verification](quality/IMPORT-RESULTS.md) · [Android Beta 18.1](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta18.1)
+Superseded by r11. [Guide](quality/IMPORTS.md) · [Checksums](desktop/IMPORT-RELEASE.md) · [Verification](quality/IMPORT-RESULTS.md) · [Android Beta 18.1](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta18.1)
 
 ## Windows Beta 1 r9 · Entity Designer · 30 December 2026
 

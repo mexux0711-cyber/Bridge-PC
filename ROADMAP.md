@@ -1,7 +1,8 @@
 # Superior Bridge for Windows roadmap
 
-## Windows Beta 1 r11 · Library and measurements · Review candidate
+## Windows Beta 1 r11 · Library and measurements
 
+- [x] Release [Windows r11](desktop/LIBRARY-RELEASE.md) alongside [Android Beta 18.2](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta18.2).
 - [x] Portable library, dependency review, rollback, version history and a reviewed offline Brisa example.
 - [x] Adaptive collision dimensions, a target height, common-scale comparisons and clearance checks.
 - [x] Check the effect of scale on Brisa’s physical size using the Bedrock 26.71 movement box on Windows.

@@ -1,5 +1,11 @@
 # Superior Bridge · Creator guide
 
+## Reuse and measure a creation
+
+Open **Create → Library → Community → Brisa** offline and save her to **My library**. In a project with both packs and a different namespace, choose **Use an independent copy**. Review the proposed files and add the copy. Open the new entity in Entity Designer and choose **Measure**. Set a resting height of 15 blocks. Review the hitbox separately and compare the model and its box against two openings. Confirm actual movement in a separate Minecraft world.
+
+Use `.brproject` for the editable project, `.brresource.json` for a single creation and `.brlibrary` for a separate library backup. [Library walkthrough](v3/LIBRARY.md) · [Measuring guide](v3/MEASURE.md).
+
 ## Import models, textures and animations
 
 Use Explorer or drop multiple files in Entity Designer. Choose geometry, animation or PNG filters when importing individual resources. Try [importing a walking animation before its model](quality/IMPORTS.md#import-an-entity-in-any-order). You can switch sources, correct a selection and keep pending changes. Review the files before saving.
@@ -14,9 +20,9 @@ Open a project with both packs. Use **Create → Entity** or **Ctrl+Alt+E**. Fol
 
 Start with [the block workshop](quality/BLOCKS.md). The walkthrough covers the first texture, a 3D preview, migration, shadow intensity, missing materials and the export review.
 
-## UI Designer · Windows Beta 1 r10
+## UI Designer · Windows Beta 1 r11
 
-[Windows installer](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r10-setup.exe) · [Portable ZIP](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r10-portable.zip) · [Five examples (ZIP)](https://github.com/mexux0711-cyber/Bridge-Movile/raw/refs/heads/main/examples/SuperiorBridge-UI-Designer-examples.zip) · [Windows checksums](desktop/IMPORT-RELEASE.md)
+[Windows installer](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r11-setup.exe) · [Portable ZIP](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r11-portable.zip) · [Five examples (ZIP)](https://github.com/mexux0711-cyber/Bridge-Movile/raw/refs/heads/main/examples/SuperiorBridge-UI-Designer-examples.zip) · [Windows checksums](desktop/LIBRARY-RELEASE.md)
 
 In **Create → UI Designer** choose **Custom HUD** or **Settings menu**. Select a control, open **Inspector**, make one change and choose **Preview**. Use **Save** to compare the files. Preview uses sample data. To keep the design editable across platforms, transfer a complete `.brproject` backup. [Step-by-step guide](quality/UI-DESIGNER.md) · [Test a shop](quality/UI-FORMS.md#try-a-shop).
 
@@ -26,7 +32,7 @@ Choose **Projects → Link to Minecraft**. Start with a spare world and a backup
 
 ## Checking a project before export
 
-Windows r10 and Android Beta 18.1 include the [same inspection tools](quality/GUIDE.md).
+Windows r11 and Android Beta 18.2 include the [same inspection tools](quality/GUIDE.md).
 
 1. Save all open files and keep a separate `.brproject` backup. Export personal templates separately if you plan to move to another device.
 2. Choose **Review → Project Diagnostics**. Open a result to review its file, location and suggested change. A compatibility warning means you should check the project against the target Minecraft version.
@@ -35,11 +41,11 @@ Windows r10 and Android Beta 18.1 include the [same inspection tools](quality/GU
 
 See the [step-by-step guide](quality/GUIDE.md), [component migration notes](changes/BEDROCK.md) and [definition update guide](quality/UPDATES.md).
 
-On Windows, see the [desktop quick start](README.md#first-project). You can open Create, Projects, Nodes and Review from the toolbar. The mobile instructions below cover Android Beta 18.1.
+On Windows, see the [desktop quick start](README.md#first-project). You can open Create, Projects, Nodes and Review from the toolbar. The mobile instructions below cover Android Beta 18.2.
 
 ## Workshop guide
 
-[Project home](README.md) · [Español](LEEME.md) · [Beta 18.1 release](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta18.1)
+[Project home](README.md) · [Español](LEEME.md) · [Beta 18.2 release](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta18.2)
 
 Build a Minecraft Bedrock add-on on Android. Start with a [gem that grants night vision](#your-first-ability), [draw its texture and craft it](#draw-a-gem-and-create-its-recipe), or [make a glowing block](#create-a-block-from-scratch). You can try all three without writing code.
 
@@ -62,11 +68,13 @@ These instructions use the English interface. Follow the arrows to tap controls 
 
 ## Install or update
 
-You need Android 8 or later and an up-to-date Android System WebView. Download [`SuperiorBridge-2.7.54-beta18.1.apk`](https://github.com/mexux0711-cyber/Bridge-Movile/releases/download/v2.7.54-beta18.1/SuperiorBridge-2.7.54-beta18.1.apk) from the [Beta 18.1 release page](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta18.1).
+You need Android 8 or later, an up-to-date Android System WebView and at least **3 GB of physical RAM**. We recommend 4 GB. Virtual memory does not count. Beta 18.1 was the last version targeting 2 GB. On a 2 GB device, export saved projects from recovery and check the backup on a supported device before changing the installation.
 
-**Already using Beta 9 through Beta 18?** Keep it installed. Save your files and events, then use **Create → Projects → Save .brproject backup** for each project. Choose a folder outside the app and [export private templates](#share-or-import-one-template) separately. Open the official APK and choose **Update**. Android requires the same app ID (`app.ime.bridgemobile`) and signing certificate. If Android refuses the update, keep the existing app and its data. After updating, reopen a project and check your events, templates and language preference.
+Download [`SuperiorBridge-2.7.54-beta18.2.apk`](https://github.com/mexux0711-cyber/Bridge-Movile/releases/download/v2.7.54-beta18.2/SuperiorBridge-2.7.54-beta18.2.apk) from the [Beta 18.2 release page](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta18.2).
 
-**Coming from Beta 8?** That release has a different app ID and certificate. Keep both installations while you transfer your projects. Save each event in Beta 8, back up each project as above and export each private template as a separate `.brtemplate.json`. In Beta 18.1 use **Create → Projects → Open .brproject backup**, then import templates under **My templates**. Unsaved drafts and app preferences stay in the older installation.
+**Already using Beta 9 through Beta 18.1?** Keep it installed. Save your files and events, then use **Create → Projects → Save .brproject backup** for each project. Choose a folder outside the app and [export private templates](#share-or-import-one-template) separately. Open the official APK and choose **Update**. Android requires the same app ID (`app.ime.bridgemobile`) and signing certificate. If Android refuses the update, keep the existing app and its data. After updating, reopen a project and check your events, templates and language preference.
+
+**Coming from Beta 8?** That release has a different app ID and certificate. Keep both installations while you transfer your projects. Save each event in Beta 8, back up each project as above and export each private template as a separate `.brtemplate.json`. In Beta 18.2 use **Create → Projects → Open .brproject backup**, then import templates under **My templates**. Unsaved drafts and app preferences stay in the older installation.
 
 Open Superior Bridge and tap **Create** in the top bar. The workshop uses the same light or dark theme as bridge. **Quick start** links a behavior pack and a resource pack, with events enabled by default. For advanced options, open **Projects → + New project**. New projects target Bedrock 1.26.70. Existing projects keep their target version.
 

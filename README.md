@@ -6,30 +6,30 @@
 
 Create Minecraft Bedrock add-ons on Windows with Superior Bridge. The editor, workshop and schemas work offline. This desktop edition shares its editor with the [Android project](https://github.com/mexux0711-cyber/Bridge-Movile).
 
-## Windows Beta 1 r11 · Library and measurements · Review candidate
+## Windows Beta 1 r11 · Library and measurements
 
-Save a complete creation once, reuse it in another namespace and measure the copy in Entity Designer. Brisa is included offline. The public download links below still refer to the previous release until review is complete.
+Save a complete creation once, reuse it in another namespace and measure the copy in Entity Designer. Open **Create → Library → Community → Brisa** offline and save an independent copy. In **Measure**, set her resting height to 15 blocks. Review the hitbox and compare two openings before exporting.
 
-[Library and Brisa](v3/LIBRARY.md) · [Measurements](v3/MEASURE.md) · [Candidate notes](desktop/LIBRARY-RELEASE.md)
+[Library and Brisa](v3/LIBRARY.md) · [Measurements](v3/MEASURE.md) · [Release notes](desktop/LIBRARY-RELEASE.md)
 
-## Windows Beta 1 r10 · Import resources in any order
+## Import resources in any order
 
 Use Explorer or drop multiple files in Entity Designer. Choose geometry, animation or PNG filters when importing individual resources. Load a texture, animation or model first and keep your chosen clips when you change geometry. If the new model lacks a bone, check its name in the warning and keep, change or remove the animation.
 
-[File selection guide](quality/IMPORTS.md) · [Release notes and SHA-256](desktop/IMPORT-RELEASE.md) · [Packaged tests](quality/IMPORT-RESULTS.md)
+[File selection guide](quality/IMPORTS.md) · [Original import checks](quality/IMPORT-RESULTS.md)
 
-## Public downloads · Windows x64 · 0.1.0 Beta 1 · r10
+## Public downloads · Windows x64 · 0.1.0 Beta 1 · r11
 
 Choose the installer to update Superior Bridge or the ZIP to run the portable edition.
 
-[**Download the installer**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r10-setup.exe) · [**Portable ZIP**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r10-portable.zip) · [Checksums](desktop/IMPORT-RELEASE.md) · [Release notes](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1)
+[**Download the installer**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r11-setup.exe) · [**Portable ZIP**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r11-portable.zip) · [Checksums](desktop/LIBRARY-RELEASE.md) · [Release notes](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1)
 
 Use Windows 10 or 11 x64 with .NET Framework 4.8 and the [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). These beta executables do not have an Authenticode signature. Windows may show an unknown publisher warning.
 
 - **The installer** adds Superior Bridge to the current user's Start menu. Remove it from Installed apps.
 - **Portable ZIP** needs no setup. Extract the entire folder and open **BridgePC.exe**. Keep the support files beside the executable.
 
-Both downloads were built from [the same source commit](https://github.com/mexux0711-cyber/Bridge-PC/commit/d8196a5f3a757b2da43f8b45aceedd57b502e8b1).
+Both downloads were built from [the same source commit](https://github.com/mexux0711-cyber/Bridge-PC/commit/fc4b44ac784ab820cc6f4606660f5f2776af73c1).
 
 ## Entity Designer
 
@@ -37,13 +37,13 @@ Both downloads were built from [the same source commit](https://github.com/mexux
 
 Open a project with a behavior pack and a resource pack. Press **Ctrl+Alt+E** or choose **Create → Entity**. Follow the [Brisa walkthrough](quality/ENTITY-DESIGNER.md) to paint her texture, preview her walk and set her to follow a player holding an apple.
 
-Drag to turn the model, use the wheel to zoom and scrub the timeline to inspect one animation at a time. Test movement, collisions and interaction in a separate Bedrock world. Transfer the complete `.brproject` backup to continue editing in [Android Beta 18.1](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta18.1).
+Drag to turn the model, use the wheel to zoom and scrub the timeline to inspect one animation at a time. Test movement, collisions and interaction in a separate Bedrock world. Transfer the complete `.brproject` backup to continue editing in [Android Beta 18.2](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta18.2).
 
 ## Save and export safely
 
 Automatic exports and Quick Deploy share the last issued version for each pack on this device. Check individual faces, states and permutations before exporting. If a text save fails, keep the tab open and use **Save As** to keep a copy of the current edits.
 
-[Recovery and export guide](quality/STABILITY.md) · [Test results](quality/STABILITY-RESULTS.md) · [Downloads and checksums](desktop/IMPORT-RELEASE.md) · [Windows measurements](desktop/checks/MEASURE.md) · [Build and test](BUILD.md)
+[Recovery and export guide](quality/STABILITY.md) · [Test results](quality/STABILITY-RESULTS.md) · [Downloads and checksums](desktop/LIBRARY-RELEASE.md) · [Windows measurements](desktop/checks/MEASURE.md) · [Build and test](BUILD.md)
 
 ## Custom blocks
 
@@ -57,7 +57,7 @@ Open a project and press **Ctrl+Alt+U** or choose **Create → UI Designer**. St
 
 [Download five examples (ZIP)](https://github.com/mexux0711-cyber/Bridge-Movile/raw/refs/heads/main/examples/SuperiorBridge-UI-Designer-examples.zip) · [First design](quality/UI-DESIGNER.md) · [Example walkthroughs](quality/UI-EXCHANGE.md) · [Checks and limits](quality/UI-RESULTS.md)
 
-To continue editing on [Android Beta 18.1 (APK)](https://github.com/mexux0711-cyber/Bridge-Movile/releases/download/v2.7.54-beta18.1/SuperiorBridge-2.7.54-beta18.1.apk), save your work and transfer the complete `.brproject` backup. Use the compiled `.mcaddon` to try it in Minecraft.
+To continue editing on [Android Beta 18.2 (APK)](https://github.com/mexux0711-cyber/Bridge-Movile/releases/download/v2.7.54-beta18.2/SuperiorBridge-2.7.54-beta18.2.apk), save your work and transfer the complete `.brproject` backup. Use the compiled `.mcaddon` to try it in Minecraft.
 
 ## Minecraft Live Sync
 
@@ -65,7 +65,7 @@ Save your project, open **Projects → Link to Minecraft** and choose Bedrock or
 
 ## Checking your add-on
 
-Windows r10 and Android Beta 18.1 share the same Bedrock validation rules.
+Windows r11 and Android Beta 18.2 share the same Bedrock validation rules.
 
 Save your files, then open **Review → Project Diagnostics**. Check the suggested edits before applying a fix. For example, a block in format 1.26.20 or later needs a tag list such as `["dr:wood"]`. The same component on an item or biome keeps its nested list.
 
@@ -75,11 +75,11 @@ Save your files, then open **Review → Project Diagnostics**. Check the suggest
 
 ## Updating Superior Bridge or Bridge PC
 
-Close the editor and run the r10 installer under the same Windows account. It updates the existing installation in place. Look for **Superior Bridge** in Start. Your projects, settings and personal templates stay in the same profile. If you use the portable edition, extract the ZIP into a new folder and run **BridgePC.exe**.
+Close the editor and run the r11 installer under the same Windows account. It updates the existing installation in place. Look for **Superior Bridge** in Start. Your projects, settings and personal templates stay in the same profile. If you use the portable edition, extract the ZIP into a new folder and run **BridgePC.exe**.
 
 ## Optional Android installation checker
 
-[Download the Windows checker](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-Android-Diagnostics.zip) to look up Android installer codes offline. The [optional device check](android-diagnostics/) requires the owner's permission. The checker compares installed versions with Android Beta 15 (code 16). A higher version is expected for Beta 18.1 (code 21). The Windows editor works without ADB.
+[Download the Windows checker](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-Android-Diagnostics.zip) to look up Android installer codes offline. The [optional device check](android-diagnostics/) requires the owner's permission. The checker compares installed versions with Android Beta 15 (code 16). A higher version is expected for Beta 18.2 (code 22). The Windows editor works without ADB.
 
 ## Import and repair scripts
 
@@ -91,7 +91,7 @@ To fix a previous import, open **Review → Review scripts**. Check references a
 
 1. Select **Create** to start a local project. To work in File Explorer, choose **Open folder** first, select a parent directory and confirm access. Superior Bridge creates a dedicated **Bridge PC/projects** folder for new projects. It leaves existing local projects in place.
 2. Use **Projects** to manage projects. After restarting, select **Open folder** to reconnect the last folder and allow access if Windows asks. Click again to choose a different location. Select the parent folder when reconnecting manually.
-3. Save open tabs before exporting. Use the arrow beside **Open folder** to save or open a **.brproject** backup. Give imported projects a unique name. Transfer personal templates separately as **.brtemplate.json**. Choose **Projects → Export .mcaddon** for Minecraft.
+3. Save open tabs before exporting. Use the arrow beside **Open folder** to save or open a **.brproject** backup. Give imported projects a unique name. Transfer personal templates separately as **.brtemplate.json**. Export one portable creation as **.brresource.json** or back up your library as **.brlibrary**. Choose **Projects → Export .mcaddon** for Minecraft.
 
 Both distributions use the same local profile on this Windows account, under `%LOCALAPPDATA%\BridgePC\WebView2`. Local projects, preferences and private templates stay there when you uninstall or move the portable folder. Export your work before changing PCs, removing the profile or testing an update. The editor runs offline. Optional community updates and external links need a connection.
 
