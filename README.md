@@ -37,7 +37,7 @@ Open a project and press **Ctrl+Alt+U** or choose **Create → UI Designer**. St
 
 [Download five examples (ZIP)](https://github.com/mexux0711-cyber/Bridge-Movile/raw/refs/heads/main/examples/SuperiorBridge-UI-Designer-examples.zip) · [First design](quality/UI-DESIGNER.md) · [Example walkthroughs](quality/UI-EXCHANGE.md) · [Checks and limits](quality/UI-RESULTS.md)
 
-To continue editing on [Android Beta 17 (APK)](https://github.com/mexux0711-cyber/Bridge-Movile/releases/download/v2.7.54-beta17/SuperiorBridge-2.7.54-beta17.apk), save your work and transfer the complete `.brproject` backup. Use the compiled `.mcaddon` to try it in Minecraft.
+To continue editing on [Android Beta 17.1 (APK)](https://github.com/mexux0711-cyber/Bridge-Movile/releases/download/v2.7.54-beta17.1/SuperiorBridge-2.7.54-beta17.1.apk), save your work and transfer the complete `.brproject` backup. Use the compiled `.mcaddon` to try it in Minecraft.
 
 ## Minecraft Live Sync
 

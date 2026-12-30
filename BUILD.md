@@ -84,7 +84,7 @@ See [release results](quality/STABILITY-RESULTS.md), the [schema audit](bedrock/
 
 ## Inherited Android build
 
-Run the following Android steps in [Bridge-Movile at the Beta 17.1 revision](https://github.com/mexux0711-cyber/Bridge-Movile/tree/2b75c750d93777594afa09afdf2d04bcdb96e232). The Android files inherited by this Windows checkout describe the older Beta 12 build.
+Run the following Android steps in [Bridge-Movile at the Beta 17.1 tag](https://github.com/mexux0711-cyber/Bridge-Movile/tree/v2.7.54-beta17.1). The Android files inherited by this Windows checkout describe the older Beta 12 build.
 
 [Project home](README.md) · [Creator guide](GUIDE.md) · [Contributing](CONTRIBUTING.md) · [Script API completions](script-update/SCRIPT-API.md)
 
@@ -105,17 +105,17 @@ bash build.sh
 
 [bootstrap.py](bootstrap.py) downloads the tools and editor assets listed in [dependencies.json](dependencies.json). It verifies each input against its SHA-256 digest and reuses verified local files on subsequent runs. It also checks the Script API declarations against [script-update/sources.json](script-update/sources.json) and fetches them from npm if needed. Run Python with assertions enabled. If a download fails verification, check the source before changing a recorded hash.
 
-In the Android checkout, [build.sh](https://github.com/mexux0711-cyber/Bridge-Movile/blob/2b75c750d93777594afa09afdf2d04bcdb96e232/build.sh) defaults to `--local`. It creates a separate development build (`build/SuperiorBridge-dev.apk`, package `app.ime.bridgemobile.dev`) with a local key under `build/dev/`. Keep that key to update the development installation.
+In the Android checkout, [build.sh](https://github.com/mexux0711-cyber/Bridge-Movile/blob/v2.7.54-beta17.1/build.sh) defaults to `--local`. It creates a separate development build (`build/SuperiorBridge-dev.apk`, package `app.ime.bridgemobile.dev`) with a local key under `build/dev/`. Keep that key to update the development installation.
 
 Android releases since Beta 9 use `app.ime.bridgemobile`. The public signing certificate has SHA-256 fingerprint `2260a257037a121715295a7964a1ec986c4c5f9a0858c5d70dbba3b488ba9a4b`. An update needs the same signing identity. Keep the installed release and [back up your projects](GUIDE.md#projects-and-backups) and private templates before updating.
 
-The signed Android build writes **`SuperiorBridge-beta17.1.apk`**. The [Android manifest](https://github.com/mexux0711-cyber/Bridge-Movile/blob/2b75c750d93777594afa09afdf2d04bcdb96e232/app/AndroidManifest.xml) sets `versionName` to `2.7.54-beta17.1` and `versionCode` to `19`. Run the verifier in the Android checkout.
+The signed Android build writes **`SuperiorBridge-beta17.1.apk`**. The [Android manifest](https://github.com/mexux0711-cyber/Bridge-Movile/blob/v2.7.54-beta17.1/app/AndroidManifest.xml) sets `versionName` to `2.7.54-beta17.1` and `versionCode` to `19`. Run the verifier in the Android checkout.
 
 For unsigned checks run `bash build.sh --unsigned`. This creates `build/aligned.apk`, which Android cannot install until signed. For a public update, use `BRIDGE_KEYSTORE=/private/path/to/release.p12 bash build.sh --release`. The release path requires an existing keystore and compares the APK's signing certificate against the public release fingerprint. Keep an encrypted backup under the maintainer's control and verify restoration before publishing. Never put passwords or private keys in source control, release assets or chat.
 
 ## Windows checks
 
-From Git Bash on Windows, set JAVA_HOME to JDK 21 and put Python 3.10+, Node.js 20+, curl.exe and tar.exe on PATH. Use `bash build.sh --unsigned` to prepare and verify the inputs and build the APK. [The Windows helper](https://github.com/mexux0711-cyber/Bridge-Movile/blob/2b75c750d93777594afa09afdf2d04bcdb96e232/build-windows.py) downloads Google's Windows Build Tools 35.0.0 and checks its pinned digest. The helper accepts `--local`, `--unsigned` and `--release`. The release mode uses the original external keystore with alias mobile and verifies the expected signer, v2 and v3 signatures, alignment, package name and version.
+From Git Bash on Windows, set JAVA_HOME to JDK 21 and put Python 3.10+, Node.js 20+, curl.exe and tar.exe on PATH. Use `bash build.sh --unsigned` to prepare and verify the inputs and build the APK. [The Windows helper](https://github.com/mexux0711-cyber/Bridge-Movile/blob/v2.7.54-beta17.1/build-windows.py) downloads Google's Windows Build Tools 35.0.0 and checks its pinned digest. The helper accepts `--local`, `--unsigned` and `--release`. The release mode uses the original external keystore with alias mobile and verifies the expected signer, v2 and v3 signatures, alignment, package name and version.
 
 ## Source map
 

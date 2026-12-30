@@ -2,7 +2,7 @@
 
 **Pre-release** · Windows x64 · File version 0.1.0.8 · IMe and Hirxs
 
-This revision pairs with [Android Beta 17.1](https://github.com/mexux0711-cyber/Bridge-Movile/tree/2b75c750d93777594afa09afdf2d04bcdb96e232). Use the [r8 build source](https://github.com/mexux0711-cyber/Bridge-PC/commit/591053a178c72a951480130a4fd07d1aca68ec05) to inspect this revision. GitHub generates the source archives for the original Beta 1 tag.
+This revision pairs with [Android Beta 17.1](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta17.1). Use the [r8 build source](https://github.com/mexux0711-cyber/Bridge-PC/commit/591053a178c72a951480130a4fd07d1aca68ec05) to inspect this revision. GitHub generates the source archives for the original Beta 1 tag.
 
 - Automatic export and Quick Deploy use one history per pack UUID on this device. Save As cancellation no longer spends a version. Verify import inside Minecraft after a handoff.
 - Check block faces, state values, permutation conditions and linked resources in the export review. Compare the affected values and open the original file before changing anything.

@@ -27,11 +27,11 @@ Windows r8 and Android Beta 17.1 include the [same inspection tools](quality/GUI
 
 See the [step-by-step guide](quality/GUIDE.md), [component migration notes](changes/BEDROCK.md) and [definition update guide](quality/UPDATES.md).
 
-On Windows, see the [desktop quick start](README.md#first-project). You can open Create, Projects, Nodes and Review from the toolbar. The mobile instructions below cover Android Beta 17.
+On Windows, see the [desktop quick start](README.md#first-project). You can open Create, Projects, Nodes and Review from the toolbar. The mobile instructions below cover Android Beta 17.1.
 
 ## Workshop guide
 
-[Project home](README.md) · [Español](LEEME.md) · [Beta 17 release](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta17)
+[Project home](README.md) · [Español](LEEME.md) · [Beta 17.1 release](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta17.1)
 
 Build a Minecraft Bedrock add-on on Android. Start with a [gem that grants night vision](#your-first-ability), [draw its texture and craft it](#draw-a-gem-and-create-its-recipe), or [make a glowing block](#create-a-block-from-scratch). You can try all three without writing code.
 
@@ -54,7 +54,7 @@ These instructions use the English interface. Follow the arrows to tap controls 
 
 ## Install or update
 
-You need Android 8 or later and an up-to-date Android System WebView. Download [`SuperiorBridge-2.7.54-beta17.apk`](https://github.com/mexux0711-cyber/Bridge-Movile/releases/download/v2.7.54-beta17/SuperiorBridge-2.7.54-beta17.apk) from the [Beta 17 release page](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta17).
+You need Android 8 or later and an up-to-date Android System WebView. Download [`SuperiorBridge-2.7.54-beta17.1.apk`](https://github.com/mexux0711-cyber/Bridge-Movile/releases/download/v2.7.54-beta17.1/SuperiorBridge-2.7.54-beta17.1.apk) from the [Beta 17.1 release page](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta17.1).
 
 **Already using Beta 9 through Beta 16?** Keep it installed. Save your files and events, then use **Create → Projects → Save .brproject backup** for each project. Choose a folder outside the app and [export private templates](#share-or-import-one-template) separately. Open the official APK and choose **Update**. Android requires the same app ID (`app.ime.bridgemobile`) and signing certificate. If Android refuses the update, keep the existing app and its data. After updating, reopen a project and check your events, templates and language preference.
 
