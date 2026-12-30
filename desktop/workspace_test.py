@@ -102,9 +102,14 @@ def run(browser, url, native):
         assert not errors, errors
 
     def link(expected):
-        page.wait_for_function('!editor.taskManager.hasRunningTasks')
+        # The project can be selected before indexing and schema loading start.
+        # Wait for the editor's own readiness signal before testing the picker.
+        page.wait_for_function('''editor.project.jsonDefaults.isReady &&
+            !editor.taskManager.hasRunningTasks && !window.workshopBusy?.()''')
+        before = len(notices)
         page.evaluate("document.querySelector('#pick-test').click()")
         assert page.evaluate('window.operation') is expected, (notices,errors)
+        assert not any('wait for file operations' in n for n in notices[before:]), notices
 
     def create(name, local):
         page.evaluate("""name=>CreationFiles.quick(editor,{

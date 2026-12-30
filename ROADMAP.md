@@ -1,5 +1,12 @@
 # Superior Bridge for Windows roadmap
 
+## Windows Beta 1 r10 · File selection and import reliability
+
+- [x] Use Explorer or drop multiple files in Entity Designer. Choose geometry, animation or PNG filters when importing individual resources.
+- [x] Keep animation choices across import orders, report bone mismatches and handle cancelled file inputs.
+- [x] Exercise the packaged Brisa scenarios and compare both editor builds with [repeatable tests](quality/IMPORT-RESULTS.md).
+- [ ] Expand field coverage to more file providers, cloud-only files and removable media.
+
 ## Windows Beta 1 r9 · Entity Designer released
 
 - [x] Connect the entity gallery and project files to the model preview, texture editor and behavior controls.

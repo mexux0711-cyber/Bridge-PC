@@ -1,5 +1,9 @@
 # Superior Bridge · Creator guide
 
+## Import models, textures and animations
+
+Use Explorer or drop multiple files in Entity Designer. Choose geometry, animation or PNG filters when importing individual resources. Try [importing a walking animation before its model](quality/IMPORTS.md#import-an-entity-in-any-order). You can switch sources, correct a selection and keep pending changes. Review the files before saving.
+
 For version numbers, export checks and interrupted saves, see the [export and recovery guide](quality/STABILITY.md). Confirm imports in Minecraft. Export history and recovery drafts stay on each device.
 
 ## Create an entity

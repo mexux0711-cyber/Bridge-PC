@@ -6,6 +6,12 @@
 
 Create Minecraft Bedrock add-ons on Windows with Superior Bridge. The editor, workshop and schemas work offline. This desktop edition shares its editor with the [Android project](https://github.com/mexux0711-cyber/Bridge-Movile).
 
+## Windows Beta 1 r10 · Import improvements under review
+
+Use Explorer or drop multiple files in Entity Designer. Choose geometry, animation or PNG filters when importing individual resources. Load a texture, animation or model first and keep your chosen clips when you change geometry. The public downloads below still point to the previous release.
+
+[File selection guide](quality/IMPORTS.md) · [Review notes and SHA-256](desktop/IMPORT-RELEASE.md) · [Packaged tests](quality/IMPORT-RESULTS.md)
+
 ## Public downloads · Windows x64 · 0.1.0 Beta 1 · r9
 
 Choose the installer to update Superior Bridge or the ZIP to run the portable edition.

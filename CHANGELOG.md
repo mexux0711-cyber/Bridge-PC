@@ -1,5 +1,13 @@
 # Superior Bridge for Windows changelog
 
+## Windows Beta 1 r10 · file version 0.1.0.10 · Review candidate
+
+- Use Explorer or drop multiple files in Entity Designer. Choose geometry, animation or PNG filters when importing individual resources.
+- Keep manually assigned animations and empty slots when switching geometry. Name missing bones and resolve competing matches before saving.
+- Stage imports before changing the pending resources. Preserve compound filenames and keep portable texture paths. Reuse identical resources and check for conflicting identifiers.
+- Keep the editor open when a child file picker is cancelled. On devices reporting enough memory, accept larger PNGs without raising the JSON editing ceiling.
+- [Guide](quality/IMPORTS.md) · [Checksums](desktop/IMPORT-RELEASE.md) · [Verification](quality/IMPORT-RESULTS.md)
+
 ## Windows Beta 1 r9 · Entity Designer · 30 December 2026
 
 - Open **Create → Entity** or press **Ctrl+Alt+E** in a project with both packs. Choose one of nine presets or reopen a project entity.
