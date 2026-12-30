@@ -111,8 +111,13 @@ export function timeline(host,ctx){
   }
   highlight();positionCursor();
  }
- function cancel(){if(drag){drag=null;draw()}pointer=null}
+ function cancel(){
+  const active=!!drag||pointer!==null;
+  if(drag){drag=null;draw()}
+  pointer=null;return active;
+ }
  const stop=new AbortController();
+ window.addEventListener('blur',cancel,{signal:stop.signal});
  host.ownerDocument.addEventListener('pointerdown',e=>{
   if(drag&&e.pointerId!==drag.pid||pointer!==null&&pointer!==e.pointerId)cancel();
  },{signal:stop.signal,capture:true});
@@ -139,5 +144,5 @@ export function timeline(host,ctx){
   duration.textContent='/ '+state.length+' s';
   draw();
  }
- return {refresh,positionCursor,highlight,jump,step,cancel,dispose(){stop.abort();ro.disconnect();cancelAnimationFrame(raf)}};
+ return {refresh,positionCursor,highlight,jump,step,cancel,dragging:()=>!!drag,dispose(){stop.abort();ro.disconnect();cancelAnimationFrame(raf)}};
 }

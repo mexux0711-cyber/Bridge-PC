@@ -124,10 +124,14 @@ def guided(page, desktop, studio, out, step):
     ui['capture'](page, out, step+'-head')
     advance()
     inspect_pose(page, studio, 1, [0, 20, 0])
+    # Scrubbing before Loop must still close the animation at its end.
+    inspect_pose(page, studio, .3, [0, 12, 0])
     advance()
     page.wait_for_function('preview.playback().running && preview.playback().time>0', timeout=5000)
     advance()
     expect(control(studio, 'use')).to_have_value('idle')
+    expect(studio.locator('[data-motion=key][data-time="1"]')).to_have_count(1)
+    expect(studio.locator('[data-motion=key][data-time="0.3"]')).to_have_count(0)
     for t, y in ((0, 0), (.25, 10), (.5, 20), (.75, 10), (1, 0)):
         inspect_pose(page, studio, t, [0, y, 0])
     assert page.evaluate('preview.playback().loop')
@@ -245,6 +249,53 @@ def drag_ring(page, studio, cancel):
     assert camera(page) == before
 
 
+def split_key(browser, sources, out, pc):
+    """A temporary edit belongs to one side of a discontinuous key."""
+    step = ('windows' if pc else 'android')+'-split'
+    name, path = 'animation.brisa.brisa.split', 'RP/animations/brisa_split.animation.json'
+    sides = {'pre': [1, 2, 3], 'post': [4, 5, 6]}
+    track = {'0': [0, 0, 0], '0.50': sides, '1': [0, 0, 0]}
+    clip = {'animation_length': 1, 'bones': {'head': {'rotation': track}}}
+    doc = {'format_version': '1.8.0', 'animations': {name: clip}}
+    with ui['session'](browser, sources[pc], pc, out, step) as page:
+        studio = enter(page, pc, base)
+        with page.expect_file_chooser() as event:
+            ui['action'](studio, 'animation-import')
+        event.value.set_files({'name': Path(path).name, 'mimeType': 'application/json',
+                               'buffer': json.dumps(doc).encode()})
+        idle = ui['field'](studio, 'idle')
+        idle.locator(f'option[value="{name}"]').wait_for(state='attached')
+        idle.select_option(name)
+        expect(idle).to_have_value(name)
+        ui['action'](studio, 'edit-idle')
+        select_head(page, pc, studio)
+        inspect_pose(page, studio, .5, sides['post'])
+        side = control(studio, 'side')
+        side.select_option('pre')
+        assert values(studio) == sides['pre']
+        control(studio, 'auto').uncheck()
+        change(control(studio, 'axis-1'), 17)
+        expect(side).to_be_disabled()
+        control(studio, 'track').first.click()
+        expect(side).to_have_value('pre')
+        expect(side).to_be_disabled()
+        assert values(studio) == [1, 17, 3]
+        control(studio, 'add').click()
+        expect(side).to_be_enabled()
+        side.select_option('post')
+        assert values(studio) == sides['post']
+        side.select_option('pre')
+        assert values(studio) == [1, 17, 3]
+        control(studio, 'review').click()
+        reviewed = save(page, studio, out, step, path, original)
+        ui['workshop'](page, 'Proyectos')
+        saved = ui['unpack'](ui['export'](page, pc, '.brproject'))
+        sides['pre'][1] = 17
+        assert saved[path] == reviewed and json.loads(saved[path]) == doc
+        print('PASS', step, 'temporary pre edit preserved post and original key time', flush=True)
+        return {'step': step, 'clip': ui['digest'](reviewed)}
+
+
 def interactions(browser, sources, out, pc):
     """Additional UI pass. A reduced viewport models space taken by a keyboard."""
     step = ('windows' if pc else 'android')+'-interactions'
@@ -310,10 +361,22 @@ def interactions(browser, sources, out, pc):
         start, end = key(.5).bounding_box(), key(1).bounding_box()
         x = start['x']+start['width']/2
         y = start['y']+start['height']/2
-        page.mouse.move(x, y)
-        page.mouse.down()
-        page.mouse.move(x+(end['x']-start['x'])*.3, y, steps=4)
-        page.mouse.up()
+        for cancel in (True, False):
+            page.mouse.move(x, y)
+            page.mouse.down()
+            try:
+                page.mouse.move(x+(end['x']-start['x'])*.3, y, steps=4)
+                assert key(.5).evaluate('el=>el.getBoundingClientRect().x') > start['x']+4
+                if cancel:
+                    page.keyboard.press('Escape')
+            finally:
+                page.mouse.up()
+            if cancel:
+                expect(tool('time')).to_have_value('0.55')
+                expect(key(.5)).to_have_count(1)
+                expect(key(.65)).to_have_count(0)
+                expect(tool('key')).to_have_count(3)
+                assert isclose(key(.5).bounding_box()['x'], start['x'], abs_tol=1)
         expect(key(.65)).to_have_count(1)
         expect(key(.5)).to_have_count(0)
         tool('undo').click()
@@ -501,6 +564,7 @@ def main():
                                  else 'prepared assets' for p in sources], 'trips': []}
             if args.interactions:
                 report['interactions'] = [interactions(browser, sources, args.out, pc) for pc in starts]
+                report['split'] = [split_key(browser, sources, args.out, pc) for pc in starts]
             for case in ([] if args.interactions else cases):
                 for pc in starts:
                     report['trips'].append(trip(browser, sources, args.out, case, pc))

@@ -34,6 +34,8 @@ export function mount(ctx){
   running:false,speed:1,loop:first.loop===true,zoom:1,fps:0,all:false,advanced:false,temporary:[],selected:new Map(),
   guide:guide?0:-1,picked:false,slot:slot||'',copy:recommend,id:suggested.id,path:suggested.path,
   ...resume?.state};
+ const sideOfPose=s.temporary.find(p=>p.bone===s.bone&&p.channel===s.channel);
+ if(sideOfPose)s.side=sideOfPose.side;
  if(stale){s.copy=true;s.slot='';s.id=suggested.id;s.path=suggested.path}
  const undo=[],redo=[];
  let disposed=false,busy=false,drag=null,clipboard=[],line,failed=false;
@@ -131,7 +133,7 @@ export function mount(ctx){
  const options=group(props);
  const axis=select(options,'axis',t('Limit to axis','Limitar al eje'),[['',t('All axes','Todos los ejes')],['0','X'],['1','Y'],['2','Z']],v=>{s.axis=v===''?null:Number(v);refresh()});
  const fine=toggle(options,t('Fine','Precisión'),'fine',v=>{s.fine=v;scene()});
- const side=select(options,'side',t('Key side','Lado de clave'),[['pre',t('Before','Antes')],['post',t('After','Después')]],v=>{s.side=v;refresh()});
+ const side=select(options,'side',t('Key side','Lado de clave'),[['pre',t('Before','Antes')],['post',t('After','Después')]],v=>{s.side=findTemp()?.side??v;refresh()});
  const locked=hint(props,'');
  const buttons=group(props);
  const add=btn(buttons,'','add',()=>writeOne(value()));add.classList.add('primary');
@@ -184,7 +186,7 @@ export function mount(ctx){
  }
  function updateValues(){
   const tr=stateTrack(),k=current(),enabled=canEdit(),sides=k&&k.value!=null&&typeof k.value==='object'&&'pre'in k.value&&'post'in k.value;
-  side.hidden=!sides;side.value=s.side;
+  side.hidden=!sides;side.value=s.side;side.disabled=!!findTemp();
   display(value());
   for(let i=0;i<3;i++)axes[i].disabled=!enabled||s.axis!==null&&s.axis!==i;
   add.textContent=add.title=k?t('Replace key','Reemplazar clave'):t('Add key','Añadir clave');
@@ -238,7 +240,7 @@ export function mount(ctx){
  }
  function choose(bone,channel,point,multi=false){
   if(point&&!K.same(point.time,s.time)&&!leaveTemp())return;
-  s.picked=true;s.running=false;s.bone=nameFor(bone);s.channel=channel;s.side='post';
+  s.picked=true;s.running=false;s.bone=nameFor(bone);s.channel=channel;s.side=findTemp()?.side??'post';
   if(point){s.time=point.time;selectPoint(point,multi)}else s.selected.clear();
   dlg.classList.remove('ak-tree','ak-fold');failed=false;refresh();
  }
@@ -267,8 +269,9 @@ export function mount(ctx){
   failed=false;schedule();refresh();
  }
  function writeOne(v){
-  const data=K.key(s.clip,s.bone,s.channel,s.time,v,s.side);
-  const pending=findTemp();s.temporary=s.temporary.filter(p=>p!==pending);
+  const pending=findTemp();
+  const data=K.key(s.clip,s.bone,s.channel,s.time,v,pending?.side??s.side);
+  s.temporary=s.temporary.filter(p=>p!==pending);
   const stamp=K.at(K.track(data,s.bone,s.channel),s.time).time;
   apply(data,[{bone:s.bone,channel:s.channel,time:stamp}]);
  }
@@ -403,6 +406,7 @@ export function mount(ctx){
     seek(1);
    }else{
     if(s.length!==1){status(t('Set duration to 1 s first.','Primero ajusta la duración a 1 s.'),true);return}
+    seek(1);
     const v=evaluate(s.clip,s.bone,'rotation',0);
     if(current()&&!confirm(t('Replace occupied keys?','¿Reemplazar las claves ocupadas?')))return;
     writeOne(v);s.loop=true;if(s.clip.loop!==true)apply({...s.clip,loop:true});command('restart');
@@ -437,11 +441,12 @@ export function mount(ctx){
   if(e.defaultPrevented)return;
   if(e.key==='Escape'){
    e.preventDefault();
-   if(drag)return;
+   if(line.cancel()||drag)return;
    if(dlg.classList.contains('ak-max')||dlg.classList.contains('ak-tree'))dlg.classList.remove('ak-max','ak-tree');
    else back();
    return;
   }
+  if(drag||line.dragging())return;
   if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.target.isContentEditable||e.altKey)return;
   const k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
   if(k===' '&&e.target.tagName==='BUTTON')return;
