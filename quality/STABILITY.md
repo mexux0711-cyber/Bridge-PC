@@ -50,4 +50,4 @@ python ../Bridge-PC/desktop/transfer_test.py APK ../Bridge-PC/build/desktop/Brid
 
 The packaged tests compare archive entries and exercise the actual JavaScript, ZIP writer and IndexedDB. Browser tests use simulated native boundaries. The host suites, Android emulator results and physical-device testing are separate evidence. No new gameplay or on-device Minecraft import is claimed.
 
-[Android checks](https://github.com/mexux0711-cyber/Bridge-Movile/tree/review/stability-beta17.1/installation) · [Windows measurements](https://github.com/mexux0711-cyber/Bridge-PC/blob/review/stability-r8/desktop/checks/MEASURE.md)
+[Android checks](https://github.com/mexux0711-cyber/Bridge-Movile/tree/main/installation) · [Windows measurements](https://github.com/mexux0711-cyber/Bridge-PC/blob/main/desktop/checks/MEASURE.md)
