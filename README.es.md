@@ -6,18 +6,22 @@
 
 Crea addons de Minecraft Bedrock en Windows con Superior Bridge. El editor, el taller y los esquemas funcionan sin conexión. Esta edición de escritorio comparte el editor con el [proyecto de Android](https://github.com/mexux0711-cyber/Bridge-Movile).
 
-## Descargas públicas · Windows x64 · 0.1.0 beta 1 · r6
+## Bloques personalizados
+
+En **Crear → Bloque**, dibuja una textura, personaliza cada cara y gira la vista previa. Revisa las correcciones antes de guardar y exportar. [Guía (EN)](quality/BLOCKS.md) · [Resultados (EN)](quality/BLOCK-RESULTS.md) · [Capturas](evidence/blocks17)
+
+## Descargas públicas · Windows x64 · 0.1.0 beta 1 · r7
 
 Elige el instalador para actualizar Superior Bridge o el ZIP para usar la edición portátil.
 
-[**Descargar el instalador**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r6-setup.exe) · [**ZIP portátil**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r6-portable.zip) · [Sumas de verificación (EN)](desktop/UI-DESIGNER.md) · [Notas de la versión](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1)
+[**Descargar el instalador**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r7-setup.exe) · [**ZIP portátil**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r7-portable.zip) · [Sumas de verificación (EN)](desktop/BLOCKS.md) · [Notas de la versión](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1)
 
 Necesitas Windows 10 u 11 x64, .NET Framework 4.8 y [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Los ejecutables de esta beta carecen de firma Authenticode. Windows puede mostrar un aviso de editor desconocido.
 
 - **El instalador** agrega Superior Bridge al menú Inicio de tu cuenta. Puedes quitarlo desde Aplicaciones instaladas.
 - **Para usar el ZIP portátil**, extrae la carpeta completa y abre **BridgePC.exe**. Conserva los demás archivos junto al ejecutable.
 
-Ambas descargas se compilaron a partir del [mismo código fuente](https://github.com/mexux0711-cyber/Bridge-PC/commit/3b349ca040f1a3f4913637f7a97e18b67cf835c3).
+Ambas descargas se compilaron a partir del [mismo código fuente](https://github.com/mexux0711-cyber/Bridge-PC/commit/61b9be2fda2c595cfab1bf181162a51a648d8d75).
 
 ## UI Designer
 
@@ -33,7 +37,7 @@ Guarda el proyecto, abre **Proyectos → Vincular con Minecraft** y elige Bedroc
 
 ## Revisión del addon
 
-Windows r6 y Android beta 16 comparten las mismas reglas de validación de Bedrock.
+Windows r7 y Android beta 17 comparten las mismas reglas de validación de Bedrock.
 
 Guarda los archivos y abre **Revisar → Diagnóstico del proyecto**. Revisa cada cambio antes de aplicarlo. Por ejemplo, los bloques con formato 1.26.20 o posterior usan una lista como `["dr:wood"]`. Los objetos y biomas conservan la lista dentro de un objeto.
 
@@ -43,7 +47,7 @@ En inglés · [Configuración de Windows](desktop/LIVE.md) · [Guía de herramie
 
 ## Actualizar Superior Bridge o Bridge PC
 
-Cierra el editor y ejecuta el instalador r6 con la misma cuenta de Windows. El instalador actualizará la aplicación en su ubicación actual. Busca **Superior Bridge** en Inicio. Tus proyectos, preferencias y plantillas personales se conservan en el mismo perfil. Si usas la edición portátil, extrae el ZIP en una carpeta nueva y abre **BridgePC.exe**.
+Cierra el editor y ejecuta el instalador r7 con la misma cuenta de Windows. El instalador actualizará la aplicación en su ubicación actual. Busca **Superior Bridge** en Inicio. Tus proyectos, preferencias y plantillas personales se conservan en el mismo perfil. Si usas la edición portátil, extrae el ZIP en una carpeta nueva y abre **BridgePC.exe**.
 
 ## Diagnóstico opcional de instalación de Android
 

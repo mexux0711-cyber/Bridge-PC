@@ -1,17 +1,17 @@
 # Superior Bridge for Windows changelog
 
-## Windows Beta 1 r7 · Review candidate
+## 0.1.0-beta.1 r7 · Windows x64 · 29 December 2026
 
 - Route Blank, Basic, Custom Geometry, Ore and simple block files through version-aware presets. Pair geometry with materials and use the correct type for shadow intensity.
 - Draw or import a texture, preview static geometry, edit face materials and review generated files in the existing workshop.
 - Resolve terrain images, offer selective repairs, protect shared drawings and diagnose known Content Log entries. Check compiled content before deployment.
 - Keep automatic migration disabled. The opt-in native BP/RP version counter records a successful export in the local profile. The source manifests keep their original versions.
 
-[Candidate details](desktop/BLOCKS.md) · [Compatibility and results](quality/BLOCK-RESULTS.md)
+[Download Windows r7](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) · [Release notes and checksums](desktop/BLOCKS.md) · [Compatibility and results](quality/BLOCK-RESULTS.md)
 
 ## 0.1.0-beta.1 r6 · Windows x64 · 29 December 2026
 
-[Download Windows r6](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) · [Build source](https://github.com/mexux0711-cyber/Bridge-PC/commit/3b349ca040f1a3f4913637f7a97e18b67cf835c3) · [UI Designer](desktop/UI-DESIGNER.md) · [Verification results](quality/UI-RESULTS.md)
+Superseded by r7. · [Build source](https://github.com/mexux0711-cyber/Bridge-PC/commit/3b349ca040f1a3f4913637f7a97e18b67cf835c3) · [UI Designer](desktop/UI-DESIGNER.md) · [Verification results](quality/UI-RESULTS.md)
 
 - Add an offline designer for JSON UI, DDUI and traditional forms. Include template selection, responsive layouts, property editing, generated code and local simulations.
 - Add reviewed pack changes, per-design recovery drafts, project backups and a guided checkout graph. Preserve unsupported scripts and original JSONC when unchanged.

@@ -6,26 +6,24 @@
 
 Create Minecraft Bedrock add-ons on Windows with Superior Bridge. The editor, workshop and schemas work offline. This desktop edition shares its editor with the [Android project](https://github.com/mexux0711-cyber/Bridge-Movile).
 
-## Windows Beta 1 r7 · Custom blocks under review
+## Windows Beta 1 r7 · Custom blocks
 
 Open **Create → Block** to draw a texture, choose a material for each face and rotate the preview. Project Diagnostics can help repair an older block. Review the changes before saving or exporting.
 
-[Create your first block](quality/BLOCKS.md) · [Candidate notes](desktop/BLOCKS.md) · [Test results and limits](quality/BLOCK-RESULTS.md) · [Screenshots](evidence/blocks17)
+[Create your first block](quality/BLOCKS.md) · [Release notes](desktop/BLOCKS.md) · [Test results and limits](quality/BLOCK-RESULTS.md) · [Screenshots](evidence/blocks17)
 
-The links below still point to the previous public build. This candidate is awaiting review.
-
-## Public downloads · Windows x64 · 0.1.0 Beta 1 · r6
+## Public downloads · Windows x64 · 0.1.0 Beta 1 · r7
 
 Choose the installer to update Superior Bridge or the ZIP to run the portable edition.
 
-[**Download the installer**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r6-setup.exe) · [**Portable ZIP**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r6-portable.zip) · [Checksums](desktop/UI-DESIGNER.md) · [Release notes](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1)
+[**Download the installer**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r7-setup.exe) · [**Portable ZIP**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r7-portable.zip) · [Checksums](desktop/BLOCKS.md) · [Release notes](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1)
 
 Use Windows 10 or 11 x64 with .NET Framework 4.8 and the [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). These beta executables do not have an Authenticode signature. Windows may show an unknown publisher warning.
 
 - **The installer** adds Superior Bridge to the current user's Start menu. Remove it from Installed apps.
 - **Portable ZIP** needs no setup. Extract the entire folder and open **BridgePC.exe**. Keep the support files beside the executable.
 
-Both downloads were built from [the same source commit](https://github.com/mexux0711-cyber/Bridge-PC/commit/3b349ca040f1a3f4913637f7a97e18b67cf835c3).
+Both downloads were built from [the same source commit](https://github.com/mexux0711-cyber/Bridge-PC/commit/61b9be2fda2c595cfab1bf181162a51a648d8d75).
 
 ## UI Designer
 
@@ -41,7 +39,7 @@ Save your project, open **Projects → Link to Minecraft** and choose Bedrock or
 
 ## Checking your add-on
 
-Windows r6 and Android Beta 16 share the same Bedrock validation rules.
+Windows r7 and Android Beta 17 share the same Bedrock validation rules.
 
 Save your files, then open **Review → Project Diagnostics**. Check the suggested edits before applying a fix. For example, a block in format 1.26.20 or later needs a tag list such as `["dr:wood"]`. The same component on an item or biome keeps its nested list.
 
@@ -51,7 +49,7 @@ Save your files, then open **Review → Project Diagnostics**. Check the suggest
 
 ## Updating Superior Bridge or Bridge PC
 
-Close the editor and run the r6 installer under the same Windows account. It updates the existing installation in place. Look for **Superior Bridge** in Start. Your projects, settings and personal templates stay in the same profile. If you use the portable edition, extract the ZIP into a new folder and run **BridgePC.exe**.
+Close the editor and run the r7 installer under the same Windows account. It updates the existing installation in place. Look for **Superior Bridge** in Start. Your projects, settings and personal templates stay in the same profile. If you use the portable edition, extract the ZIP into a new folder and run **BridgePC.exe**.
 
 ## Optional Android installation checker
 

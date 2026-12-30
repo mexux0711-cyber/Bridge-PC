@@ -1,8 +1,8 @@
 # Superior Bridge · Guía para creadores
 
-[**Superior Bridge para Windows · 0.1.0-beta.1 r6**](README.es.md) · [Minecraft Live Sync (EN)](quality/LIVE-SYNC.md) · [Project Diagnostics & Content Log Analyzer (EN)](quality/GUIDE.md)
+[**Superior Bridge para Windows · 0.1.0-beta.1 r7**](README.es.md) · [Minecraft Live Sync (EN)](quality/LIVE-SYNC.md) · [Project Diagnostics & Content Log Analyzer (EN)](quality/GUIDE.md)
 
-[Instalador para Windows](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r6-setup.exe) · [ZIP portátil](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r6-portable.zip) · [Sumas de verificación (EN)](desktop/UI-DESIGNER.md) · [Cinco ejemplos (ZIP)](https://github.com/mexux0711-cyber/Bridge-Movile/raw/refs/heads/main/examples/SuperiorBridge-UI-Designer-examples.zip)
+[Instalador para Windows](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r7-setup.exe) · [ZIP portátil](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r7-portable.zip) · [Sumas de verificación (EN)](desktop/BLOCKS.md) · [Cinco ejemplos (ZIP)](https://github.com/mexux0711-cyber/Bridge-Movile/raw/refs/heads/main/examples/SuperiorBridge-UI-Designer-examples.zip)
 
 En Windows, empieza en [Tu primer proyecto](README.es.md#tu-primer-proyecto). Con el proyecto abierto, pulsa **Ctrl+Alt+U** o elige **Crear → UI Designer**. Selecciona **HUD personalizado** o **Menú de ajustes**. Cambia un control en **Inspector**, usa **Vista previa** con datos de ejemplo y pulsa **Guardar** para revisar los archivos. Transfiere la copia completa `.brproject` para seguir editando en Android. [Guía de los ejemplos (EN)](quality/UI-EXCHANGE.md).
 
