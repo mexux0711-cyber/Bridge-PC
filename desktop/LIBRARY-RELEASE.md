@@ -6,7 +6,7 @@ Windows 10 or 11 x64 · .NET Framework 4.8 · WebView2 Evergreen · IMe and Hirx
 
 - Select **Create → Library** to save resources with related files. Review dependencies, suggested names and changes before adding a copy. Keep scripts under review. Back up the library separately as a .brlibrary file.
 - Open **Community → Brisa** offline. Copy her to a new project, open the copy in Entity Designer and choose **Measure**. Set the resting height to 15 blocks, compare openings and review the hitbox separately.
-- Enter decimal dimensions or drag the collision handles. The fields and sliders now agree beyond four blocks, and a 65-block column no longer shrinks to 64.
+- Enter decimal dimensions or drag the collision handles. The fields and sliders now agree beyond four blocks, and a 65-block column no longer shrinks to 64. Fit uses base dimensions because Bedrock 26.71 applies entity scale to the physical box. Compare both sizes before saving.
 - Compare at a common scale, inspect bones and export transparent PNGs. Clearance is a geometric check. Confirm actual collisions, navigation and sampled animation bounds in your target Bedrock version.
 
 Use a complete .brproject to continue editing on Android Beta 18.2. A .brresource.json contains one portable resource, while a .brlibrary backup contains saved library versions. The Android physical memory policy applies to Android only.
@@ -17,13 +17,13 @@ Use a complete .brproject to continue editing on Android Beta 18.2. A .brresourc
 
 Run the installer to update an existing installation or extract the complete portable folder. Keep all adjacent files together. These packages have no Authenticode signature. Verify their SHA-256 values before running. The automatic source archives still point to the initial Beta 1 tag.
 
-**SuperiorBridge-0.1.0-beta.1-win-x64-r11-setup.exe** · 17,186,816 bytes
+**SuperiorBridge-0.1.0-beta.1-win-x64-r11-setup.exe** · 17,187,840 bytes
 
-SHA-256 63cfd3caf4aedd40458fdba009cdb0a3b0ba9f0f5c53765304402bad0e9f3d98
+SHA-256 9e7f12f0d721944afa321288b523bf3b73a734e92b30d42f7780f7c416bc1a0b
 
-**SuperiorBridge-0.1.0-beta.1-win-x64-r11-portable.zip** · 17,000,299 bytes
+**SuperiorBridge-0.1.0-beta.1-win-x64-r11-portable.zip** · 17,001,206 bytes
 
-SHA-256 bbcee604e6b63e49b2495f0ede6bb1d275f548cdbabbc1191c0d87bb6d41db8c
+SHA-256 421668da891ba79affe9d7f1de50161c76dab83d95caa8edf57c1bbfe4bea830
 
 ## Optional Android diagnostics
 

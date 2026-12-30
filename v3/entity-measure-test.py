@@ -20,13 +20,22 @@ def test(page, pc, out, backup):
     def field(key):
         return api['field'](studio, key)
 
+    def fitted():
+        # Bedrock 26.71 multiplies the component dimensions by minecraft:scale.
+        # Brisa's rest model spans 21 units vertically and reaches Z = 15.5.
+        expect(field('height')).to_have_value('1.3125')
+        expect(field('width')).to_have_value('1.9375')
+        scale = float(field('scale').input_value())
+        assert math.isclose(scale * 1.3125, 15)
+        assert math.isclose(scale * 1.9375, 22.142857142857142)
+
     profile = 'windows' if pc else 'android'
     if backup:
         studio.locator('[data-actor$=":brisa"]').click()
         panel(studio, 'measure')
         expect(studio.locator('[data-measure=size]')).to_contain_text(' × 15 × ')
         action(studio, 'review-hitbox')
-        assert math.isclose(float(field('height').input_value()), 15)
+        fitted()
         page.keyboard.press('Escape')
         studio.wait_for(state='detached')
         api['workshop'](page, 'Proyectos')
@@ -97,22 +106,22 @@ def test(page, pc, out, backup):
     expect(field('height')).to_have_value('1')
     scale = float(field('scale').input_value())
     action(studio, 'fit')
-    assert math.isclose(float(field('height').input_value()), 15)
+    fitted()
     knob = studio.locator('[data-resize=height]')
     knob.wait_for()
     knob.press('ArrowUp')
-    assert float(field('height').input_value()) > 15
+    assert float(field('height').input_value()) * scale > 15
     action(studio, 'undo')
-    expect(field('height')).to_have_value('15')
+    fitted()
     if pc:
         knob.hover()
         page.mouse.down()
         rect = knob.bounding_box()
         page.mouse.move(rect['x']+18, rect['y']+68, steps=8)
         page.mouse.up()
-        assert float(field('height').input_value()) < 15
+        assert float(field('height').input_value()) * scale < 15
         action(studio, 'undo')
-        expect(field('height')).to_have_value('15')
+        fitted()
     api['save'](page, studio, out, profile+'-brisa')
     api['workshop'](page, 'Proyectos')
     backup = api['export'](page, pc, '.brproject')
@@ -121,7 +130,8 @@ def test(page, pc, out, backup):
         files = api['unpack'](package)
         doc, = [json.loads(v) for k, v in files.items() if k.endswith(api['BP'])]
         parts = doc['minecraft:entity']['components']
-        assert math.isclose(parts['minecraft:collision_box']['height'], 15)
+        assert parts['minecraft:collision_box'] == dict(width=1.9375, height=1.3125)
+        assert math.isclose(parts['minecraft:collision_box']['height'] * parts['minecraft:scale']['value'], 15)
         assert math.isclose(parts['minecraft:scale']['value'], scale)
     return backup
 

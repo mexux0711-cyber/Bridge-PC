@@ -358,8 +358,14 @@ function pixels(source,issues){
  }catch{issues.add('texture');return null}
  finally{temp.width=temp.height=1}
 }
+// Bedrock 26.71 applies minecraft:scale to the collision component too.
+// Keep the editor's raw fields intact. Only scene coordinates use this box.
+function scaledBox({width,height,scale=1}){
+ return {width:width*scale,height:height*scale};
+}
 function projectScene(bounds,view,w,h,dpr){
- const {yaw,pitch,zoom,dx,dy,perspective,hitbox,width,height,player}=view;
+ const {yaw,pitch,zoom,dx,dy,perspective,hitbox,player}=view;
+ const {width,height}=scaledBox(view);
  const min=[...bounds.min],max=[...bounds.max];
  if(hitbox)for(let i=0;i<3;i++){
   min[i]=Math.min(min[i],i===1?0:-width/2);max[i]=Math.max(max[i],i===1?height:width/2);
@@ -583,8 +589,9 @@ function annotations(ctx,scene,view,model,w,h){
   wire(ctx,scene,[-x/2,0,-z/2],view.opening,'#84d7ecba','#84d7ec08');
  }
  if(view.hitbox){
+  const {width,height}=scaledBox(view);
   ctx.save();ctx.globalAlpha=view.opacity;
-  wire(ctx,scene,[-view.width/2,0,-view.width/2],[view.width,view.height,view.width],view.color,view.color+'19');
+  wire(ctx,scene,[-width/2,0,-width/2],[width,height,width],view.color,view.color+'19');
   ctx.restore();
  }
  if(view.skeleton)skeleton(ctx,model,scene,view.scale);
@@ -770,9 +777,12 @@ function mount(container,{t=(en)=>en,onResize,onScene}={}){
   };
   knob.onpointermove=e=>{
    if(drag?.id!==e.pointerId)return;
-   const {x,y,vx,vy,amount,scene}=drag;
+   const {x,y,vx,vy,amount,scene,ratio}=drag;
    const delta=((e.clientX-x)*vx+(e.clientY-y)*vy)*scene.dpr/(vx*vx+vy*vy);
-   const value=amount+delta*(e.shiftKey?.1:1);
+   // Undo perspective along this handle's projected line (ratio=1 for ortho).
+   const divisor=1+(1+delta/amount)*(ratio-1);
+   if(divisor<=0)return;
+   const value=amount+delta/divisor*(e.shiftKey?.1:1);
    if(value>0)onResize?.(axis,+value.toPrecision(9),false);
   };
   knob.onpointerup=knob.onpointercancel=knob.onlostpointercapture=e=>{
@@ -786,15 +796,17 @@ function mount(container,{t=(en)=>en,onResize,onScene}={}){
   };
  }
  function positionHandles(scene,w,h){
+  const {width,height}=scaledBox(view);
   for(const {axis,knob} of handles){
    knob.hidden=!(view.handles&&view.hitbox&&onResize&&scene&&!view.probe);if(knob.hidden)continue;
-   const center=scene.project([0,axis==='height'?0:view.height/2,0]);
+   const center=scene.project([0,axis==='height'?0:height/2,0]);
    let best=0,pos;
-   for(const point of axis==='height'?[[0,view.height,0]]:
-    [[view.width/2,view.height/2,0],[0,view.height/2,view.width/2]]){
+   for(const point of axis==='height'?[[0,height,0]]:
+    [[width/2,height/2,0],[0,height/2,width/2]]){
+    // Pixels per raw component unit. The projected endpoints already include scale.
     const p=scene.project(point),vx=(p.x-center.x)/view[axis],vy=(p.y-center.y)/view[axis];
     const span=vx*vx+vy*vy;
-    if(span>best){best=span;pos=p;knob.direction={vx,vy}}
+    if(span>best){best=span;pos=p;knob.direction={vx,vy,ratio:p.iw/center.iw}}
    }
    if(!pos||axis==='height'&&Math.abs(Math.cos(view.pitch))<1e-5){knob.hidden=true;continue}
    const {dpr}=scene;
@@ -1042,6 +1054,6 @@ function mount(container,{t=(en)=>en,onResize,onScene}={}){
   cancel:()=>{selection++}
  };
 }
-globalThis.SuperiorEntityView={mount,uvFaces,footprint,clearance};
-if(typeof module!=='undefined'&&module.exports)module.exports={prepare,measure,posedBounds,footprint,clearance,sample,pose,point,animation,uvFaces,renderModel,projectScene};
+globalThis.SuperiorEntityView={mount,uvFaces,footprint,clearance,scaledBox};
+if(typeof module!=='undefined'&&module.exports)module.exports={prepare,measure,posedBounds,footprint,clearance,scaledBox,sample,pose,point,animation,uvFaces,renderModel,projectScene};
 })();

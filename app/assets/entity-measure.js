@@ -4,7 +4,7 @@
 import * as Project from './entity-project.js';
 
 const precision=n=>String(+n.toPrecision(9));
-const dimensions=['width','height','scale'];
+const worldLabel=t=>t('Scaled hitbox','Colisión con escala');
 const valid=(k,v)=>SuperiorEntityRules.dimension(k,v).valid;
 const decimal=v=>SuperiorEntityRules.decimal(v);
 const message=(key,t)=>key==='scale'
@@ -28,8 +28,11 @@ export function collision(ctx){
    'La base cuadrada se centra en los pies. Arrastra los tiradores o usa las flechas. Mayús permite afinar.'));
  const info=el(p,'div','','ed-metrics');info.dataset.measure='fit';
  const caution=hint(p,'');
+ // Bedrock 26.71 scales the physical box, including its square base.
+ // Fit in component space. Preview and clearance use world space.
+ const fitted=()=>V.footprint(viewer.read(false,false,-1,1));
  const apply=button(p,t('Fit to model','Ajustar al modelo'),()=>{
-  const fit=V.footprint(viewer.bounds());
+  const fit=fitted();
   if(!canFit(fit))return;
   if(m.width!==fit.width||m.height!==fit.height){
    remember();m.width=fit.width;m.height=fit.height;
@@ -41,14 +44,16 @@ export function collision(ctx){
   return !invalid.size&&fit&&!viewer.bounds()?.partial&&valid('width',fit.width)&&valid('height',fit.height);
  }
  function refresh(){
-  const b=viewer.bounds(),fit=V.footprint(b);
+  const fit=fitted(),box=V.scaledBox(m);
   apply.disabled=!canFit(fit);
   info.textContent=t('Configured W × H','Configurada An × Al')+'   '+[m.width,m.height].map(precision).join(' × ')+
-   (fit?'\n'+t('Fit preview','Vista previa del ajuste')+'   '+[fit.width,fit.height].map(precision).join(' × '):'');
+   '\n'+worldLabel(t)+'   '+[box.width,box.height].map(precision).join(' × ')+
+   (fit?'\n'+t('Fit preview','Vista previa del ajuste')+'   '+[fit.width,fit.height].map(precision).join(' × ')+
+    '\n'+worldLabel(t)+'   '+[fit.width*m.scale,fit.height*m.scale].map(precision).join(' × '):'');
   caution.textContent=invalid.size?t('Correct the highlighted values first.','Corrige antes los valores marcados.'):
    !canFit(fit)?t('A complete cube model with positive dimensions is needed. You can edit the box manually.',
     'Se necesita un modelo de cubos completo y con dimensiones positivas. Puedes ajustar la caja a mano.'):
-   fit.below?t('Part of the model is below the feet. The box cannot cover it.','Parte del modelo está bajo los pies. La caja no puede cubrirla.')+' −'+precision(fit.below):'';
+   fit.below?t('Part of the model is below the feet. The box cannot cover it.','Parte del modelo está bajo los pies. La caja no puede cubrirla.')+' −'+precision(fit.below*m.scale):'';
   caution.classList.toggle('ed-alert',!!caution.textContent);
  }
  function resize(k,v,finished){
@@ -113,8 +118,8 @@ export function collision(ctx){
  textInput(style,'outline',t('Color','Color'),viewer.scene('color'),value=>viewer.update({color:state.color=value}),'color');
  const opacity=textInput(style,'opacity',t('Opacity','Opacidad'),'',v=>viewer.update({opacity:state.opacity=+v/100}),'range');
  opacity.min=0;opacity.max=100;opacity.value=Math.round(viewer.scene('opacity')*100);
- hint(p,t('Fit uses the scaled rest model once. The outline shows the configured box. Check scale effects in your game version.',
- 'El ajuste usa una sola vez la escala en reposo. El contorno muestra la caja configurada. Comprueba el efecto de la escala en tu versión del juego.'));
+ hint(p,t('Enter the base size. Bedrock 26.71 scales the box with the model. The outline includes that scale.',
+ 'Introduce el tamaño base. Bedrock 26.71 aplica la escala del modelo a la caja. El contorno ya incluye esa escala.'));
  refresh();return {control,resize,refresh};
 }
 async function download(blob){
@@ -133,7 +138,8 @@ export function panel(ctx){
  const base=viewer.read(false,false,-1,1);
  let selected=-1,visibleOnly=false,mode='rest',units=1,disposed=false,timer,token=0,bounds,whole;
  const format=n=>precision(n*units),triplet=list=>list.map(format).join(' × ');
- const initial=viewer.bounds(),configured={min:[-m.width/2,0,-m.width/2],max:[m.width/2,m.height,m.width/2]};
+ const initial=viewer.bounds(),box=V.scaledBox(m);
+ const effective={min:[-box.width/2,0,-box.width/2],max:[box.width/2,box.height,box.width/2]};
  const metrics=el(p,'div','','ed-metrics');metrics.dataset.measure='size';
  const notes=hint(p,'');
  const target=textInput(p,'targetHeight',t('I want a height of … blocks','Quiero que mida … bloques'),
@@ -157,7 +163,8 @@ export function panel(ctx){
    !valid('scale',next)?t('Enter a positive, representable height.','Escribe una altura positiva que se pueda representar.'):
    t('Rest height','Altura en reposo')+' '+precision(initial.height)+' → '+precision(base.height*next)+
    ' · '+t('Scale','Escala')+' '+precision(m.scale)+' → '+precision(next)+'. '+
-   t('The box stays unchanged.','La caja se conserva.');
+   worldLabel(t)+' '+[box.width,box.height].map(precision).join(' × ')+' → '+
+   [m.width*next,m.height*next].map(precision).join(' × ');
  }
  preview();
  const scene=section(ctx,t('References','Referencias'),true);
@@ -241,7 +248,7 @@ export function panel(ctx){
     fits?t('The model fits','El modelo cabe'):free[1]<0?t('Model crosses the ceiling','El modelo atraviesa el techo'):t('The model does not fit','El modelo no cabe');
    return label+'\n'+free.map((n,i)=>'XYZ'[i]+' '+(n>0?'+':'')+format(n)).join(' · ');
   }
-  room.textContent=describe(configured,true)+'\n'+describe(whole,false);
+  room.textContent=describe(effective,true)+'\n'+describe(whole,false);
  }
  updateOpening();
  const line=section(ctx,t('Point ruler','Regla entre puntos'));
@@ -269,7 +276,8 @@ export function panel(ctx){
    t('Top Y','Altura máxima')+' '+format(b.max[1])+' · '+t('Scale','Escala')+' '+precision(m.scale),
    b.samples?'≈ '+b.samples+' '+t('samples','muestras'):''].filter(Boolean).join('\n'):
    mode==='sample'?t('Select an animation with matching bones.','Elige una animación con huesos compatibles.'):t('No measurable cubes.','No hay cubos medibles.'))+
-   '\n'+t('Hitbox','Colisión')+' '+triplet([m.width,m.height,m.width]);
+   '\n'+t('Configured W × H','Configurada An × Al')+' '+[m.width,m.height].map(format).join(' × ')+
+   '\n'+worldLabel(t)+' '+triplet([box.width,box.height,box.width]);
   notes.textContent=[b?.partial?t('Partial or approximate measurement.','Medida parcial o aproximada.'):'',
    b?.min[1]<-1e-10?t('Below ground','Bajo el suelo')+' '+format(-b.min[1]):
    b?.min[1]>1e-10?t('Above ground','Sobre el suelo')+' '+format(b.min[1]):''].filter(Boolean).join(' · ');

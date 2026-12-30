@@ -7,7 +7,7 @@ The 3D view is local to the editor. It displays one Bedrock geometry, one textur
 - Drag with one finger or the primary mouse button to orbit. Choose **3D view**, **Front**, **Side** or **Top** from the camera list. The three axis views use orthographic projection.
 - Pinch, use the wheel or press the zoom buttons to change magnification. Slide two fingers together, hold Shift while dragging or enable **Pan** to move the model in the frame.
 - Focus the canvas to use the arrow keys for rotation. Hold Shift to pan with the arrows. Use + and − to zoom, Home or 0 to reset and Space to play or pause.
-- **Scene settings** controls the floor grid, light background, collision outline, 1.8 m player reference and bone pivots. The player is a height guide. The box is an outline using the dimensions supplied by the inspector. Neither is a collision simulation.
+- **Scene settings** controls the floor grid, light background, collision outline, 1.8 m player reference and bone pivots. The player is a height guide. The box is an outline using the base dimensions supplied by the inspector multiplied by the entity scale, as measured on Bedrock 26.71. Neither is a collision simulation.
 - **Bones and parts** lists the bone hierarchy. Search by name and uncheck a parent to hide its whole branch. Hidden parts still contribute to the model dimensions.
 - Choose an assigned animation to preview. Play, pause, restart, drag the time slider, toggle looping or choose a speed from 0.25× to 2×. Scrubbing pauses playback. Reduced-motion preferences suppress automatic playback.
 - Open the amber warning icon when shown to inspect preview limitations for this model.

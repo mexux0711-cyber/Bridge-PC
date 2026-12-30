@@ -4,7 +4,8 @@
 
 - [x] Portable library, dependency review, rollback, version history and a reviewed offline Brisa example.
 - [x] Adaptive collision dimensions, a target height, common-scale comparisons and clearance checks.
-- [ ] Validate collision behavior in Bedrock and complete hardware checks before claiming device-specific results.
+- [x] Check the effect of scale on Brisa’s physical size using the Bedrock 26.71 movement box on Windows.
+- [ ] Test other game versions, navigation and more physical devices before claiming device-specific results.
 
 ## Windows Beta 1 r10 · File selection and import reliability
 

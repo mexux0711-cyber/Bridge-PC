@@ -1,12 +1,18 @@
 """Run the Library→Designer journey against packaged assets. No Minecraft or native shell required."""
 from pathlib import Path
-import argparse, json, os, runpy
+import argparse, json, math, os, runpy
 from playwright.sync_api import expect, sync_playwright
 
 api=runpy.run_path('v3/entity-browser.py')
 action,panel,field=api['action'],api['panel'],api['field']
 workshop,unpack,export=api['workshop'],api['unpack'],api['export']
 source=Path('examples/Brisa.brproject').read_bytes()
+
+
+def fitted(studio):
+    expect(field(studio,'width')).to_have_value('1.9375')
+    expect(field(studio,'height')).to_have_value('1.3125')
+    assert math.isclose(float(field(studio,'scale').input_value()),15/1.3125)
 
 
 def library(p):
@@ -101,7 +107,18 @@ def copy_to(p,pc,out,label,backup):
     api['capture'](p,out,label+'-clearance')
     action(studio,'review-hitbox')
     action(studio,'fit')
-    expect(field(studio,'height')).to_have_value('15')
+    fitted(studio)
+    action(studio,'measure')
+    studio.locator('details:has([data-field=opening]) > summary').click()
+    field(studio,'opening').select_option('door')
+    for key in ('openingX','openingZ'):
+        field(studio,key).fill('32')
+    for height,margin in [('12','-3'),('18','+3')]:
+        field(studio,'openingY').fill(height)
+        # The scaled collision and the visual model must agree independently.
+        room=studio.locator('[data-measure=clearance]').text_content()
+        assert room.count('Y '+margin+' ')==2,room
+    api['capture'](p,out,label+'-fitted')
     api['save'](p,studio,out,label)
     workshop(p,'Proyectos')
     backup=export(p,pc,'.brproject')
@@ -119,7 +136,12 @@ def check(backup,addon):
     for files in (raw,compiled):
         behavior=json.loads(files[api['BP']])['minecraft:entity']
         assert behavior['description']['identifier']=='islands:brisa'
-        assert behavior['components']['minecraft:collision_box']['height']==15
+        box=behavior['components']['minecraft:collision_box']
+        scale=behavior['components']['minecraft:scale']['value']
+        assert box==dict(width=1.9375,height=1.3125)
+        # Full X, Y and Z extents (twice Entity.getAABB().extent in Bedrock 26.71).
+        actual=[box[axis]*scale for axis in ('width','height','width')]
+        assert all(math.isclose(a,b) for a,b in zip(actual,[22.142857142857142,15,22.142857142857142])),actual
         assert behavior['components']['minecraft:behavior.tempt']['items']==['minecraft:apple']
         client=json.loads(files[api['RP']])['minecraft:client_entity']['description']
         assert client['identifier']=='islands:brisa' and client['spawn_egg']
@@ -156,7 +178,7 @@ if __name__=='__main__':
                         studio=api['start'](page,pc,backup)
                         studio.locator('[data-actor="islands:brisa"]').click()
                         panel(studio,'hitbox')
-                        expect(field(studio,'height')).to_have_value('15')
+                        fitted(studio)
                         page.keyboard.press('Escape')
                         studio.wait_for(state='detached')
                         workshop(page,'Proyectos')

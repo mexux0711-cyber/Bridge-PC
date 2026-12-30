@@ -24,10 +24,10 @@ Search by name, identifier or tag. **Filters and sorting** includes project of o
 
 1. In Entity Designer open **Measure**, also available from **Hitbox**. Enter `15` under **I want a height of … blocks**. Review the rest height and proposed scale before choosing **Apply height**. Repeating the same target should leave the scale unchanged.
 2. Open **Compare side by side → Library → My library → Brisa → Compare at this scale**. The original and the enlarged copy share a floor and camera. Change **Reference** to compare against the player box or a project entity. A comparison adds no files.
-3. Open **Hitbox** and compare the configured dimensions with **Fit preview**. Choose **Fit to model** only if you want to change the collision box. Its square base stays centered at the feet. Parts below the floor cannot be covered by increasing its height.
+3. Open **Hitbox** and compare the configured dimensions with **Fit preview**. Choose **Fit to model** only if you want to change the collision box. The fields hold base values before scale. At scale 11.428571…, Brisa's fitted base height of 1.3125 gives an estimated height of 15 blocks. The square base stays centered at the feet. Parts below the floor cannot be covered by increasing its height.
 4. Return to **Measure**. Choose an opening, allow ample width and depth and compare heights of 14 and 16 blocks. Inspect both the box and model results. A 15-block model can have a different top Y if its lowest point is above or below the floor. Recheck the saved dimensions after reopening.
 
-The height tool uses rest geometry. A partial model, animation or unsupported expression can limit the comparison. A geometric clearance check cannot establish how a mob navigates or how the game applies scale to collision. Verify the exported copy in your target Minecraft version.
+The height tool uses rest geometry. A partial model, animation or unsupported expression can limit the comparison. The [movement box check in Bedrock 26.71](MEASURE.md#bedrock-movement-box-check) explains why the viewer applies scale once. Verify the exported copy and its navigation in your target Minecraft version.
 
 To make a second copy, repeat the import with **Suggest new names for conflicts** enabled. Review the proposed identifier, for example `breeze:brisa_2`. Identical files may be reused within this project. Editing a reused texture later can affect both copies. To keep separate artwork, use a separate texture in Entity Designer.
 
