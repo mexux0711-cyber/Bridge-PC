@@ -113,7 +113,10 @@ function sbTreeCompletions(editor,node,items) {
   const pair=editor.selections.length===1&&sbBlockCompanion(project,doc,path);
   if (pair) items.unshift({type:'snippet',label:pair.label,value:[pair.label,pair.fields]});
   const values=sbBlockValues(project,doc,path);
-  for (const value of values) items.push({type:'value',label:value,value});
+  if(path?.at(-1)==='components'){
+    if(editor.selections.length===1)for(const label of values)
+      items.push({type:'snippet',label,value:[label,{[label]:{}}]});
+  } else for (const value of values) items.push({type:'value',label:value,value});
   return items;
 }
 function sbBlockCursorDoc(model,position,location) {
@@ -134,13 +137,18 @@ function sbMonacoCompletions(languages,project,doc,location,model,position) {
   if (from.lineNumber!==to.lineNumber) return [];
   const range={startLineNumber:from.lineNumber,startColumn:from.column,endLineNumber:to.lineNumber,endColumn:to.column};
   if (isAtPropertyKey) {
-    const pair=sbBlockCompanion(project,doc,path.slice(0,-1));
-    if (!pair) return [];
+    const parent=path.slice(0,-1);
+    const pair=sbBlockCompanion(project,doc,parent);
+    const custom=parent.at(-1)==='components'?sbBlockValues(project,doc,parent):[];
     const tail=model.getValue().slice(replace?node.offset+node.length:offset).trimStart();
-    if (tail.startsWith(':')) return [];
-    const text=JSON.stringify(pair.fields,null,'\t').slice(2,-2).replace(/^\t/gm,'');
     const comma=tail.startsWith('"')?',':'';
-    return [{label:pair.label,sortText:'!'+pair.label,range,kind:languages.CompletionItemKind.Snippet,insertText:text+comma}];
+    // A key being replaced already has its own value. Never reset parameters.
+    const existing=tail.startsWith(':');
+    const suggestions=custom.map(label=>({label,range,kind:languages.CompletionItemKind.Property,
+      insertText:JSON.stringify(label)+(existing?'':': {}'+comma)}));
+    if(!pair||existing)return suggestions;
+    const text=JSON.stringify(pair.fields,null,'\t').slice(2,-2).replace(/^\t/gm,'');
+    return [{label:pair.label,sortText:'!'+pair.label,range,kind:languages.CompletionItemKind.Snippet,insertText:text+comma},...suggestions];
   }
   // Replace the entire JSON string. No snippet interpolation of resource identifiers.
   if (replace&&node.type!=='string') return [];

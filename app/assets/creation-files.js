@@ -210,8 +210,17 @@ async function plan(pr,kind,o,old,inventory){
   }
  }
  for(const key of new Set([...Object.keys(next),...Object.keys(prior)])){
-  const path=resolve(key), before=await read(fs,path), after=next[key]??null;
+  const path=resolve(key), before=await read(fs,path);
+  let after=next[key]??null;
   const expected=prior[key]??null;
+  if(kind==='block'&&old&&before!==expected&&before&&expected&&after){
+   // Custom parameters and permutation components live in the source file.
+   // Read only the card's own delta and keep the actual bytes for undo.
+   const merged=(await import('./custom-guide.js')).mergeCard(path,before,expected,after);
+   if(merged===null)fail(tr('El archivo ')+path+tr(' cambió fuera del asistente. Se conserva intacto. Crea una copia con otro nombre.'));
+   if(merged!==before)ops.push({path,before,after:merged});
+   continue;
+  }
   if(!matchesGenerated(kind,old,before,expected)){
    if(!old)fail(tr('Ya existe ')+path+tr('. Cambia el nombre o el ID para conservarlo.'));
    fail(tr('El archivo ')+path+tr(' cambió fuera del asistente. Se conserva intacto. Crea una copia con otro nombre.'));
@@ -352,7 +361,9 @@ async function recover(pr,freshImport=false){
    if(JSON.stringify(o).length>(kind==='script'||kind==='block'?60000:8000))continue;
    const [path,expected]=Object.entries(output(kind,o))[0];
    const actual=await read(pr.fileSystem,path.replace(/^BP\//,root(pr,'BP')+'/'));
-   if(!matchesGenerated(kind,o,actual,expected))continue;
+   if(!matchesGenerated(kind,o,actual,expected)){
+    if(kind!=='block'||!actual||(await import('./custom-guide.js')).mergeCard(path,actual,expected,expected)===null)continue;
+   }
    rows.push({kind,options:o});
   }catch{/* One incompatible card must not prevent the rest from reopening. */}
  }

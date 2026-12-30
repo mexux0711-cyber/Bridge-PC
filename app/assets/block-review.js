@@ -2,13 +2,15 @@
 // Compare saved project data to the actual bytes about to be zipped or deployed.
 import {parse,analyze,snapshot} from './quality-core.js'
 const t=k=>globalThis.SBBlockText?.(k)||k
+function abort(signal){if(signal?.aborted)throw new DOMException('Cancelled','AbortError')}
 const delay=()=>new Promise(r=>setTimeout(r,0))
 const decode=bytes=>new TextDecoder('utf-8',{fatal:true}).decode(bytes)
 const read=s=>{try{return parse(s).doc}catch{return null}}
 const nameOf=block=>block?.description?.identifier
 const keyOf=doc=>nameOf(doc?.['minecraft:block'])
-function packs(output){
- const roots=new Map()
+const label=(en,es)=>globalThis.SuperiorBedrock?.translate?.(en,es)??(globalThis.BridgeLocale?.code==='es'?es:en)
+function packs(output,ctx){
+ const roots=new Map(),published=[]
  for(const [path,data] of output){
   if(!/^(?:[^/]+\/)?manifest\.json$/.test(path))continue
   if(data.byteLength>2*1024*1024)throw Error('limit')
@@ -16,8 +18,28 @@ function packs(output){
   const kind=doc?.modules?.some(m=>m?.type==='resources')?'RP':
    doc?.modules?.some(m=>['script','data'].includes(m?.type))?'BP':''
   if(!kind)continue
-  if(roots.has(kind))throw Error('duplicate')
-  roots.set(kind,{prefix:path.slice(0,-13),doc})
+  published.push({kind,prefix:path.slice(0,-13),doc})
+ }
+ if(!ctx){
+  for(const p of published){
+   if(roots.has(p.kind))throw Error('duplicate')
+   roots.set(p.kind,p)
+  }
+  return roots
+ }
+ // Match renamed output folders by UUID. Do not let a second pack with a
+ // matching component name supply a registration for the selected project.
+ for(const root of new Set([...ctx.roots,ctx.bp,ctx.rp].filter(Boolean))){
+  const src=read(ctx.files.get(root+'/manifest.json'))
+  const kind=root===ctx.rp?'RP':root===ctx.bp?'BP':list(src?.modules).some(m=>m?.type==='resources')?'RP':'BP'
+  const uuid=lower(src?.header?.uuid),choices=published.filter(p=>p.kind===kind)
+  const matches=choices.filter(p=>uuid&&uuid===lower(p.doc.header?.uuid))
+  if(matches.length>1)throw Error('duplicate')
+  const pack=matches[0]||(choices.length===1&&(root===ctx.bp||root===ctx.rp)?choices[0]:null)
+  if(pack){
+   if([...roots.values()].includes(pack))throw Error('duplicate')
+   roots.set(root,pack)
+  }
  }
  return roots
 }
@@ -38,7 +60,7 @@ export function inventory(ctx,result){
  const groups=new Map(),opaque=new Map()
  for(const key of result.resources||[]){
   const i=key.indexOf(':'),kind=key.slice(0,i),value=key.slice(i+1)
-  if(i<1||!value||value==='undefined')continue
+  if(i<1||!value||value==='undefined'||kind==='custom')continue
   if(!groups.has(kind))groups.set(kind,[])
   groups.get(kind).push(value)
  }
@@ -47,19 +69,32 @@ export function inventory(ctx,result){
   const alias=entry?.textures,path=result.textures?.get(alias)
   if(path&&ctx.opacity?.get(path)==='opaque')opaque.set(id,alias)
  }
- return {groups,opaque,values}
+ // The general resource list also contains JSON uses and item registrations.
+ // Completion entries need a reachable, phase-compatible block registration.
+ const records=(result.custom?.records||[]).filter(x=>x.pack===ctx.bp&&x.kind==='block'&&x.reachable&&x.id)
+ groups.set('custom',[...new Set(records.filter(x=>x.eligible).map(x=>x.id))])
+ groups.set('legacy',[...new Set(records.filter(x=>x.phase==='worldInitialize'&&x.callback==='valid').map(x=>x.id))])
+ return {groups,opaque,values,target:ctx.config?.targetVersion}
 }
 export function values(index,doc,path){
  if(!index||!doc?.['minecraft:block']||!Array.isArray(path))return []
  const keys=path.filter(k=>typeof k==='string')
  const leaf=keys.at(-1),has=k=>keys.includes('minecraft:'+k)
+ const format=doc.format_version||index.target
+ const v2=typeof format==='string'&&/^\d+\.\d+\.\d+$/.test(format)&&
+  globalThis.SuperiorBedrock?.compare?.(format,'1.21.90')>=0
+ if(leaf==='components'&&(path.length===2||path.length===4&&path[1]==='permutations')){
+  const current=path.reduce((v,k)=>v?.[k],doc)
+  if(!v2||!obj(current)||!Array.isArray(index.groups.get('custom')))return []
+  return index.groups.get('custom').filter(id=>!Object.hasOwn(current,id)).slice(0,500)
+ }
  const kind=has('material_instances')&&leaf==='texture'?'atlas':
   has('geometry')&&leaf==='culling'?'culling':
   (leaf==='culling_shape'||leaf==='minecraft:culling_shape')?'culling_shape':
   has('geometry')&&['minecraft:geometry','identifier'].includes(leaf)?'geometry':
   has('tags')?'tag':leaf==='item'?'ingredient':leaf==='event'?'event':
   leaf==='sound'?'sound':leaf==='animation'?'animation':leaf==='material'?'material':
-  has('custom_components')?'custom':''
+  has('custom_components')&&!v2?'legacy':''
  return (index.groups.get(kind)||[]).slice(0,500)
 }
 const blockPath=(path,bp)=>!!bp&&path.startsWith(bp+'/blocks/')&&/\.jsonc?$/i.test(path)
@@ -191,19 +226,115 @@ function compareBlock(body,target,report){
   }
  }
 }
+// Match the same occurrence by pack, block and condition. JSON object order,
+// harmless Molang spacing, generated filenames and bundled JS are irrelevant.
+const slot=u=>JSON.stringify([u.pack,u.blockId,u.permutation<0?null:condition(u.condition),u.id])
+const location=u=>JSON.stringify([u.path,u.pointer,u.customId||u.id])
+function firstChange(a,b,keys=[]){
+ if(a===b)return
+ if(obj(a)&&obj(b)||Array.isArray(a)&&Array.isArray(b)){
+  for(const k of Object.keys(a)){
+   const found=firstChange(a[k],Object.hasOwn(b,k)?b[k]:undefined,[...keys,k])
+   if(found)return found
+  }
+  return
+ }
+ return {keys,before:preview(a),after:preview(b)}
+}
+function scriptTrace(ctx,u){
+ if(!u)return
+ const record=u.record
+ return [...new Set([u.entry,record?.path].filter(Boolean))].map(path=>{
+  const source=ctx.files.get(path)
+  const line=path===record?.path?record.line:1
+  if(typeof source!=='string')return path+' · '+t('absent')
+  const start=line>1?source.split(/\r?\n/,line).at(-1):source
+  return path+(line?':'+line:'')+'\n'+start.split(/\r?\n/,1)[0].slice(0,240)
+ }).join('\n')
+}
+async function customReview(ctx,compiled,findings,signal,cache,compiledCache){
+ const {inspect}=await import('./custom-block.js')
+ const source=await inspect(ctx,{signal,get:path=>cache.get(path)?.parsed||parse(ctx.files.get(path))})
+ abort(signal)
+ const target=await inspect(compiled,{signal,compiled:true,known:new Set(source.uses.map(u=>u.id)),get:path=>compiledCache.get(path)?.parsed||parse(compiled.files.get(path))})
+ abort(signal)
+ const indexed=new Map(),emitted=new Set(),handled=new Set(),verified=[]
+ const status={verified,used:!!(source.uses.length||target.uses.length),handled,records:source.records}
+ const targetPacks=new Map(target.packs.map(p=>[p.pack,p]))
+ const skipped=new Set(compiled.skipped)
+ let tick=performance.now()
+ for(const row of source.results){
+  findings.push({...row,openable:ctx.files.has(row.path)})
+  emitted.add(location(row))
+ }
+ for(const use of target.uses){
+  const key=slot(use)
+  if(!indexed.has(key))indexed.set(key,{at:0,items:[]})
+  indexed.get(key).items.push(use)
+  if(use.status==='ok')verified.push({blockId:use.blockId,id:use.id,pointer:use.pointer,path:use.path,record:use.record})
+ }
+ for(const u of source.uses){
+  if(performance.now()-tick>10){await delay();abort(signal);tick=performance.now()}
+  // Known Dash-only keys have no Script API runtime contract.
+  if(u.status==='extension'||u.status==='ok')handled.add(JSON.stringify([u.path,u.permutation,u.id]))
+  if(u.status!=='ok')continue
+  const group=indexed.get(slot(u)),v=group?.items[group.at++]
+  const pack=targetPacks.get(u.pack)
+  function loss(code,message,before,after,extra='',hard=true){
+   findings.push({code:'dist.custom.block.'+code,customId:u.id,blockId:u.blockId,path:u.path,pointer:u.pointer,
+    component:[u.id,u.pointer,extra].filter(Boolean).join(' · '),compiled:true,openable:true,severity:hard?'error':'warning',
+    blocked:hard,before,after,message,line:u.line,column:u.column,resource:u.record?.path,pack:u.pack})
+   if(v)emitted.add(location(v))
+  }
+  if(!v){
+   // A skipped or malformed file could contain the apparently missing use.
+   if(skipped.has(u.path)||skipped.has(u.pack+'/manifest.json')){
+    loss('unverified',label('The compiled block could not be checked.','No se pudo verificar el bloque compilado.'),undefined,undefined,'',false)
+    continue
+   }
+   loss('lost',label('The package lost this block component. Its behavior may stop working.',
+    'Falta este componente del bloque en el paquete. Su acción podría dejar de funcionar.'),preview(u.params??u.id))
+   continue
+  }
+  if(!u.legacy&&!v.legacy){
+   const delta=firstChange(u.params,v.params)
+   if(delta)loss('parameters',label('The package changed or dropped a saved parameter.',
+    'El paquete cambió o perdió un parámetro guardado.'),delta.before,delta.after,delta.keys.join(' → '))
+  }
+  if(v.status==='ok'||v.status==='extension')continue
+  // Verify a broken static edge separately. An opaque registration, optional
+  // external dependency or unknown bundle alone never blocks distribution.
+  // A source .ts registration resolves to .js in the package. Use only an
+  // unresolved static edge to that specific module as evidence of loss.
+  const modulePath=u.record?.path?.replace(/\.ts$/,'.js')
+  const missing=modulePath&&pack?.missing?.find(m=>!compiled.files.has(m.path)&&
+   (m.path===modulePath||!/\.[jt]s$/.test(m.path)&&(m.path+'.js'===modulePath||m.path+'/index.js'===modulePath)))
+  const definite=missing||(['no_module','entry','dependency','missing','item_only','unreachable','id_mismatch','phase','callback'].includes(v.status)&&
+   !skipped.has(u.pack+'/manifest.json')&&!skipped.has(v.entry)&&!skipped.has(u.record?.path))
+  if(definite)loss('lost_registration',label('The package lost the link to the block script. Review the entry and imports.',
+   'El paquete perdió el enlace al script de bloque. Revisa la entrada y sus importaciones.'),
+   scriptTrace(ctx,u),scriptTrace(compiled,v)||undefined,missing?.path)
+ }
+ for(const row of target.results)if(!emitted.has(location(row))){
+  findings.push({...row,code:'dist.'+row.code,compiled:true,openable:ctx.files.has(row.path),edit:null})
+ }
+ return status
+}
 export async function audit(ctx,output,{signal,cache=new Map(),source,selection}={}){
- signal?.throwIfAborted()
+ abort(signal)
  const raw=source||await analyze(ctx,{signal,cache,scripts:false})
- const roots=packs(output), files=new Map(),from=new Map(),to=new Map(),findings=[]
+ const roots=packs(output,ctx),files=new Map(),from=new Map(),to=new Map(),findings=[],skipped=new Set(),scripts=[]
+ const rpOnly=selection?.kind==='RP'
  let size=0,tick=performance.now()
  const add=(code,path,component='',severity='error',before,after,resource,loc)=>{
   findings.push({code:'dist.'+code,path,component,severity,message:t(code),resource,openable:ctx.files.has(path),
    before:preview(before),after:preview(after),line:loc?.line,column:loc?.column})
  }
- for(const [kind,root] of [['BP',ctx.bp],['RP',ctx.rp]]){
-  if(!root)continue
-  const path=root+'/manifest.json',pack=roots.get(kind),original=read(ctx.files.get(path))
-  if(!pack){add('pack',path);continue}
+ for(const root of new Set([...ctx.roots,ctx.bp,ctx.rp].filter(Boolean))){
+  const path=root+'/manifest.json',pack=roots.get(root),original=read(ctx.files.get(path))
+  const kind=pack?.kind||(root===ctx.rp?'RP':'BP')
+  if(rpOnly&&kind!=='RP')continue
+  if(!pack){if(!selection?.kind||selection.kind===kind)add('pack',path);continue}
   if(original?.header?.uuid&&lower(pack.doc.header?.uuid)!==lower(original.header.uuid))
    add('uuid',path,'header.uuid','error',original.header.uuid,pack.doc.header?.uuid)
   if(!selection?.kind||selection.kind===kind)dependencies(original,pack,roots,path,add,selection)
@@ -211,17 +342,27 @@ export async function audit(ctx,output,{signal,cache=new Map(),source,selection}
    if(!p.startsWith(pack.prefix))continue
    const relative=p.slice(pack.prefix.length),dst=root+'/'+relative
    files.set(dst,null)
+   if(kind==='BP'&&/\.[jt]s$/i.test(relative))scripts.push([dst,data])
    if(!/\.jsonc?$/i.test(relative))continue
-   if(data.byteLength>2097152||(size+=data.byteLength)>67108864){add('partial',dst,'','warning');continue}
-   try{files.set(dst,decode(data))}catch{add('encoding',dst)}
-   if(performance.now()-tick>12){signal?.throwIfAborted();await delay();tick=performance.now()}
+   if(data.byteLength>2097152||(size+=data.byteLength)>67108864){skipped.add(dst);add('partial',dst,'','warning');continue}
+   try{files.set(dst,decode(data))}catch{skipped.add(dst);add('encoding',dst)}
+   if(performance.now()-tick>12){abort(signal);await delay();tick=performance.now()}
   }
  }
+ // Keep the same per-file and total budgets as the project snapshot. Decode
+ // scripts last so large bundles cannot starve block and manifest checks.
+ for(const [path,data] of scripts){
+  if(data.byteLength>2097152||size+data.byteLength>67108864)skipped.add(path)
+  else try{files.set(path,decode(data));size+=data.byteLength}catch{skipped.add(path)}
+  if(performance.now()-tick>12){abort(signal);await delay();tick=performance.now()}
+ }
  for(const [path,s] of ctx.files)if(blockPath(path,ctx.bp)&&s)readBlock(cache.get(path)?.parsed.doc||read(s),from,path)
- const compiled={...ctx,files,skipped:new Set(),opacity:new Map()}
+ const compiled={...ctx,files,skipped,opacity:new Map()}
  if(globalThis.SBEntities&&!selection?.kind)findings.push(...await SBEntities.diagnose(ctx,compiled))
  const compiledCache=new Map()
  const built=await analyze(compiled,{signal,cache:compiledCache,scripts:false})
+ for(const row of built.results)if(['depth','json','duplicate.key'].includes(row.code))skipped.add(row.path)
+ const custom=rpOnly||!ctx.bp?null:await customReview(ctx,compiled,findings,signal,cache,compiledCache)
  for(const [path,s] of files)if(blockPath(path,ctx.bp)&&s)readBlock(compiledCache.get(path)?.parsed.doc||read(s),to,path)
  const atlas=ctx.rp+'/textures/terrain_texture.json'
  const entries=read(ctx.files.get(atlas))?.texture_data||{},final=read(files.get(atlas))?.texture_data||{}
@@ -246,7 +387,8 @@ export async function audit(ctx,output,{signal,cache=new Map(),source,selection}
    add('image',atlas,alias,'error',entries[alias].textures,final[alias]?.textures,source[0])
  }
  for(const [id,{path,body}] of from){
-  if(performance.now()-tick>12){await delay();signal?.throwIfAborted();tick=performance.now()}
+  if(rpOnly)continue
+  if(performance.now()-tick>12){await delay();abort(signal);tick=performance.now()}
   const target=to.get(id)
   if(!target){
    if(!files.has(path)||files.get(path)!==null)add('identifier',path,id,'error',id,keyOf(read(files.get(path))))
@@ -270,22 +412,27 @@ export async function audit(ctx,output,{signal,cache=new Map(),source,selection}
   }
   const spans=cache.get(path)?.parsed?.spans
   compareBlock(body,target.body,(code,keys,before,after,severity,alias)=>{
+   const index=keys.indexOf('components')
+   if(index!==-1&&custom?.handled.has(JSON.stringify([path,keys[0]==='permutations'?keys[1]:-1,keys[index+1]])))return
    const loc=spans?.get(JSON.stringify(['minecraft:block',...keys]))
    add(code,path,keys.join(' → '),severity,before,after,images.get(alias),loc)
   })
  }
  const seen=new Set()
  for(const [compiled,list] of [[false,raw.results],[true,built.results]])for(const row of list){
+  if(rpOnly&&!row.path.startsWith(ctx.rp+'/'))continue
+  if(row.code.startsWith('custom.block.'))continue
   if(!blockPath(row.path,ctx.bp)&&!row.path.endsWith('/manifest.json')&&!row.path.endsWith('/blocks.json')&&row.path!==atlas)continue
   const key=JSON.stringify([row.path,row.code,row.keys||row.component,row.message])
   if(seen.has(key))continue
   seen.add(key)
   findings.push({...row,compiled,openable:ctx.files.has(row.path),edit:compiled?null:row.edit})
  }
- signal?.throwIfAborted()
+ abort(signal)
  return {blocks:from.size,count:raw.count,findings,errors:findings.filter(x=>x.severity==='error').length,
   warnings:findings.filter(x=>x.severity!=='error').length,fixes:findings.filter(x=>x.edit).length,
-  reused:raw.reused,index:inventory(ctx,raw)}
+  blocked:findings.some(x=>x.blocked),custom:custom&&{verified:custom.verified,used:custom.used},
+  reused:raw.reused,index:inventory(ctx,{...raw,custom:custom||raw.custom})}
 }
 const caches=new WeakMap()
 export async function check(pr,output,signal,selection){

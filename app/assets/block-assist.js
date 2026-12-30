@@ -57,7 +57,25 @@ cancel|Cancel|Cancelar|Cancelar|Annuler|Abbrechen|Отмена|取消|取消|キ
  labels.set(key,cells)
 }
 const t=globalThis.SBBlockText=k=>labels.get(k)?.[Math.max(0,langs.indexOf(globalThis.BridgeLocale?.code))]||k
-const states=new WeakMap()
+const tr=(en,es)=>globalThis.SuperiorBedrock?.translate?.(en,es)??(globalThis.BridgeLocale?.code==='es'?es:en)
+const states=new WeakMap(),scans=new WeakMap(),last=new WeakMap(),marked=new WeakMap()
+let monacoAPI
+function markers(model,rows){
+ if(!monacoAPI?.editor?.setModelMarkers||!model||model.isDisposed?.())return
+ marked.get(model)?.dispose()
+ marked.delete(model)
+ const owner='superior.block.components'
+ const values=[]
+ for(const row of rows||[]){
+  if(!row.code?.startsWith('custom.block.')||!Number.isInteger(row.line)||row.line<1||row.line>model.getLineCount())continue
+  const startLineNumber=row.line,endLineNumber=row.line,endColumn=model.getLineMaxColumn(row.line)
+  const startColumn=Math.max(1,Math.min(row.column||1,endColumn))
+  values.push({startLineNumber,endLineNumber,startColumn,endColumn,code:row.code,
+   severity:monacoAPI.MarkerSeverity.Warning,source:'Superior Bridge',message:row.customId+' · '+row.message})
+ }
+ monacoAPI.editor.setModelMarkers(model,owner,values)
+ if(values.length)marked.set(model,model.onDidChangeContent(()=>markers(model,[])))
+}
 const review=()=>import('./block-review.js')
 let active
 function remember(pr,index){
@@ -74,7 +92,7 @@ function state(pr){
   Promise.all([review(),import('./quality-core.js')]).then(async([b,q])=>{
    const signal=entry.ctrl.signal
    const ctx=await q.snapshot(project,{signal})
-   const result=await q.analyze(ctx,{signal,scripts:false})
+   const result=await q.analyze(ctx,{signal,scripts:false,custom:true})
    if(!signal.aborted)remember(project,b.inventory(ctx,result))
   }).catch(()=>{if(states.get(project)===entry)states.delete(project)})
  }
@@ -82,6 +100,8 @@ function state(pr){
 }
 function invalidate(pr){
  if(!pr)return
+ last.delete(pr)
+ scans.get(pr)?.abort()
  states.get(pr)?.ctrl?.abort()
  states.delete(pr)
 }
@@ -95,9 +115,19 @@ function summary(r){
  return [[r.count,'files'],[r.errors,'errors'],[r.warnings,'warnings'],[r.fixes,'fixes']].map(([n,k])=>t(k)+' '+n).join(' · ')
 }
 async function check(pr,output,selection){
- const report=await (await review()).check(pr,output,undefined,selection)
- remember(pr,report.index)
- return report
+ const ctrl=new AbortController()
+ scans.get(pr)?.abort()
+ last.delete(pr)
+ scans.set(pr,ctrl)
+ try{
+  const report=await (await review()).check(pr,output,ctrl.signal,selection)
+  if(ctrl.signal.aborted)throw new DOMException('Cancelled','AbortError')
+  const findings=report.findings.map(({code,path,severity,message,blockId,customId,pointer,component,line,column,detail,compiled,before,after})=>
+   ({code,path,severity,message,blockId,customId,pointer,component,line,column,detail,compiled,before,after}))
+  last.set(pr,{findings,blocks:report.blocks})
+  if(!ctrl.signal.aborted&&report.custom?.used)remember(pr,report.index)
+  return report
+ }finally{if(scans.get(pr)===ctrl)scans.delete(pr)}
 }
 async function open(pr,path){
  if(!pr||pr!==pr.app.project||!ScriptFiles.valid(path))return
@@ -106,11 +136,21 @@ async function open(pr,path){
   if(pr===pr.app.project)await pr.openFile(handle,{isTemporary:false})
  }catch{if(pr===pr.app.project)QualityUI.open(pr)}
 }
+const diagnose=(pr,id)=>import('./custom-block-ui.js').then(m=>m.diagnose(pr,id))
+async function follow(pr,path,action,row){
+ if(!pr||pr!==pr.app.project)return
+ if(action==='diagnose')return diagnose(pr,row.blockId)
+ if(action==='guide')return import('./custom-guide.js').then(m=>m.guide(pr,row))
+ return open(pr,path)
+}
 function display(parent,report,go,recheck){
  const append=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;parent.append(n);return n}
  append('strong',summary(report))
- if(report.errors)append('p',report.findings.some(x=>x.entity)?SBEntities.text('Minecraft may skip incomplete entities. Review their resources before export.','Minecraft puede omitir entidades incompletas. Revisa sus recursos antes de exportar.'):t('risk')).className='warning'
- const order=report.findings.slice().sort((a,b)=>Number(b.severity==='error')-Number(a.severity==='error'))
+ if(report.blocked)append('p',tr('Export stopped. A block component or its script changed during compilation. Review the difference and check again.',
+   'Exportación detenida. Un componente de bloque o su script cambió al compilar. Revisa la diferencia y vuelve a comprobar.')).className='warning'
+ else if(report.errors)append('p',report.findings.some(x=>x.entity)?SBEntities.text('Minecraft may skip incomplete entities. Review their resources before export.','Minecraft puede omitir entidades incompletas. Revisa sus recursos antes de exportar.'):t('risk')).className='warning'
+ const priority=x=>x.blocked?3:x.severity==='error'?2:x.customId?1:0
+ const order=report.findings.slice().sort((a,b)=>priority(b)-priority(a))
  const action=(node,key,fn)=>{
   const b=document.createElement('button')
   b.type='button';b.textContent=t(key);b.onclick=fn;node.append(b)
@@ -119,11 +159,18 @@ function display(parent,report,go,recheck){
   const d=append('details','')
   d.dataset.code=row.code
   const h=document.createElement('summary')
-  h.textContent=(row.compiled||row.code.startsWith('dist.')?t('compiled')+' · ':'')+row.path+ (row.line?':'+row.line:'')+' · '+row.message
+  h.textContent=(row.compiled||row.code.startsWith('dist.')?t('compiled')+' · ':row.customId?t('source')+' · ':'')+
+   row.path+(row.line?':'+row.line:'')+' · '+(row.customId?row.customId+' · ':'')+row.message
   d.append(h,document.createTextNode([row.component,row.solution].filter(Boolean).join(' · ')))
   d.ontoggle=()=>{
    if(!d.open)return
    d.ontoggle=null
+   if(row.customId&&row.detail){
+    const detail=document.createElement('p')
+    detail.textContent=row.detail
+    detail.style.overflowWrap='anywhere'
+    d.append(detail)
+   }
    if(row.before!==undefined||row.after!==undefined){
     const diff=document.createElement('details'),title=document.createElement('summary'),text=document.createElement('pre')
     title.textContent=t('diff')
@@ -133,6 +180,15 @@ function display(parent,report,go,recheck){
    }
    if(go&&row.openable)action(d,'open',()=>go(row.path))
    if(go&&row.resource)action(d,'locate',()=>go(row.resource))
+   if(go&&row.customId&&!row.compiled){
+    if(row.record?.path)action(d,tr('View registration','Ver registro'),()=>go(row.record.path))
+    if(row.entry&&row.entry!==row.record?.path)action(d,tr('Open entry','Abrir entrada'),()=>go(row.entry))
+    if(!row.legacy&&['missing','item_only','unreachable','no_module'].includes(row.status)){
+     const button=row.status==='unreachable'?tr('Review import','Revisar importación'):tr('Link to a block','Vincular a un bloque')
+     action(d,button,()=>go(row.path,'guide',row))
+    }
+   }
+   if(go&&row.customId&&row.blockId)action(d,tr('Diagnose in Minecraft','Diagnosticar en Minecraft'),()=>go(row.path,'diagnose',row))
   }
  }
  function page(start){
@@ -140,6 +196,30 @@ function display(parent,report,go,recheck){
   if(start+12<order.length)action(parent,'more',e=>{e.currentTarget.remove();page(start+12)})
  }
  page(0)
+ const found=report.custom?.verified
+ if(found?.length){
+  const box=append('details',''),title=document.createElement('summary')
+  box.dataset.customRegistrations=''
+  title.textContent=tr('Packaged uses with a block registration','Usos con registro de bloque en el paquete')+' · '+found.length
+  box.append(title)
+  function registrations(start=0){
+   for(const row of found.slice(start,start+12)){
+    const line=document.createElement('p')
+    line.style.overflowWrap='anywhere'
+    line.textContent=[row.blockId,row.pointer,row.record?.path].filter(Boolean).join(' · ')
+    box.append(line)
+    if(go&&row.blockId)action(box,tr('Diagnose in Minecraft','Diagnosticar en Minecraft'),()=>go(row.path,'diagnose',row))
+   }
+   if(start+12<found.length)action(box,'more',e=>{e.currentTarget.remove();registrations(start+12)})
+  }
+  box.ontoggle=()=>{
+   if(!box.open)return
+   box.ontoggle=null
+   box.append(document.createTextNode(tr('If it does not respond, check the content log in Minecraft.',
+    'Si no responde, revisa el registro de contenido en Minecraft.')))
+   registrations()
+  }
+ }
  if(recheck)action(parent,'recheck',recheck)
 }
 async function allow(pr,output,selection){
@@ -157,9 +237,12 @@ async function allow(pr,output,selection){
  d.append(header,main,bar);root.append(style,d)
  return new Promise(resolve=>{
    const finish=ok=>{d.close();host.remove();resolve(pr===pr.app.project?ok:false)}
-   display(main,report,path=>{
+   display(main,report,(path,action,row)=>{
     finish(false)
-    setTimeout(()=>{if(pr===pr.app.project){globalThis.SBEndWorkshop?.();open(pr,path)}},0)
+    setTimeout(()=>{if(pr===pr.app.project){
+     globalThis.SBEndWorkshop?.()
+     follow(pr,path,action,row).catch(()=>{if(pr===pr.app.project)QualityUI.open(pr)})
+    }},0)
    })
   const button=(key,action)=>{const b=document.createElement('button');b.textContent=t(key);b.onclick=action;bar.append(b);return b}
   button('cancel',()=>finish(false))
@@ -168,7 +251,7 @@ async function allow(pr,output,selection){
    setTimeout(()=>{if(pr===pr.app.project){globalThis.SBEndWorkshop?.();QualityUI.open(pr)}},0)
   }).className='primary'
    button('recheck',()=>finish('recheck'))
-   button(report.errors?'skip':'continue',()=>finish(true))
+   if(!report.blocked)button(report.errors?'skip':'continue',()=>finish(true))
   d.oncancel=e=>{if(e.target!==e.currentTarget)return;e.preventDefault();finish(false)}
   d.showModal()
  })
@@ -191,6 +274,7 @@ async function packageReview(pr,table,kind,bump=false){
 }
 function editor(monaco,getApp){
  if(!monaco.editor?.addEditorAction)return
+ monacoAPI=monaco
  // Only prefetch on opening a block. Completion providers stay synchronous.
  monaco.editor.onDidCreateModel?.(model=>{
   if(!/\/blocks\/.*\.jsonc?$/i.test(model.uri?.path||''))return
@@ -209,6 +293,11 @@ function editor(monaco,getApp){
    return QualityUI.open(pr,0,{model,path:relative,tab})
   }})
 }
-globalThis.SBBlockAssist=Object.freeze({editor,check,display,open,summary,packageReview,remember,suggest,texture,
- use(pr){invalidate(active);active=pr},invalidate})
+globalThis.SBBlockAssist=Object.freeze({editor,check,display,open,summary,packageReview,remember,suggest,texture,diagnose,follow,
+ markers,lastReview:pr=>last.get(pr),
+ use(pr){
+  invalidate(active);active=pr
+  if(pr)globalThis.CustomJournal?.history(pr).then(h=>h?.pending&&pr.app?.project===pr&&
+    import('./custom-guide.js').then(x=>x.recover(pr))).catch(()=>{})
+ },invalidate})
 })()

@@ -15,7 +15,7 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyProduct("Superior Bridge")]
 [assembly: AssemblyCompany("IMe and hirxs")]
 [assembly: AssemblyVersion("0.1.0.1")]
-[assembly: AssemblyFileVersion("0.1.0.12")]
+[assembly: AssemblyFileVersion("0.1.0.13")]
 [assembly: AssemblyInformationalVersion("0.1.0-beta.1")]
 
 namespace BridgePC {

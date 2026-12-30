@@ -91,7 +91,7 @@ const decode=b=>b==null?null:ScriptFiles.decode(b);
 const compare=(a,b)=>{for(let i=0;i<3;i++){const v=(+a[i]||0)-(+b[i]||0);if(v)return v}return 0};
 const version=v=>Array.isArray(v)?v:String(v||'').split('.');
 // Insert into JSONC arrays without reserializing other modules or their comments.
-function arrayEntry(raw,field,value,remove=false){
+export function arrayEntry(raw,field,value,remove=false){
  const {doc,errors,spans,comments}=parse(raw);
  if(errors.length)conflict(field);
  const rows=doc[field];

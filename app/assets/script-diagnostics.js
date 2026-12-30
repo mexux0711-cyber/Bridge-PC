@@ -151,7 +151,57 @@ function peerWarning(selected,name){
  if(/^1\.[0-3]\.0$/.test(peer))return major!==1||minor<(peer==='1.3.0'?3:2);
  return false;
 }
-async function scan({files,manifest,root='BP',signal,loader=ScriptIndex.data()}){
+const maxFiles=2000,maxFile=2*1024*1024,maxTotal=8*1024*1024;
+const indexes=new Map();
+function unavailable(reason){
+ return {records:[],paths:[],missing:[],extensions:[],extensionUnknown:true,incomplete:true,reason};
+}
+// Lightweight worker query shared by the designer, project review and compiled
+// output checks. Never mix a source snapshot with a compiled snapshot. Keep
+// only two digests and compact results, never add-on text or ASTs on the UI.
+async function registrations({files,entries=[],signal,compiled=false,context='',server=''}){
+ cancel(signal);
+ const sources=new Map(),names=[],inputs=[];
+ let bytes=0,partial='';
+ for(const [path,text] of files){
+  if(typeof path!=='string'||!/\.[jt]s$/i.test(path)||path.endsWith('.d.ts'))continue;
+  if(typeof text!=='string'||path.includes('\\')||path.split('/').some(p=>!p||p==='..'||p==='.')){
+   partial='unreadable';continue;
+  }
+  if(text.length>maxFile||bytes+text.length>maxTotal||sources.size>=maxFiles){
+   partial='limit';continue;
+  }
+  bytes+=text.length;
+  sources.set(path,text);
+  names.push(path);inputs.push(text);
+ }
+ if(!sources.size&&!entries.length)return {...unavailable(partial),incomplete:!!partial,extensionUnknown:!!partial};
+ try{
+  let key;
+  if(globalThis.crypto?.subtle&&!partial){
+   const hashes=[];
+   for(let i=0;i<inputs.length;i+=12){
+    cancel(signal);
+    hashes.push(...await Promise.all(inputs.slice(i,i+12).map(digest)));
+   }
+   key=JSON.stringify([compiled,server,context,entries,names,hashes]);
+   cancel(signal);
+   if(indexes.has(key))return indexes.get(key);
+  }
+  const result=await run({task:'registrations',files:sources,entries,compiled,server},signal);
+  cancel(signal);
+  if(partial)return {...result,incomplete:true,reason:partial,extensionUnknown:true};
+  if(key){
+   if(indexes.size>=2)indexes.delete(indexes.keys().next().value);
+   indexes.set(key,result);
+  }
+  return result;
+ }catch(error){
+  if(signal?.aborted||error.name==='AbortError')throw error;
+  return unavailable('worker');
+ }
+}
+async function scan({files,manifest,root='BP',signal,target='',loader=ScriptIndex.data()}){
  cancel(signal);
  const output=[],path=root+'/manifest.json',sources=new Map();
  const modules=Array.isArray(manifest?.modules)?manifest.modules.filter(m=>m?.type==='script'):[];
@@ -179,8 +229,8 @@ async function scan({files,manifest,root='BP',signal,loader=ScriptIndex.data()})
  for(const [name,source] of files){
   if(typeof name!=='string'||!/\.[jt]s$/i.test(name))continue;
   if(!entries.has(name)&&(!name.startsWith(root+'/scripts/')||name.startsWith(root+'/scripts/molang/')))continue;
-  if(typeof source!=='string'||source.length>2*1024*1024||bytes+source.length>8*1024*1024||
-     sources.size>=2000||name.split('/').some(p=>p==='..'||p==='.')||name.includes('\\')){
+  if(typeof source!=='string'||source.length>maxFile||bytes+source.length>maxTotal||
+     sources.size>=maxFiles||name.split('/').some(p=>p==='..'||p==='.')||name.includes('\\')){
    incomplete=true;continue;
   }
   bytes+=source.length;
@@ -212,7 +262,7 @@ async function scan({files,manifest,root='BP',signal,loader=ScriptIndex.data()})
   if(canHash){
    const hashes=[];
    for(const [name,src] of sources){cancel(signal);hashes.push([name,await digest(src)])}
-   key=JSON.stringify([hashes,[...selection.keys()],[...selected.values()].map(r=>r.dts_sha256),provisional,incomplete]);
+   key=JSON.stringify([root,target,manifest,hashes,[...selection.keys()],[...selected.values()].map(r=>r.dts_sha256),provisional,incomplete]);
   }
   let result=key&&cache.get(loader)?.key===key?cache.get(loader).result:null;
   if(!result){
@@ -239,5 +289,5 @@ async function scan({files,manifest,root='BP',signal,loader=ScriptIndex.data()})
  }
  return output;
 }
-globalThis.ScriptDiagnostics=Object.freeze({scan});
+globalThis.ScriptDiagnostics=Object.freeze({scan,registrations});
 })();

@@ -44,6 +44,11 @@ jobs:
           node quality/live-test.cjs
           node quality/test.mjs
           node quality/block-review.mjs
+          node quality/custom-support.mjs
+          node quality/custom-ast-test.mjs
+          node quality/custom-block-test.mjs
+          node quality/custom-dist.mjs
+          node quality/custom-guide-test.mjs
           node quality/write-queue.cjs
           node quality/block-rules.mjs
           node quality/block-visual.cjs

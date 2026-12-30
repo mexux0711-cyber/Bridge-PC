@@ -6,6 +6,12 @@
 
 Create Minecraft Bedrock add-ons on Windows with Superior Bridge. The editor, workshop and schemas work offline. This desktop edition shares its editor with the [Android project](https://github.com/mexux0711-cyber/Bridge-Movile).
 
+## Windows Beta 1 r13 · Custom block components
+
+Find the block script that a component needs. Open **Custom components** in the block editor, check its status and review the proposed files before linking or adding a test message. For a missing block, start with **Project Diagnostics → My block is missing**.
+
+[Guide and checks](quality/CUSTOM-BLOCKS.md) · [Candidate notes and checksums](desktop/BLOCK-COMPONENTS-RELEASE.md)
+
 ## Windows Beta 1 r12 · Visual behavior
 
 Build **Vigía** with **Create → Entity → Behavior**. A native guardian uses built-in Bedrock goals. The optional Script API variant alerts once, pursues a visible zombie and returns to its post. Follow a decision in **Test**, edit the winning rule in **Nodes** and save the complete project to keep editing on the other device.

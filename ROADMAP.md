@@ -1,5 +1,11 @@
 # Superior Bridge for Windows roadmap
 
+## Windows Beta 1 r13 · Custom block components
+
+- [x] Distinguish source registration issues from compiled losses and preserve editable backups.
+- [x] Share the [block registration checks](quality/CUSTOM-BLOCKS.md), guided edits and diagnostic stages between platforms.
+- [ ] Confirm the reported symptom with the creator's first relevant log or a minimal project. Check Creative, manual placement, rendering and visible chat independently in a Bedrock client.
+
 ## Windows Beta 1 r12 · Visual behavior
 
 - [x] Share one behavior graph between guided controls, nodes, preview and reviewed Bedrock output.

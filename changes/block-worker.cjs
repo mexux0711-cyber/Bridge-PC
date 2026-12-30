@@ -161,6 +161,16 @@ async function runtime(){
   assert.equal(suggest(input)['minecraft:block'].components[mat]['*'].texture,'dr_tdtd');
   const material=block('1.26.50',{[mat]:{'*':{texture:'old|'}}});
   assert.equal(suggest(JSON.stringify(material))['minecraft:block'].components[mat]['*'].texture,'dr:quoted"$\\x');
+  // Match only the block registry. Preserve existing parameters on key replacement.
+  env.SBBlockAssist.suggest=(p,d,path)=>path.at(-1)==='components'?['garden:ring']:[];
+  const completed=block('1.26.50',pair());
+  const custom=env.sbTreeCompletions({...editor,tree:{toJSON:()=>completed}},{path:components},[]);
+  assert.equal(custom[0].type,'snippet');
+  assert.equal(JSON.stringify(custom[0].value[1]),'{"garden:ring":{}}');
+  const point=s=>suggest(JSON.stringify(completed).replace('"components":{','"components":{'+s+'"|"'));
+  assert.equal(JSON.stringify(point('')['minecraft:block'].components['garden:ring']),'{}');
+  completed['minecraft:block'].components['old|']={nested:[true,3]};
+  assert.deepEqual(suggest(JSON.stringify(completed))['minecraft:block'].components['garden:ring'],{nested:[true,3]});
   await presets(env);
   console.log('Preset scripts, tree routing, companion snippets and escaped resource completions passed');
 }

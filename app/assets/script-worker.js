@@ -2,6 +2,7 @@
 // A separate realm reuses Monaco's bundled compiler. It never executes user
 // source, loads plugins, accesses device paths or emits compiled JavaScript.
 import './assets/ts.worker-84318135.js';
+import {registrationIndex} from './custom-ast.js';
 
 const ts=globalThis.ts;
 const MAX=800;
@@ -134,6 +135,6 @@ function analyze({files,types,modules,selected,provisional,incomplete}){
  return {result,limited:result.length>=MAX};
 }
 self.onmessage=({data})=>{
- try{self.postMessage(analyze(data))}
+ try{self.postMessage(data.task==='registrations'?registrationIndex(ts,data):analyze(data))}
  catch(error){self.postMessage({failure:String(error?.message||error).slice(0,180)})}
 };

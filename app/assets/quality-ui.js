@@ -60,7 +60,7 @@ async function jump(s,item){
  editor?.setPosition?.(pos);editor?.revealLineInCenter?.(pos.lineNumber);
 }
 function status(s,value){if(session===s)s.status.textContent=value}
-async function open(pr,tab=0,buffer=null){
+async function open(pr,tab=0,buffer=null,help=null){
  if(!pr||pr.app?.isNoProjectSelected||session?.saving||pr.app?.project!==pr)return;
  close();
  const host=add(document.body,'div');host.dataset.qualityPanel='';
@@ -73,7 +73,7 @@ async function open(pr,tab=0,buffer=null){
   const caption=innerWidth<=540?[t('Diagnóstico'),t('Registros'),t('Datos')][i]:t(title);
   const b=button(nav,caption,()=>open(pr,i),'',t(title));b.setAttribute('aria-label',t(title));b.setAttribute('aria-current',String(tab===i));b.dataset.tab=i;
  }
- const s=session={pr,host,box,ctrl:new AbortController(),tab,buffer};
+ const s=session={pr,host,box,ctrl:new AbortController(),tab,buffer,help};
  button(header,'×',close,'close',t('Cerrar')).setAttribute('aria-label',t('Cerrar'));
  s.status=add(box,'div',pr.displayName,'status');s.status.setAttribute('role','status');
  s.body=add(box,'main');
@@ -91,6 +91,7 @@ async function open(pr,tab=0,buffer=null){
   if(buffer){
    if(!s.ctx.files.has(buffer.path)||buffer.model.isDisposed())throw Error('changed')
    s.ctx.files.set(buffer.path,buffer.model.getValue())
+   s.bufferVersion=buffer.model.getVersionId?.()
   }
   if(!cache.has(pr))cache.set(pr,new Map());
   if(!ignored.has(pr))ignored.set(pr,new Set());
@@ -102,6 +103,14 @@ async function open(pr,tab=0,buffer=null){
  }catch(e){warning(s,e)}
 }
 function rowKey(x){return [x.path,x.line,x.column,x.code,x.message,x.version].join('|')}
+const missingBlock=()=>lang('My block is missing','Mi bloque no aparece');
+async function assist(s,report,id,rows=[]){
+ const view=await import('./custom-block-ui.js');
+ if(!report.custom)report.custom=await (await import('./custom-block.js')).inspect(s.ctx,{signal:s.ctrl.signal});
+ if(s!==session||s.pr.app.project!==s.pr)return;
+ s.stop?.();
+ view.render(s,report,id,{add,button,select,jump,open,logs:rows,refresh:()=>open(s.pr,0,s.buffer)});
+}
 async function scan(s,target=''){
  s.body.replaceChildren();s.target=target;
  const signal=s.ctrl.signal;
@@ -110,6 +119,9 @@ async function scan(s,target=''){
  if(!target&&globalThis.SBEntities)result.results.push(...await SBEntities.diagnose(s.ctx));
  if(!target&&globalThis.SBDesigner)try{result.results.push(...await SBDesigner.diagnose(s.ctx))}catch{ /* Keep other diagnostics available. */ }
  if(s!==session)return;
+ if(!target&&s.buffer&&!s.buffer.model.isDisposed()&&s.bufferVersion===s.buffer.model.getVersionId?.()){
+  globalThis.SBBlockAssist?.markers?.(s.buffer.model,result.custom?.results.filter(x=>x.path===s.buffer.path)||[]);
+ }
  if(!target){
   const {inventory}=await import('./block-review.js')
   if(session!==s)return
@@ -117,10 +129,15 @@ async function scan(s,target=''){
  }
  const journal=await DiagnosticsJournal.history(s.pr);
  if(session!==s)return
+ if(!target&&s.help){
+  status(s,s.pr.displayName);
+  return assist(s,result,s.help.block);
+ }
  const bar=add(s.body,'div','','tools');
  const search=field(bar,t('Buscar archivo o mensaje'));search.type='search';
  if(s.buffer)search.value=s.buffer.path;
  const filter=select(bar,{'':t('Todos'),...Object.fromEntries(Object.entries(labels).map(([k,v])=>[k,t(v)]))},t('Categoría'));
+ if(!target&&s.ctx.bp)button(bar,missingBlock(),()=>assist(s,result,s.buffer?.path));
  if(result.results.some(x=>x.entity))button(bar,'Entity Designer',()=>{search.value=search.value==='Entity Designer'?'':'Entity Designer';draw()});
  const version=field(bar,t('Versión objetivo'));version.value=target;version.placeholder='1.26.70';version.className='version';
  button(bar,t('Simular migración'),()=>{
@@ -169,6 +186,18 @@ async function scan(s,target=''){
     const a=add(more,'a',t('Más información'));a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';
    }
    const buttons=add(card,'div','','commands');
+   if(item.customId&&!target){
+    const reg=item.record;
+    if(reg&&s.ctx.files.has(reg.path))button(buttons,lang('View registration','Ver registro'),()=>jump(s,reg));
+    if(item.entry&&s.ctx.files.has(item.entry))button(buttons,lang('Open script','Abrir script'),()=>jump(s,{path:item.entry}));
+    if(!s.buffer&&['no_module','missing','item_only','unreachable','id_mismatch'].includes(item.status)){
+     button(buttons,item.status==='unreachable'?lang('Review import','Revisar importación'):lang('Link to a block','Vincular a un bloque'),async()=>{
+      const guide=await import('./custom-guide.js');
+      if(s===session&&s.pr.app.project===s.pr&&close())await guide.guide(s.pr,item);
+     },'primary');
+    }
+    button(buttons,lang('Diagnose in Minecraft','Diagnosticar en Minecraft'),()=>assist(s,result,item.path));
+   }
    if(item.edit){
     button(buttons,t('Corregir automáticamente'),()=>preview(s,[item],result.results),'primary');
     const file=fixes.filter(r=>r.path===item.path);
@@ -355,6 +384,7 @@ async function logs(s,report){
  button(controls,t('Abrir archivo'),()=>file.click(),'primary');
  file.onchange=()=>{read(file.files[0]).catch(e=>warning(s,e));file.value=''};
  button(controls,t('Analizar texto'),async()=>{stop();const log=create();await log.feed(input.value,true,signal);show(log,'Content Log')});
+ if(s.ctx.bp)button(controls,missingBlock(),()=>assist(s,report,rows.find(x=>x.level==='error'&&x.path)?.path,rows));
  if(pc&&picker){
   watchButton=button(controls,t('Supervisar carpeta'),async b=>{
    if(s.stop){stop();b.textContent=t('Supervisar carpeta');return}

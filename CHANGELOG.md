@@ -1,5 +1,12 @@
 # Superior Bridge for Windows changelog
 
+## Windows Beta 1 r13 · Custom block components · 30 December 2026
+
+- Resolve block and item registrations separately, starting at the behavior pack manifest. Trace JavaScript and TypeScript imports in the offline worker. Keep uncertain results available for manual review.
+- Preserve nested parameters and manually added permutations when reopening a supported block in the workshop. Review a link or test action before writing. Recover or undo the transaction.
+- Inspect the compiled behavior pack entry and script bytes during export and deployment. Stop delivery on confirmed loss and preserve the last delivered version.
+- Diagnose a missing block by stage. Use its identifier for commands and copy a limited support summary. [Guide and reproducible checks](quality/CUSTOM-BLOCKS.md).
+
 ## Windows Beta 1 r12 · Visual behavior · 30 December 2026
 
 - Open the on-demand Behavior workspace in Entity Designer. Use Guided, Nodes and Test together with shared undo, per-actor drafts, motion preview and a decision trace.

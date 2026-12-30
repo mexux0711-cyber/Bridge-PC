@@ -103,6 +103,14 @@ export async function snapshot(pr,{signal,progress=()=>{}}={}){
  const fs=pr.fileSystem,files=new Map(),dirs=new Set(),skipped=new Set();
  const bp=CreationFiles.root(pr,'BP'),rp=CreationFiles.root(pr,'RP');
  const roots=[...new Set([bp,rp].filter(Boolean))];
+ const config=pr.config.get();
+ // Additional explicitly configured packs are independent scopes. Never
+ // enumerate unrelated project folders or infer packs from a device path.
+ for(const candidate of [...list(config.packs?.behaviorPack),...list(config.packs?.behaviorPacks)]){
+  if(typeof candidate!=='string')continue;
+  const name=candidate.replace(/^\.\//,'').replace(/\/$/,'');
+  if(ScriptFiles.valid(name)&&!roots.includes(name)&&!name.startsWith('builds/')&&await fs.fileExists(name+'/manifest.json'))roots.push(name);
+ }
  if(!roots.length)throw Error('project');
  let size=0,count=0,tick=performance.now();
  async function scan(dir){
@@ -127,9 +135,11 @@ export async function snapshot(pr,{signal,progress=()=>{}}={}){
   }
  }
  for(const root of roots)await scan(root);
- const config=pr.config.get();
- return {roots,files,dirs,skipped,bp,rp,config,opacity:new Map(),readImage:path=>fs.readFile(path)};
+ return {roots,files,dirs,skipped,bp,rp,config,projectKey:identity(pr),opacity:new Map(),readImage:path=>fs.readFile(path)};
 }
+const projects=new WeakMap();
+let serial=0;
+function identity(pr){if(!projects.has(pr))projects.set(pr,++serial);return projects.get(pr)}
 // Only decode candidates for a pending repair. A filename alone is insufficient
 // evidence that an image is opaque. Never infer opacity from an unsupported file.
 async function readOpacity(ctx,path,signal){
@@ -330,13 +340,12 @@ function indexBlockResources(doc,resources){
   for(const id of list(c?.['minecraft:tags']))if(typeof id==='string')resources.add('tag:'+id);
   for(const [id] of entries(c)){
    if(id.startsWith('tag:'))resources.add(id);
-   else if(!id.startsWith('minecraft:')&&id.includes(':'))resources.add('custom:'+id);
   }
  }
  for(const k of [block,'minecraft:entity','minecraft:item'])for(const [id] of entries(doc[k]?.events))resources.add('event:'+id);
  for(const [id] of entries(doc.sound_definitions))resources.add('sound:'+id);
 }
-export async function analyze(ctx,{signal,progress=()=>{},target='',cache=new Map(),scripts=true}={}){
+export async function analyze(ctx,{signal,progress=()=>{},target='',cache=new Map(),scripts=true,custom=scripts}={}){
  const {files,roots,bp,rp,config={},skipped=new Set()}=ctx;
  const results=[],ids=new Map(),allPaths=new Map(),resources=new Set(ctx.resources),refs=[],packs=[];
  const textures=new Map(),images=localImages(ctx),clientPath=rp+'/blocks.json',atlasPath=rp+'/textures/terrain_texture.json';
@@ -416,10 +425,6 @@ export async function analyze(ctx,{signal,progress=()=>{},target='',cache=new Ma
   if(skipped.has(path))add(path,{code:'skipped',severity:'warning',message:label('Not scanned. Check size, UTF-8 and access.','Sin analizar. Revisa tamaño, UTF-8 y acceso.')});
   if(rp&&path.startsWith(rp+'/')&&/\.(png|tga|jpg|jpeg)$/i.test(path))resources.add('texture:'+path.slice(rp.length+1).replace(/\.[^.]+$/,''));
   if(typeof text!=='string')continue;
-  if(/\.[jt]s$/i.test(path)&&bp&&path.startsWith(bp+'/scripts/')){
-   for(const hit of text.matchAll(/\bregisterCustomComponent\s*\(\s*["']([a-z0-9._-]+:[a-z0-9._-]+)["']/gi))
-    resources.add('custom:'+hit[1]);
-  }
   if(/\.lang$/i.test(path)){
    const keys=new Set();
    text.replace(/^\uFEFF/,'').split(/\r?\n/).forEach((line,i)=>{
@@ -593,9 +598,17 @@ export async function analyze(ctx,{signal,progress=()=>{},target='',cache=new Ma
  abort(signal);
  if(scripts&&bp&&globalThis.ScriptDiagnostics){
   try{
-   for(const item of await ScriptDiagnostics.scan({files,manifest,root:bp,signal}))add(item.path,item);
+   for(const item of await ScriptDiagnostics.scan({files,manifest,root:bp,signal,target:target||config.targetVersion}))add(item.path,item);
   }catch(e){abort(signal);add(bp+'/manifest.json',{code:'scripts.unavailable',severity:'warning',message:label('Script checks could not finish.','El análisis de scripts no pudo terminar.')})}
  }
  abort(signal);
- return {results,count,reused,reusedChecks,manifest,info,ids,resources,textures};
+ let customIndex;
+ if(custom&&bp){
+  const {inspect}=await import('./custom-block.js');
+  customIndex=await inspect(ctx,{signal,target,get,catalog:true});
+  for(const row of customIndex.results)add(row.path,row);
+  for(const r of customIndex.records)if(r.eligible&&r.pack===bp)resources.add('custom:'+r.id)
+ }
+ abort(signal);
+ return {results,count,reused,reusedChecks,manifest,info,ids,resources,textures,custom:customIndex};
 }

@@ -1,0 +1,155 @@
+// Superior Bridge · IMe and Hirxs · GPL-3.0
+// Run with node quality/custom-guide-test.mjs [extracted-assets].
+import assert from 'node:assert/strict';
+import {load,bytes,decode,sample} from '../v3/ai-library-fixture.mjs';
+for(const name of ['bedrock-rules','blocks','block-visual'])await load(name);
+const id='dr:music_producer',bp='packs/Cave',path=bp+'/blocks/bell.json',manifest=bp+'/manifest.json';
+const source={name:'Bell',slug:'bell',namespace:'dr',texture:'obsidian',light:5,seconds:2.5,
+ format_version:'1.26.50',visual:{custom:[id],states:[{id:'dr:kind',values:'a,b'}],permutations:[{state:'dr:kind',value:'a',light:10}]}};
+const original=BedrockBasics.block.build({...source,id:'dr:bell'});
+const document=structuredClone(original);
+const params={volume:0.4,nested:[false,{on:true}]};
+document['minecraft:block'].components[id]=params;
+document['minecraft:block'].permutations[0].components['other:echo']={flag:true};
+const raw='\ufeff// hand-edited\n'+JSON.stringify(document,null,2).replace('"volume":','/* keep */ "volume":')+'\n';
+const data={type:'data',uuid:'3a115af3-e33b-4c1b-95ab-b0699c4c7c27',version:[1,0,0]};
+const pack={format_version:2,header:{min_engine_version:[1,26,0]},modules:[data],dependencies:[{uuid:'3d33259f-8811-4550-bb4a-47f6f31b675d',version:[1,2,3]}]};
+const packText='\ufeff// manifest\r\n'+JSON.stringify(pack,null,2).replaceAll('\n','\r\n');
+const pr=sample({[manifest]:packText,[path]:raw,[CreationFiles.cardsName]:JSON.stringify({format:'bridge-mobile/1',rows:[{kind:'block',options:source}]})},'cave',bp);
+const fs=pr.fileSystem;
+fs.readJSON=async p=>(await load('quality-core')).parse(decode(pr.data.get(p))).doc;
+fs.readFile=async p=>new Blob([pr.data.get(p)]);
+fs.fileExists=async p=>pr.data.has(p);
+pr.getFileTab=async()=>null;
+assert.equal(await CreationFiles.recover(pr,true),1,'recover a workshop card after adding parameters and a permutation component');
+const result=await CreationFiles.plan(pr,'block',{...source,light:9},source);
+assert.equal(result.ops.length,1);
+assert.equal(result.ops[0].before,raw);
+assert.equal(result.ops[0].after,raw.replace('"minecraft:light_emission": 5','"minecraft:light_emission": 9'));
+await assert.rejects(CreationFiles.plan(pr,'block',{...source,visual:{...source.visual,custom:[]}},source));
+pr.data.set(path,bytes(raw.replace('dr:bell','dr:other')));
+await assert.rejects(CreationFiles.plan(pr,'block',{...source,light:9},source));
+pr.data.set(path,bytes(raw));
+console.log('PASS recovered the imported card, preserved JSONC, parameters and permutations byte-for-byte, refused destructive edits.');
+
+const {planRegistration,applyRegistration}=await load('custom-guide');
+const {parse}=await load('quality-core');
+globalThis.self=globalThis;
+await load('assets/ts.worker-84318135');
+const {registrationIndex}=await load('custom-ast');
+globalThis.ScriptDiagnostics={registrations:options=>registrationIndex(ts,options)};
+const entry=bp+'/scripts/main.js';
+const build=(options={})=>({
+ ctx:{files:new Map([...pr.data].map(([k,v])=>[k,decode(v)])),dirs:pr.dirs,roots:[bp]},
+ packs:[{pack:bp,manifest:pack,entry:null,entries:[],records:[],incomplete:false,...options}],
+ uses:[{pack:bp,id,blockId:'dr:bell',path,format:'1.26.50'}]
+});
+const issue={customId:id,path,pack:bp,blockId:'dr:bell',format:'1.26.50',status:'no_module'};
+const setup={event:'onPlace',message:"sb19 test ✓ \"''"};
+const fresh=()=>planRegistration(pr,build(),issue,setup);
+const a=await fresh();
+assert.equal(a.changes.length,3);
+assert.equal(pr.data.has(entry),false,'preview is inert');
+const changed=new Map(a.changes.map(x=>[x.path,x.text]));
+const updated=parse(changed.get(manifest));
+assert.equal(updated.errors.length,0);
+assert.equal(updated.doc.modules.find(x=>x.type==='data').uuid,data.uuid);
+assert(changed.get(manifest).startsWith('\ufeff// manifest\r\n'));
+assert.equal(updated.doc.dependencies.filter(x=>x.module_name==='@minecraft/server').length,1);
+assert(changed.get(entry).includes('import "./superior_blocks/'));
+assert(changed.get(a.script).includes('system.beforeEvents.startup.subscribe('));
+assert(changed.get(a.script).includes('onPlace()'));
+assert(changed.get(a.script).includes('world.sendMessage('+JSON.stringify(setup.message)+')'));
+await applyRegistration(pr,a,async()=>build());
+assert.equal(decode(pr.data.get(path)),raw);
+assert.equal(decode(pr.data.get(manifest)),changed.get(manifest));
+await assert.rejects(applyRegistration(pr,a,async()=>build()));
+await CustomJournal.undo(pr);
+assert.equal(pr.data.has(entry),false);
+assert.equal(decode(pr.data.get(manifest)),packText);
+const b=await fresh();
+pr.data.set(bp+'/other.js',bytes('manual edit'));
+await assert.rejects(applyRegistration(pr,b,async()=>build()));
+assert.equal(pr.data.has(entry),false);
+pr.data.delete(bp+'/other.js');
+await assert.rejects(planRegistration(pr,build({incomplete:true}),issue,setup));
+await assert.rejects(planRegistration(pr,build(),{...issue,format:'1.21.80'},setup));
+await assert.rejects(planRegistration(pr,build(),issue,{...setup,event:'onUse'}));
+console.log('PASS inert preview, confirmed setup, UUID and JSONC preservation, stale source guard, undo and refusal of incomplete or unsupported registrations.');
+const nested=bp+'/scripts/modules/root.ts';
+const coded={...pack,modules:[data,{...data,type:'script',language:'javascript',entry:'scripts/modules/root.js'}],dependencies:[...pack.dependencies,{module_name:'@minecraft/server',version:'2.4.0'}]};
+const guard='import "../superior_ai/2-dr_guard.js"; // Vigía\r\n';
+pr.data.set(manifest,bytes(JSON.stringify(coded)));
+pr.data.set(nested,bytes(guard));
+pr.data.set(bp+'/scripts/superior_ai/2-dr_guard.js',bytes('export {};'));
+const opts={manifest:coded,entries:[nested],entry:nested};
+const registration=await planRegistration(pr,build(opts),issue,setup);
+assert(registration.script.endsWith('.ts'));
+assert(registration.changes.find(x=>x.path===nested).text.startsWith(guard+'import "../superior_blocks/'));
+assert(!registration.changes.some(x=>x.path===manifest));
+const file=bp+'/scripts/detached.ts';
+pr.data.set(file,bytes(changed.get(a.script)));
+const rec={id,pack:bp,path:file,kind:'block',reachable:false,phase:'startup',callback:'valid'};
+const link=await planRegistration(pr,build({...opts,records:[rec]}),issue,setup);
+assert.deepEqual(link.changes,[{path:nested,text:guard+'import "../detached.js";\r\n'}]);
+await assert.rejects(planRegistration(pr,build({...opts,records:[rec,rec]}),issue,setup));
+await assert.rejects(planRegistration(pr,build({...opts,records:[{...rec,callback:'unknown'}]}),issue,setup));
+const linked=await planRegistration(pr,build({...opts,records:[{...rec,reachable:true}]}),issue,setup);
+assert.equal(linked.changes.length,0);
+console.log('PASS nested TypeScript entry, existing Vigía import, reusing detached registration and avoiding duplicates.');
+
+pr.data.set(manifest,bytes(packText));
+const direct=await planRegistration(pr,build({records:[rec]}),issue,setup);
+assert.equal(direct.changes.length,1);
+assert.equal(direct.changes[0].path,manifest);
+assert.equal(parse(direct.changes[0].text).doc.modules.find(x=>x.type==='script').entry,'scripts/detached.js');
+pr.data.set(file.replace(/\.ts$/,'.js'),bytes('/* conflict */'));
+await assert.rejects(planRegistration(pr,build({records:[rec]}),issue,setup));
+await assert.rejects(planRegistration(pr,build(),{...issue,legacy:true},setup));
+await assert.rejects(planRegistration(pr,build({manifest:{...pack,dependencies:[{module_name:'@minecraft/server',version:'1.18.0'}]}}),issue,setup));
+console.log('PASS preserving detached script as the actual entry, refusing JS/TS collisions, V1 and legacy rewrites.');
+
+globalThis.ScriptDiagnostics=undefined;
+await assert.rejects(fresh(),err=>err.guided===true);
+console.log('PASS guide refuses to confirm when the registration analyzer is unavailable.');
+
+globalThis.ScriptDiagnostics={registrations:options=>registrationIndex(ts,options)};
+const getHandle=fs.getFileHandle,getDirectory=fs.getDirectoryHandle;
+fs.getFileHandle=async(p,...args)=>{
+ if(p===manifest)throw Error('Simulated interruption on a manifest write');
+ return getHandle(p,...args);
+};
+fs.getDirectoryHandle=async p=>{
+ const folder=await getDirectory(p);
+ if(p===bp+'/scripts')folder.removeEntry=()=>{throw Error('Provider temporarily unavailable')};
+ return folder;
+};
+const interrupted=await fresh();
+await assert.rejects(applyRegistration(pr,interrupted,async()=>build()),e=>e.code==='restore');
+assert((await CustomJournal.history(pr)).pending);
+assert.equal(decode(pr.data.get(manifest)),packText);
+assert(pr.data.has(interrupted.script)&&pr.data.has(entry));
+fs.getFileHandle=getHandle;
+fs.getDirectoryHandle=getDirectory;
+await CustomJournal.undo(pr);
+assert.equal(pr.data.has(entry),false);
+assert.equal(pr.data.has(interrupted.script),false);
+assert.equal(decode(pr.data.get(manifest)),packText);
+assert.equal(decode(pr.data.get(path)),raw);
+console.log('PASS interrupted registration recovered after temporary loss of write access.');
+
+const {inspect}=await load('custom-block');
+const combined={...coded,modules:[data,{...coded.modules[1],entry:'scripts/main.js'}]};
+const itemSource=changed.get(a.script).replace('blockComponentRegistry','itemComponentRegistry').replace('onPlace()','onUse()');
+const context={...build().ctx,bp,config:pr.config.get(),files:new Map([[path,raw],[manifest,JSON.stringify(combined)],[entry,itemSource]])};
+const state={ctx:context,...await inspect(context,{catalog:true})};
+const use=state.uses.find(u=>u.id===id);
+assert.equal(use.status,'item_only');
+const both=await planRegistration(pr,state,use,setup);
+for(const update of both.changes)context.files.set(update.path,update.text);
+assert(context.files.get(entry).startsWith(itemSource));
+const linkedBoth=await inspect(context,{catalog:true});
+assert.equal(linkedBoth.uses.find(u=>u.id===id).status,'ok');
+assert.deepEqual(linkedBoth.records.filter(r=>r.id===id&&r.reachable).map(r=>r.kind).sort(),['block','item']);
+assert.equal(context.files.get(path),raw);
+console.log('PASS adding a block callback alongside a same-name item callback without converting item code.');

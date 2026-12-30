@@ -239,6 +239,7 @@ globalThis.EntityJournal=journal(['entity-designer']);
 globalThis.LibraryJournal=journal(['library']);
 globalThis.DesignerJournal=journal(['ui-designer']);
 globalThis.DiagnosticsJournal=journal(['quality']);
+globalThis.CustomJournal=journal(['block-components']);
 const api=journal([]);
 globalThis.ScriptJournal=api;
 if(typeof module!=='undefined')module.exports=api;

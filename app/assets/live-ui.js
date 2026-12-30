@@ -155,8 +155,9 @@ function renderPreview(parent){
  const {plan,payload,report}=preview;
  if(report){
   const box=create(parent,'section','','block-check')
-  SBBlockAssist.display(box,report,path=>{
-   if(!running&&close()&&project)SBBlockAssist.open(project,path)
+  SBBlockAssist.display(box,report,(path,action,row)=>{
+   const pr=project
+   if(!running&&close()&&pr)SBBlockAssist.follow(pr,path,action,row).catch(()=>{if(pr===project)QualityUI.open(pr)})
   },()=>run(()=>preview.payload?planQuick(preview.minimum):planSync(true)))
   if(report.findings.length)button(box,'reviewBlocks',()=>{setTimeout(()=>{if(close())QualityUI.open(project)},0)},false,SBBlockText('run'))
  }
@@ -185,7 +186,7 @@ function renderPreview(parent){
  }
  const bar=create(parent,'div','','footer');
  button(bar,'back',back);
- button(bar,payload?'send':'apply',()=>confirmPlan(),true,report?.errors?SBBlockText('skip'):payload&&!installed?'↓ .mcaddon':undefined);
+ if(!report?.blocked)button(bar,payload?'send':'apply',()=>confirmPlan(),true,report?.errors?SBBlockText('skip'):payload&&!installed?'↓ .mcaddon':undefined);
 }
 function renderHome(parent){
  if(service.legacy()){
@@ -318,7 +319,8 @@ let checked
 async function verifyBlocks(files,auto){
  // A hot build is only possible when the compiler compared all project inputs
  // and found JS-only changes. All unchanged bytes in the map keep their identity.
- if(auto&&service.incremental()&&checked?.project===project&&checked.files.size===files.size&&
+ // Even a JS-only save can disconnect a registration by removing an import.
+ if(auto&&service.incremental()&&checked?.project===project&&!checked.report.custom?.used&&checked.files.size===files.size&&
   [...files].every(([p,b])=>p.endsWith('.js')||b===checked.files.get(p)?.deref()))return checked.report
  const pr=project,report=await SBBlockAssist.check(pr,files)
  checked=typeof WeakRef==='function'?{project:pr,report,files:new Map([...files].map(([p,b])=>[p,new WeakRef(b)]))}:null
@@ -329,7 +331,7 @@ async function planSync(full,auto=false){
  const ticket=serial;
  const compiled=await service.build(full);
  check(ticket);
- const report=await verifyBlocks(compiled,auto)
+ const report=await verifyBlocks(LiveSync.output(compiled).files,auto)
  check(ticket)
  if(auto&&report.errors)throw Object.assign(Error('compile'),{path:SBBlockAssist.summary(report)})
  const plan=await LiveSync.preview(io(),link.root.id,compiled,link.prior);
@@ -345,6 +347,7 @@ async function planSync(full,auto=false){
 async function confirmPlan(candidate=preview){
  const {ticket,payload,plan,rev}=candidate;
  check(ticket);
+ if(candidate.report?.blocked)throw Object.assign(Error('compile'),{path:SBBlockAssist.summary(candidate.report)})
  if(candidate.report?.errors&&!confirm(SBBlockText('risk')+' '+SBBlockText('skip')+'?'))return
  if(link.rev!==rev)throw Error('changed');
  const valid=()=>key===service.project()&&ticket===serial;

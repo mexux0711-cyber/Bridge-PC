@@ -91,6 +91,11 @@ Wire can step down|El cable puede bajar|O fio pode descer|Le fil peut descendre|
 Mining speed|Velocidad de minería|Velocidade de mineração|Vitesse de minage|Abbaugeschwindigkeit|Скорость добычи|挖掘速度|挖掘速度|採掘速度|채굴 속도|Mijnsnelheid
 Tags|Etiquetas|Etiquetas|Étiquettes|Tags|Метки|标签|標籤|タグ|태그|Labels
 Components|Componentes|Componentes|Composants|Komponenten|Компоненты|组件|元件|コンポーネント|구성 요소|Onderdelen
+Custom components|Componentes personalizados|Componentes personalizados|Composants personnalisés|Benutzerdefinierte Komponenten|Свои компоненты|自定义组件|自訂元件|カスタムコンポーネント|사용자 지정 구성 요소|Aangepaste onderdelen
+Find a block registration|Buscar un registro de bloque|Buscar registro de bloco|Chercher un enregistrement de bloc|Blockregistrierung suchen|Найти регистрацию блока|搜索方块注册|搜尋方塊註冊|ブロックの登録を検索|블록 등록 검색|Blokregistratie zoeken
+Review registration|Revisar registro|Revisar registro|Vérifier l’enregistrement|Registrierung prüfen|Проверить регистрацию|检查注册|檢查註冊|登録を確認|등록 검토|Registratie controleren
+Stored in the block file|Guardado en el archivo del bloque|Salvo no arquivo do bloco|Dans le fichier du bloc|In der Blockdatei gespeichert|В файле блока|保存在方块文件中|儲存在方塊檔案中|ブロックのファイルに保存済み|블록 파일에 저장됨|Opgeslagen in blokbestand
+My block is missing|Mi bloque no aparece|Meu bloco não aparece|Mon bloc n’apparaît pas|Mein Block fehlt|Блок не виден|方块未出现|方塊未出現|ブロックが表示されない|블록이 보이지 않음|Mijn blok ontbreekt
 Register these IDs in your script.|Registra estos ID en tu script.|Registre estes IDs no script.|Enregistrez ces ID dans votre script.|Diese IDs im Skript registrieren.|Зарегистрируйте эти ID в скрипте.|请在脚本中注册这些 ID。|請在指令碼中註冊這些 ID。|スクリプトでこれらの ID を登録してください。|스크립트에 이 ID를 등록하세요.|Registreer deze ID’s in je script.
 Shadow intensity|Intensidad de las sombras|Intensidade das sombras|Intensité des ombres|Schattenstärke|Интенсивность теней|阴影强度|陰影強度|影の強さ|그림자 강도|Schaduwsterkte
 Darker sides|Oscurecer los laterales|Escurecer as laterais|Assombrir les côtés|Seiten abdunkeln|Затемнить боковые грани|侧面变暗|側面變暗|側面を暗くする|측면 어둡게|Zijkanten verduisteren
@@ -446,17 +451,107 @@ function open({main,dialog,pr,o,old,el,button,field,combo,check,status,catalog,a
   button(mining,'+ '+tr('Objeto'),()=>{(v.speeds??=[]).push({item:'minecraft:iron_pickaxe',destroy_speed:2});speeds();redraw()},'flat');
   speeds();
  }else hint(mining,t('Requires')+' '+SuperiorBedrock.contract.itemSpeeds);
- const script=group(advanced,t('Tags')+' · '+t('Components'));
+ const script=group(advanced,t('Tags')+' · '+t('Custom components'));
+ script.dataset.blockComponents='';
  function list(p,key,label,example){
   const input=field(p,label,(v[key]||[]).join(', '),x=>{v[key]=x.split(',').map(s=>s.trim()).filter(Boolean);redraw()},1024);
   input.placeholder=example;
  }
  hint(script,t('Separate values with commas.'));
  list(script,'tags',t('Tags')+' · '+(r.blockTags?'minecraft:tags':'tag:'),o.namespace+':wood');
+ const bp=F.root(pr,'BP'),blockPath=()=>bp+'/blocks/'+o.slug+'.json';
+ const componentIds=()=>o.visual?.custom||[];
+ const blockId=()=>o.namespace+':'+o.slug;
+ const plainPreview=()=>JSON.stringify(ArtFiles.apply('block',o,B.build({...o,id:blockId()})),null,2);
+ let extra=null,scan,checkUse,guide,pending,custom,find,results;
+ function previewText(){
+  const text=plainPreview();
+  if(!extra)return text;
+  return guide.mergeCard(blockPath(),extra.text,extra.expected,text)||extra.text;
+ }
  if(r.customV2){
-  list(script,'custom',t('Components'),o.namespace+':switch');
-  hint(script,t('Register these IDs in your script.')+' · registerCustomComponent');
+  custom=field(script,t('Custom components'),componentIds().join(', '),x=>{
+   v.custom=x.split(',').map(s=>s.trim()).filter(Boolean);
+   redraw();showIds();
+  },8192);
+  custom.dataset.customIds='';custom.placeholder=o.namespace+':switch';
+  custom.autocapitalize='none';custom.spellcheck=false;
+  find=field(script,t('Find a block registration'),'',()=>search(),256);
+  find.type='search';find.autocapitalize='none';find.spellcheck=false;
+  results=el(script,'div','','block-tools');
  }else hint(script,'Custom Components V2 · '+t('Requires')+' '+SuperiorBedrock.contract.customV2);
+ const rows=el(script,'div',''),notice=hint(script,'');
+ function search(){
+  if(!results)return;
+  results.replaceChildren();
+  const query=find.value.trim().toLowerCase();
+  const names=new Set((scan?.records||[]).filter(x=>x.pack===bp&&x.eligible&&B.customId(x.id)&&
+   !componentIds().includes(x.id)&&x.id.toLowerCase().includes(query)).map(x=>x.id));
+  for(const id of [...names].sort().slice(0,12)){
+   const pick=action(results,'+ '+id,()=>{
+    if(componentIds().length>=32)throw Error(t('Check settings')+' · 32');
+    custom.value=[...componentIds(),id].join(', ');custom.oninput();
+   });
+   pick.dataset.registration=id;
+  }
+ }
+ function showIds(){
+  rows.replaceChildren();search();
+  if(!scan||!scan.packs.some(p=>p.pack===bp))return;
+  const ids=new Set(componentIds().slice(0,32));
+  function show(row,file){
+   const item=el(rows,'div','','block-entry');item.dataset.customStatus=row.status;
+   el(item,'strong',row.id,'id');
+   if(file)hint(item,t('Stored in the block file')+(row.permutation>=0?' · permutations['+row.permutation+']':''));
+   el(item,'p',row.message,row.status==='ok'?'signal':'warning');
+   const details=group(item,tr('Ver archivos (')+bp+')');
+   technical(details,row.detail);
+   if(row.params&&Object.keys(row.params).length)el(details,'pre',JSON.stringify(row.params,null,2));
+   button(item,t('Review registration'),async()=>{
+    const current=file?row:checkUse(scan,{...row,path:blockPath(),blockId:blockId(),draft:true});
+    const changed=await guide.guide(pr,file?current:{...current,preview:previewText()});
+    if(changed&&!abort.signal.aborted)await refresh();
+   },'flat');
+  }
+  for(const id of ids)if(B.customId(id)){
+   const row=scan.uses.find(x=>x.path===blockPath()&&x.id===id&&x.permutation===-1);
+   show(checkUse(scan,{id,pack:bp,path:blockPath(),format:version,blockId:blockId(),params:row?.params}),false);
+  }
+  if(old)for(const u of scan.uses.filter(x=>x.path===blockPath()&&(x.legacy||x.permutation>=0||!ids.has(x.id))).slice(0,32))show(u,true);
+ }
+ async function refresh(){
+  if(abort.signal.aborted)return;
+  pending?.abort();
+  const {signal}=pending=new AbortController();
+  notice.textContent=tr('Analizando')+'…';
+  try{
+   const [api,help]=await Promise.all([import('./custom-block.js'),import('./custom-guide.js')]);
+   const data=await api.inspectProject(pr,{signal});
+   if(signal.aborted||pr.app.project!==pr)return;
+   scan=data;checkUse=api.inspectUse;guide=help;
+   // Keep only the lightweight index and current block in the open panel.
+   const text=old&&scan.ctx.files.get(blockPath());
+   delete scan.ctx;
+   extra=null;
+   if(text&&scan.uses.some(x=>x.path===blockPath())){
+    const prev={...old,id:blockId()};
+    const expected=JSON.stringify(ArtFiles.apply('block',prev,B.build(prev)),null,2);
+    if(text.trim()!==expected)extra={text,expected};
+   }
+   notice.textContent='';showIds();redraw();
+  }catch(e){if(!signal.aborted){notice.textContent=t('Check settings');scan=null;showIds()}}
+ }
+ script.ontoggle=()=>{if(script.open)refresh()};
+ button(script,tr('Volver a revisar'),refresh,'flat');
+ if(globalThis.SBBlockAssist?.diagnose)button(script,t('My block is missing'),()=>{
+  if(!o.slug)throw Error(tr('Escribe el nombre de tu creación.'));
+  globalThis.SBEndWorkshop?.();return SBBlockAssist.diagnose(pr,blockId());
+ },'flat');
+ button(script,tr('Deshacer última operación'),async()=>{
+  const history=await CustomJournal.history(pr);
+  if(!history)throw Error(tr('No hay una copia disponible.'));
+  if(await (await import('./custom-guide.js')).recover(pr))await refresh();
+ },'flat');
  let chosen='*';
  const face=choices(faceRow,t('Face'),['*',...B.directions],'*',chooseFace);
  function textureOptions(){
@@ -527,12 +622,11 @@ function open({main,dialog,pr,o,old,el,button,field,combo,check,status,catalog,a
   clearTimeout(timer);
   if(codePanel.open)timer=setTimeout(()=>{
    try{
-    const doc=B.build({...o,id:o.namespace+':'+o.slug});
-    code.textContent=JSON.stringify(ArtFiles.apply('block',o,doc),null,2);
+    code.textContent=previewText();
    }catch(e){code.textContent=e.message}
   },120);
  }
- codePanel.ontoggle=redraw;
+ codePanel.ontoggle=()=>{if(codePanel.open&&old&&!scan)refresh();redraw()};
  states();stateChoices();resources();
  assets.scan().catch(()=>{assets.partial=true}).finally(()=>{if(!abort.signal.aborted)resources()});
  return {
@@ -545,7 +639,7 @@ function open({main,dialog,pr,o,old,el,button,field,combo,check,status,catalog,a
    if(JSON.stringify(o).length>60000)throw Error(t('Check settings')+' · 60000');
   },
   destroy(){
-   abort.abort();clearTimeout(timer);preview.destroy();dialog.classList.remove('block-dialog');
+   pending?.abort();abort.abort();clearTimeout(timer);preview.destroy();dialog.classList.remove('block-dialog');
   }
  };
 }

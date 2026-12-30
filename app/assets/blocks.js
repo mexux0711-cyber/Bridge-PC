@@ -54,6 +54,7 @@ const tr=globalThis.BridgeLocale?.text||(s=>s);
   const fail = k => {throw Error((globalThis.BlockVisual?.label('Check settings')||tr('Revisa estos identificadores'))+' · '+k)};
   const resource = (s,custom=false) => typeof s==='string'&&/^[a-z0-9_][a-z0-9_.-]*:[a-z0-9_][a-z0-9_.-]*$/.test(s)&&
     s.length<=256&&!s.includes('..')&&(!custom||!s.startsWith('minecraft:'));
+  const customId=id=>resource(id,true)&&!id.startsWith('tag:');
   const alias = s => typeof s==='string'&&/^[a-zA-Z0-9_][a-zA-Z0-9_.:-]{0,255}$/.test(s)&&!s.includes('..')&&
     !['constructor','__proto__','prototype'].includes(s);
   const record = (value,keys,label) => {
@@ -184,7 +185,7 @@ const tr=globalThis.BridgeLocale?.text||(s=>s);
     }
     if(tags.size&&r.blockTags)c['minecraft:tags']=[...tags];
     for(const id of list(v.custom,'custom_components')){
-      if(!r.customV2||!resource(id,true)||id.startsWith('tag:')||own(c,id))fail('custom_components · '+id);
+      if(!r.customV2||!customId(id)||own(c,id))fail('custom_components · '+id);
       c[id]={};
     }
     const speeds=list(v.speeds,'item_specific_speeds');
@@ -262,6 +263,6 @@ const tr=globalThis.BridgeLocale?.text||(s=>s);
       }
     };
   }
-  globalThis.BedrockBasics = {block:{textures:blocks,build:block,adapt,values,rules,full,directions,sounds,
+  globalThis.BedrockBasics = {block:{textures:blocks,build:block,adapt,values,rules,full,directions,sounds,customId,
     angles,methods,categories,tools,legacy:format},item:{textures:items,build:item}};
 })();
