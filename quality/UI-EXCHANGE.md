@@ -2,7 +2,7 @@
 
 The sample set includes five project backups for editing and the corresponding compiled add-ons for testing. Open a `.brproject` through Projects in Superior Bridge. Open the UI Designer in that project to inspect or edit the design. Use its matching `.mcaddon` for Minecraft. Each backup and its compiled add-on use the same pack UUIDs. For testing, use a separate copy of a world and activate the matching behavior and resource packs together.
 
-The review ZIP also contains five `.sbui.json` templates. In **UI Designer → Import interface**, choose a template to start a copy in a new project. Enable scripts for Market and Settings. The templates include referenced starter PNGs. Use the complete project to retain unrelated files, manifest settings, existing HUD integration and exact pack identities. A world should use only one of the example HUD overlays at a time.
+[Download the example ZIP](https://github.com/mexux0711-cyber/Bridge-Movile/raw/refs/heads/main/examples/SuperiorBridge-UI-Designer-examples.zip). It also contains five `.sbui.json` templates. In **UI Designer → Import interface**, choose a template to start a copy in a new project. Enable scripts for Market and Settings. The templates include referenced starter PNGs. Use the complete project to retain unrelated files, manifest settings, existing HUD integration and exact pack identities. A world should use only one of the example HUD overlays at a time.
 
 ## What to try
 
@@ -40,7 +40,7 @@ The output folder defaults to `build/ui16/demos`. Use `--bundle` to build `Super
 
 ## Verified editor results
 
-On December 29, 2026 the signed Android Beta 16 APK and the Windows r6 portable ZIP completed both trips under Edge 159.0.4402.78. The test created, backed up, reopened and compiled all five projects in six isolated profiles across the two trips. It verified a rejected stale write, a successful journal restore, the intended edit on the middle platform, and identical compiled member bytes after the return. The distributed files come from the Android → Windows → Android trip. See the [input and output hashes](https://github.com/mexux0711-cyber/Bridge-Movile/blob/review/ui-designer-beta16/evidence/ui16/exchange.json).
+On December 29, 2026 the signed Android Beta 16 APK and the Windows r6 portable ZIP completed both trips under Edge 159.0.4402.78. The test created, backed up, reopened and compiled all five projects in six isolated profiles across the two trips. It verified a rejected stale write, a successful journal restore, the intended edit on the middle platform, and identical compiled member bytes after the return. The distributed files come from the Android → Windows → Android trip. See the [input and output hashes](https://github.com/mexux0711-cyber/Bridge-Movile/blob/main/evidence/ui16/exchange.json).
 
 | Project | Planned paths on first save | Backup members | Compiled members |
 | --- | ---: | ---: | ---: |

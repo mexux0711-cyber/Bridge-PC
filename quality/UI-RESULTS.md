@@ -1,19 +1,19 @@
-# UI Designer review evidence
+# UI Designer test results
 
 Android Beta 16 and Windows Beta 1 r6 · December 29, 2026 · IMe and Hirxs
 
-These are review builds. The existing public releases remain in place. Keep a separate project backup. The state of the editor, the installer's result and the behavior of a Minecraft world are three different checks.
+Download [Android Beta 16](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta16) and [Windows Beta 1 r6](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1). Keep a separate project backup. The state of the editor, the installer's result and the behavior of a Minecraft world are three different checks.
 
 [Beginner guide and compatibility](UI-DESIGNER.md) · [Examples](UI-EXCHANGE.md) · [JSON UI](UI-JSON.md) · [Forms and version matrix](UI-FORMS.md) · [Canvas](UI-CANVAS.md) · [Progress and open work](UI-PROGRESS.md)
 
 ## What was tested
 
-| Review file | Bytes | SHA-256 |
+| Published file | Bytes | SHA-256 |
 | --- | ---: | --- |
-| [Universal Android APK](https://github.com/mexux0711-cyber/Bridge-Movile/blob/review/ui-designer-beta16/installation/RELEASE.md) | 16,668,423 | `5b5752274c5081f96c6a7d7f4ac3675bcc3e7943e931b1672460d8d80622683f` |
-| [Windows x64 setup](https://github.com/mexux0711-cyber/Bridge-PC/blob/review/ui-designer-r6/desktop/UI-DESIGNER.md) | 16,922,112 | `56e7189e6416dda16c21a7a8639bc2ce8a8d245f5d96acf2247ea095514b37a5` |
+| [Universal Android APK](https://github.com/mexux0711-cyber/Bridge-Movile/blob/main/installation/RELEASE.md) | 16,668,423 | `5b5752274c5081f96c6a7d7f4ac3675bcc3e7943e931b1672460d8d80622683f` |
+| [Windows x64 setup](https://github.com/mexux0711-cyber/Bridge-PC/blob/main/desktop/UI-DESIGNER.md) | 16,922,112 | `56e7189e6416dda16c21a7a8639bc2ce8a8d245f5d96acf2247ea095514b37a5` |
 | Windows x64 portable ZIP | 16,733,129 | `cf12a0f1f764bf605db792ec71b58961f2304ab3652bf08d67a494b96b3340c6` |
-| [Example ZIP inventory](https://github.com/mexux0711-cyber/Bridge-Movile/blob/review/ui-designer-beta16/evidence/ui16/exchange.json) | 3,866,005 | `80f8bbdb0487ec92589dc1b15639c6c1bfc01ae43aeb113ac024393868cddb58` |
+| [Example ZIP inventory](https://github.com/mexux0711-cyber/Bridge-Movile/blob/main/evidence/ui16/exchange.json) | 3,866,005 | `80f8bbdb0487ec92589dc1b15639c6c1bfc01ae43aeb113ac024393868cddb58` |
 
 The packaged application sources correspond to [Android bdee2f7](https://github.com/mexux0711-cyber/Bridge-Movile/commit/bdee2f7a5dc418251bf8042ff5578f340619c609) and [Windows 3b349ca](https://github.com/mexux0711-cyber/Bridge-PC/commit/3b349ca040f1a3f4913637f7a97e18b67cf835c3). Later changes cover tests, verification records and documentation. The setup executable is unsigned. Use the complete portable folder with WebView2 or the installer.
 
@@ -21,10 +21,10 @@ The packaged application sources correspond to [Android bdee2f7](https://github.
 
 | Platform | Captures | Evidence |
 | --- | --- | --- |
-| Android API 37, x86_64, WebView 145, offline | [Gallery](https://github.com/mexux0711-cyber/Bridge-Movile/blob/review/ui-designer-beta16/evidence/ui16/designer-gallery.png) · [Edit](https://github.com/mexux0711-cyber/Bridge-Movile/blob/review/ui-designer-beta16/evidence/ui16/designer-editor.png) · [Preview](https://github.com/mexux0711-cyber/Bridge-Movile/blob/review/ui-designer-beta16/evidence/ui16/designer-preview.png) · [Disabled](https://github.com/mexux0711-cyber/Bridge-Movile/blob/review/ui-designer-beta16/evidence/ui16/designer-disabled.png) · [Updated](https://github.com/mexux0711-cyber/Bridge-Movile/blob/review/ui-designer-beta16/evidence/ui16/designer-volume.png) | [Recorded interactions](https://github.com/mexux0711-cyber/Bridge-Movile/blob/review/ui-designer-beta16/evidence/ui16/android.jsonl) · [Workflow](https://github.com/mexux0711-cyber/Bridge-Movile/actions/runs/52642419828) |
-| Windows x64, WebView2 159.0.4402.78 | [Gallery](https://github.com/mexux0711-cyber/Bridge-PC/blob/review/ui-designer-r6/evidence/ui16/ui-gallery.png) · [HUD](https://github.com/mexux0711-cyber/Bridge-PC/blob/review/ui-designer-r6/evidence/ui16/ui-hud.png) · [Nodes](https://github.com/mexux0711-cyber/Bridge-PC/blob/review/ui-designer-r6/evidence/ui16/ui-nodes.png) · [Purchase](https://github.com/mexux0711-cyber/Bridge-PC/blob/review/ui-designer-r6/evidence/ui16/ui-shop.png) | [Host checks](https://github.com/mexux0711-cyber/Bridge-PC/blob/review/ui-designer-r6/evidence/ui16/windows-checks.txt) |
+| Android API 37, x86_64, WebView 145, offline | [Gallery](https://github.com/mexux0711-cyber/Bridge-Movile/blob/main/evidence/ui16/designer-gallery.png) · [Edit](https://github.com/mexux0711-cyber/Bridge-Movile/blob/main/evidence/ui16/designer-editor.png) · [Preview](https://github.com/mexux0711-cyber/Bridge-Movile/blob/main/evidence/ui16/designer-preview.png) · [Disabled](https://github.com/mexux0711-cyber/Bridge-Movile/blob/main/evidence/ui16/designer-disabled.png) · [Updated](https://github.com/mexux0711-cyber/Bridge-Movile/blob/main/evidence/ui16/designer-volume.png) | [Recorded interactions](https://github.com/mexux0711-cyber/Bridge-Movile/blob/main/evidence/ui16/android.jsonl) · [Workflow](https://github.com/mexux0711-cyber/Bridge-Movile/actions/runs/52642419828) |
+| Windows x64, WebView2 159.0.4402.78 | [Gallery](https://github.com/mexux0711-cyber/Bridge-PC/blob/main/evidence/ui16/ui-gallery.png) · [HUD](https://github.com/mexux0711-cyber/Bridge-PC/blob/main/evidence/ui16/ui-hud.png) · [Nodes](https://github.com/mexux0711-cyber/Bridge-PC/blob/main/evidence/ui16/ui-nodes.png) · [Purchase](https://github.com/mexux0711-cyber/Bridge-PC/blob/main/evidence/ui16/ui-shop.png) | [Host checks](https://github.com/mexux0711-cyber/Bridge-PC/blob/main/evidence/ui16/windows-checks.txt) |
 
-The signed APK ran in a disposable virtual device. The test created a project, opened Settings and entered Preview. Tapping the volume slider while Music was off left the label at 50%. The same interaction after enabling Music changed it to 85%. The app returned to editing. A [separate test](https://github.com/mexux0711-cyber/Bridge-Movile/actions/runs/52642419646) installed the published Beta 15, created a project, upgraded to Beta 16 and reinstalled the same APK. The [project name, Spanish preference and 1.26.70 target](https://github.com/mexux0711-cyber/Bridge-Movile/blob/review/ui-designer-beta16/evidence/ui16/upgrade.jsonl) survived both replacements.
+The signed APK ran in a disposable virtual device. The test created a project, opened Settings and entered Preview. Tapping the volume slider while Music was off left the label at 50%. The same interaction after enabling Music changed it to 85%. The app returned to editing. A [separate test](https://github.com/mexux0711-cyber/Bridge-Movile/actions/runs/52642419646) installed the published Beta 15, created a project, upgraded to Beta 16 and reinstalled the same APK. The [project name, Spanish preference and 1.26.70 target](https://github.com/mexux0711-cyber/Bridge-Movile/blob/main/evidence/ui16/upgrade.jsonl) survived both replacements.
 
 The Windows test used a temporary user-data folder and the native WebView2 test host. It created and reopened a project, saved a HUD and shop, opened Nodes, previewed a purchase and wrote to an isolated folder. The preview deducted five coins from twenty and added an apple. No external request was observed. Setup, update, shortcut, existing-file preservation, rollback and portable package checks ran without installing the editor in the owner's account.
 
@@ -61,15 +61,17 @@ At 1,000 controls the initial draw can visibly pause and a single edit can excee
 
 The signed package keeps `app.ime.bridgemobile`, the distribution certificate and APK signature schemes v2 and v3. Android versionCode 17 targets SDK 35, supports installation from API 26 and contains no ABI-specific native libraries. Eight signed input checks and four release guard tests passed. Two additional regression tests now keep the crash and Android exit record for each failed launch attempt and reject an interrupted start even when the editor eventually appears.
 
-The [final Android workflow](https://github.com/mexux0711-cyber/Bridge-Movile/actions/runs/52642419684) passed the [complete matrix](https://github.com/mexux0711-cyber/Bridge-Movile/blob/review/ui-designer-beta16/installation/BETA16-MATRIX.md). Each of 16 fresh x86 or x86_64 images passed all eight historical upgrades from Beta 9 through Beta 15, including both builds of Beta 10. All 128 replacements retained the checked installation identity. The tests also covered same-version replacement, fresh installation after removing the disposable older fixture, low storage and retry, development coexistence, and the optional PC diagnostic. Offline operation was confirmed on 15 guests. The route on API 26 was inconclusive.
+The [Android review workflow](https://github.com/mexux0711-cyber/Bridge-Movile/actions/runs/52642419684) passed the [complete matrix](https://github.com/mexux0711-cyber/Bridge-Movile/blob/main/installation/BETA16-MATRIX.md). Each of 16 fresh x86 or x86_64 images passed all eight historical upgrades from Beta 9 through Beta 15, including both builds of Beta 10. All 128 replacements retained the checked installation identity. The tests also covered same-version replacement, fresh installation after removing the disposable older fixture, low storage and retry, development coexistence, and the optional PC diagnostic. Offline operation was confirmed on 15 guests. The route on API 26 was inconclusive.
 
 | Result | Details |
 | --- | --- |
 | Editor after clean install and latest update | Ten images with API 32 or later, including four with simulated 16 KB pages. The Android 38 beta 2 image reported API 37. |
 | Native recovery on both launches | Six images. API 26 had no WebView. API 27 through 31 had providers 69 through 91 without the required features. These are successful installations with recovery only. |
-| Startup process exits | Zero in this run. The [Android 15 16 KB log](https://github.com/mexux0711-cyber/Bridge-Movile/blob/review/ui-designer-beta16/evidence/ui16/current-api35.jsonl) shows both starts reached the editor on the first attempt. An isolated success cannot establish reliability across devices. |
+| Startup process exits | Zero in this run. The [Android 15 16 KB log](https://github.com/mexux0711-cyber/Bridge-Movile/blob/main/evidence/ui16/current-api35.jsonl) shows both starts reached the editor on the first attempt. An isolated success cannot establish reliability across devices. |
 
-The [earlier review build investigation](https://github.com/mexux0711-cyber/Bridge-Movile/blob/review/ui-designer-beta16/installation/BETA16-STARTUP.md) records intermittent Android 15 API 35 Google APIs ps16k startup failures. A separate controlled upgrade probe captured a native SIGTRAP on the MemoryInfra thread in the system's Trichrome library. No physical ARM, One UI or Galaxy A17 5G device was tested. Do not infer an installer diagnosis from a process exit.
+The [release matrix](https://github.com/mexux0711-cyber/Bridge-Movile/blob/main/installation/BETA16-RELEASE-MATRIX.md) covers the main branch. A [separate cold-start investigation](https://github.com/mexux0711-cyber/Bridge-Movile/blob/main/installation/BETA16-RELEASE-STARTUP.md) used the same APK with simulated 16 KB pages. Six of eight Beta 16 guests reached the editor. Android 15 with WebView 124 recorded a native crash in one run. Android 16 stopped a WebView renderer under memory pressure in another run and the app showed recovery.
+
+The [earlier review build investigation](https://github.com/mexux0711-cyber/Bridge-Movile/blob/main/installation/BETA16-STARTUP.md) records intermittent Android 15 API 35 Google APIs ps16k startup failures. A separate controlled upgrade probe captured a native SIGTRAP on the MemoryInfra thread in the system's Trichrome library. No physical ARM, One UI or Galaxy A17 5G device was tested. Do not infer an installer diagnosis from a process exit.
 
 ## What still needs a game test
 

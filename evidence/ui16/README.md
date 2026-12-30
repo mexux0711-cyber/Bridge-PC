@@ -2,7 +2,7 @@
 
 Captured during the Windows x64 WebView2 host checks for Beta 1 revision 6. The test uses an isolated folder and local editor data. The purchase is in Preview. Confirm the scoreboard and inventory in a separate Minecraft test world.
 
-[Host log](windows-checks.txt) · [Android gallery](https://github.com/mexux0711-cyber/Bridge-Movile/tree/review/ui-designer-beta16/evidence/ui16) · [Verification report](../../quality/UI-RESULTS.md)
+[Host log](windows-checks.txt) · [Android gallery](https://github.com/mexux0711-cyber/Bridge-Movile/tree/main/evidence/ui16) · [Verification report](../../quality/UI-RESULTS.md)
 
 ## Choose a starting point
 
