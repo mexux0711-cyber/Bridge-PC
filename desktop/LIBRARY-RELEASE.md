@@ -1,8 +1,6 @@
 # Superior Bridge for Windows · Beta 1 r11
 
-**[Download installer](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r11-setup.exe)** · **[Portable ZIP](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r11-portable.zip)**
-
-**Pre-release** · Windows x64 · File version 0.1.0.11 · IMe and Hirxs
+**Superseded by [r12](BEHAVIOR-RELEASE.md)** · Windows x64 · File version 0.1.0.11 · IMe and Hirxs
 
 This revision pairs with [Android Beta 18.2](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta18.2). [Inspect the r11 source](https://github.com/mexux0711-cyber/Bridge-PC/commit/fc4b44ac784ab820cc6f4606660f5f2776af73c1). GitHub generates the automatic source archives from the original Beta 1 tag.
 
@@ -17,14 +15,14 @@ Use a complete .brproject to continue editing on Android Beta 18.2. A .brresourc
 
 [Library walkthrough](https://github.com/mexux0711-cyber/Bridge-PC/blob/fc4b44ac784ab820cc6f4606660f5f2776af73c1/v3/LIBRARY.md) · [Measurement guide](https://github.com/mexux0711-cyber/Bridge-PC/blob/fc4b44ac784ab820cc6f4606660f5f2776af73c1/v3/MEASURE.md)
 
-## Downloads and checksums
+## Historical checksums
 
 | File | Bytes | SHA-256 |
 | --- | ---: | --- |
-| [SuperiorBridge-0.1.0-beta.1-win-x64-r11-setup.exe](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r11-setup.exe) | 17,187,840 | `9e7f12f0d721944afa321288b523bf3b73a734e92b30d42f7780f7c416bc1a0b` |
-| [SuperiorBridge-0.1.0-beta.1-win-x64-r11-portable.zip](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r11-portable.zip) | 17,001,206 | `421668da891ba79affe9d7f1de50161c76dab83d95caa8edf57c1bbfe4bea830` |
+| `SuperiorBridge-0.1.0-beta.1-win-x64-r11-setup.exe` | 17,187,840 | `9e7f12f0d721944afa321288b523bf3b73a734e92b30d42f7780f7c416bc1a0b` |
+| `SuperiorBridge-0.1.0-beta.1-win-x64-r11-portable.zip` | 17,001,206 | `421668da891ba79affe9d7f1de50161c76dab83d95caa8edf57c1bbfe4bea830` |
 
-Both downloads contain the same application. Use Windows 10 or 11 x64 with .NET Framework 4.8 and [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/). The application and installer have no Authenticode signature. In PowerShell, run the line for your download and compare the result with the table above.
+Both r11 packages contained the same application. See the [Windows release](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) for current downloads. Use Windows 10 or 11 x64 with .NET Framework 4.8 and [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/). The application and installer have no Authenticode signature. In PowerShell, run the line for your download and compare the result with the table above.
 
 ```powershell
 Get-FileHash -Algorithm SHA256 -LiteralPath ".\SuperiorBridge-0.1.0-beta.1-win-x64-r11-setup.exe"

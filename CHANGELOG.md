@@ -1,12 +1,14 @@
 # Superior Bridge for Windows changelog
 
-## Windows Beta 1 r12 · Behavior review
+## Windows Beta 1 r12 · Visual behavior · 30 December 2026
 
 - Open the on-demand Behavior workspace in Entity Designer. Use Guided, Nodes and Test together with shared undo, per-actor drafts, motion preview and a decision trace.
 - Create a guardian, protector, fleeing creature, NPC, merchant, two-phase boss or mount. Confirm optional stable Script API changes separately. Native AI remains available without a script module.
 - Store editable behavior as versioned actor metadata. Preview selective JSONC edits and keep display coordinates out of compiled packs. Transfer referenced files through the Library and regenerate reviewed script modules under the new namespace.
 - Keep author and license fields editable while saving tags. Test the pending write, exported attribution and restored copy.
-- Preserve v1 event rules, existing actors, the 18.2 measurement tools and offline operation. See [review notes](desktop/BEHAVIOR-RELEASE.md) and [testing limits](v3/AI-MODEL.md).
+- Preserve v1 event rules, existing actors, the 18.2 measurement tools and offline operation.
+
+[First guardian](v3/VIGIA.md) · [Tests and limits](v3/AI-MODEL.md) · [Release notes and checksums](desktop/BEHAVIOR-RELEASE.md) · [Download Windows r12](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) · [Android Beta 19](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta19)
 
 ## Windows Beta 1 r11 · Library and measurements · 30 December 2026
 
@@ -15,7 +17,7 @@
 - Enter decimal dimensions or drag the collision handles. The fields and sliders now agree beyond four blocks, and a 65-block column no longer shrinks to 64. Fit uses base dimensions because Bedrock 26.71 applies entity scale to the physical box. Compare both sizes before saving.
 - Compare at a common scale, inspect bones and export transparent PNGs. Clearance is a geometric check. Confirm actual collisions, navigation and sampled animation bounds in your target Bedrock version.
 
-[Library and Brisa](v3/LIBRARY.md) · [Measurements](v3/MEASURE.md) · [Release notes and checksums](desktop/LIBRARY-RELEASE.md) · [Download Windows r11](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) · [Android Beta 18.2](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta18.2)
+Superseded by r12. [Library and Brisa](v3/LIBRARY.md) · [Measurements](v3/MEASURE.md) · [Original release notes and checksums](desktop/LIBRARY-RELEASE.md) · [Android Beta 18.2](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta18.2)
 
 ## Windows Beta 1 r10 · File selection and import reliability · 30 December 2026
 
