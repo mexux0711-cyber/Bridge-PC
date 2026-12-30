@@ -48,6 +48,28 @@ assert.equal(index(startup(reg()+reg())).records.length,2);
 assert.equal(index(startup('if(isReady()){'+reg()+'}')).records[0].phase,'unknown');
 assert.equal(index(startup('s.run(()=>{'+reg()+'})')).records[0].phase,'invalid');
 assert.equal(index(startup('return;'+reg())).records.length,0);
+// Only the paths that reach the call synchronously can prove a registration.
+const pathPhase=(before='',after='')=>index(startup(before+reg()+after)
+ .replace('subscribe(e =>','subscribe(async e =>')).records.map(r=>r.phase);
+for(const guard of ['if(true)return;', 'const enabled=false; if(!enabled)return;',
+ 'if(unknown()){return;}else{throw Error();}', '{if(true){throw Error();}}',
+ 'function abort(){throw Error();} abort();','try{return;}finally{work();}'])
+ assert.deepEqual(pathPhase(guard),[],guard);
+for(const guard of ['if(unknown())return;', 'if(unknown()){throw Error();}',
+ 'if(unknown())await ready();', 'const r=unknown() && await ready();',
+ 'try{work();}catch(e){return;}', 'function maybe(){if(unknown())throw Error();} maybe();'])
+ assert.deepEqual(pathPhase(guard),['unknown'],guard);
+for(const prefix of ['await ready();', 'const x=await ready();', 'if(true){const x=await ready();}',
+ 'const o={value:await ready()};','prepare(await ready());','(await ready(), work());'])
+ assert.deepEqual(pathPhase(prefix),['invalid'],prefix);
+for(const prefix of ['if(false)return;', 'const enabled=true; if(!enabled)return;',
+ 'if(unknown())work();', 'false && await ready();','async function noop(){await ready();}',
+ 'const noop=async()=>await ready(); noop();', 'function finish(){return;} finish();',
+ 'try{throw Error();}catch(e){}'])
+ assert.deepEqual(pathPhase(prefix,'return;'),['startup'],prefix);
+assert.deepEqual(pathPhase('await '),['startup']);
+assert.equal(index(startup(reg('"dr:x"','(await ready(), {onPlace(){}})'))
+ .replace('subscribe(e =>','subscribe(async e =>')).records[0].phase,'invalid');
 assert.equal(index(valid.replace('.beforeEvents.startup','.afterEvents.scriptEventReceive')).records[0].phase,'invalid');
 assert.equal(index(valid.replace('system as s','world as s').replace('startup','worldInitialize')).records[0].phase,'worldInitialize');
 const item=valid.replace('blockComponentRegistry','itemComponentRegistry').replace('onPlace','onUse');

@@ -209,6 +209,9 @@ export function registrationIndex(ts,{files,entries,compiled=false,server=''}){
  }
  const stack=new Set();
  let calls=0,visits=0,stopped=false;
+ // A statement can complete in more than one way. Keep these alternatives
+ // as a bounded union rather than enumerating paths through a script.
+ const NEXT=1,LATE=2,RETURN=4,THROW=8,JUMP=16,FALL=NEXT|LATE;
  function bind(args,param,v){
   args.set(param,v);
   if(ts.isObjectBindingPattern(param.name)){
@@ -225,8 +228,12 @@ export function registrationIndex(ts,{files,entries,compiled=false,server=''}){
   stack.add(fn);
   const values=new Map(ctx.args);
   fn.parameters.forEach((p,i)=>bind(values,p,args[i]));
-  walk(fn.body,{...ctx,args:values,phase});
+  const paths=walk(fn.body,{...ctx,args:values,phase});
   stack.delete(fn);
+  // Return and suspension belong to the callee. Only a synchronous throw
+  // from a directly invoked helper can prevent the caller from continuing.
+  if(fn.modifiers?.some(m=>m.kind===ts.SyntaxKind.AsyncKeyword))return NEXT;
+  return (paths&THROW)|(paths&~THROW?NEXT:0);
  }
  function register(n,name,ctx){
   const receiver=name?.split('.').slice(-2)[0];
@@ -267,8 +274,7 @@ export function registrationIndex(ts,{files,entries,compiled=false,server=''}){
    return;
   }
   if(isFn(callee)){
-   invoke(callee,n.arguments.map(a=>value(a,ctx)),ctx,ctx.phase);
-   return;
+   return invoke(callee,n.arguments.map(a=>value(a,ctx)),ctx,ctx.phase);
   }
   // Delayed code runs outside startup. Do not assume other callbacks fire.
   for(const arg of n.arguments){
@@ -280,37 +286,87 @@ export function registrationIndex(ts,{files,entries,compiled=false,server=''}){
     fail('dynamic');
   }
  }
+ function truth(expression,ctx,depth=0){
+  if(depth>12)return;
+  const n=value(expression,ctx);
+  if(!n||typeof n==='string')return;
+  if(n.kind===ts.SyntaxKind.TrueKeyword)return true;
+  if(n.kind===ts.SyntaxKind.FalseKeyword||n.kind===ts.SyntaxKind.NullKeyword)return false;
+  if(ts.isNumericLiteral(n))return !!Number(n.text);
+  if(ts.isStringLiteralLike(n))return !!n.text;
+  if(ts.isPrefixUnaryExpression(n)&&n.operator===ts.SyntaxKind.ExclamationToken){
+   const v=truth(n.operand,ctx,depth+1);
+   if(v!==undefined)return !v;
+  }
+ }
+ function context(ctx,paths){
+  if(paths===NEXT)return ctx;
+  if(paths===LATE)return {...ctx,phase:'invalid',delayed:true};
+  return {...ctx,uncertain:true};
+ }
+ // Sequence two computations. Preserve previous early exits and carry
+ // suspension forward only along paths that can reach the next expression.
+ function sequence(paths,next){
+  return (paths&~FALL)|(next&~NEXT)|(next&NEXT?paths&FALL:0);
+ }
+ function step(n,ctx,paths){
+  if(!(paths&FALL)||!n)return paths;
+  return sequence(paths,walk(n,context(ctx,paths)));
+ }
  function walk(n,ctx){
-  if(!n||stopped)return;
-  if(++visits>300000){stopped=true;fail('limit');return}
-  if(ts.isFunctionLike(n)||ts.isClassDeclaration(n)||ts.isTypeNode(n)||ts.isImportDeclaration(n)||ts.isExportDeclaration(n))return;
+  if(!n||stopped)return NEXT;
+  if(++visits>300000){stopped=true;fail('limit');return NEXT}
+  if(ts.isFunctionLike(n)||ts.isClassDeclaration(n)||ts.isTypeNode(n)||ts.isImportDeclaration(n)||ts.isExportDeclaration(n))return NEXT;
   if(ts.isBlock(n)||ts.isSourceFile(n)){
-   let current=ctx;
+   let paths=NEXT;
    for(const s of n.statements){
-    walk(s,current);
-    if(stopped||ts.isReturnStatement(s)||ts.isThrowStatement(s))break;
-    if(ts.isExpressionStatement(s)&&ts.isAwaitExpression(s.expression))
-     current={...current,phase:'invalid',delayed:true};
+    paths=step(s,ctx,paths);
+    if(stopped||!(paths&FALL))break;
    }
-   return;
+   return paths;
   }
-  if(ts.isIfStatement(n)){
-   walk(n.expression,ctx);
-   const test=n.expression.kind;
-   if(test===ts.SyntaxKind.FalseKeyword||test===ts.SyntaxKind.TrueKeyword)
-    walk(test===ts.SyntaxKind.TrueKeyword?n.thenStatement:n.elseStatement,ctx);
-   else{
-    const branch={...ctx,uncertain:true};
-    walk(n.thenStatement,branch);walk(n.elseStatement,branch);
+  if(ts.isReturnStatement(n)||ts.isThrowStatement(n)||ts.isAwaitExpression(n)){
+   const paths=walk(n.expression,ctx);
+   return paths&FALL?sequence(paths,ts.isAwaitExpression(n)?LATE:ts.isReturnStatement(n)?RETURN:THROW):paths;
+  }
+  if(ts.isBreakStatement(n)||ts.isContinueStatement(n))return JUMP;
+  if(ts.isIfStatement(n)||ts.isConditionalExpression(n)){
+   const condition=n.expression||n.condition,paths=walk(condition,ctx);
+   const test=truth(condition,ctx),yes=n.thenStatement||n.whenTrue,no=n.elseStatement||n.whenFalse;
+   if(test!==undefined)return step(test?yes:no,ctx,paths);
+   const branch={...ctx,uncertain:true};
+   return step(yes,branch,paths)|step(no,branch,paths);
+  }
+  if(ts.isBinaryExpression(n)){
+   const op=n.operatorToken.kind,and=op===ts.SyntaxKind.AmpersandAmpersandToken,or=op===ts.SyntaxKind.BarBarToken;
+   if(and||or||op===ts.SyntaxKind.QuestionQuestionToken){
+    const paths=walk(n.left,ctx),test=truth(n.left,ctx);
+    if((and||or)&&test!==undefined)return test===and?step(n.right,ctx,paths):paths;
+    return paths|step(n.right,{...ctx,uncertain:true},paths);
    }
-   return;
   }
-  if(ts.isCallExpression(n))call(n,ctx);
-  const branch=ts.isIterationStatement(n,false)||ts.isSwitchStatement(n)||ts.isConditionalExpression(n)||
-   ts.isBinaryExpression(n)&&[ts.SyntaxKind.AmpersandAmpersandToken,ts.SyntaxKind.BarBarToken,
-     ts.SyntaxKind.QuestionQuestionToken].includes(n.operatorToken.kind);
-  const next=branch?{...ctx,uncertain:true}:ctx;
-  ts.forEachChild(n,child=>walk(child,next));
+  if(ts.isTryStatement(n)){
+   let paths=walk(n.tryBlock,ctx);
+   // Calls can also fail implicitly. A catch handler is a possible path.
+   if(n.catchClause)paths=(paths&~THROW)|walk(n.catchClause.block,{...ctx,uncertain:true});
+   if(!n.finallyBlock)return paths;
+   const end=walk(n.finallyBlock,paths&LATE?context(ctx,paths):ctx);
+   return end&FALL?sequence(paths,end):end;
+  }
+  if(ts.isIterationStatement(n,false)||ts.isSwitchStatement(n)){
+   // Keep a possible bypass. A break only exits the enclosing construct.
+   let paths=NEXT;
+   const branch={...ctx,uncertain:true};
+   ts.forEachChild(n,child=>{paths|=walk(child,branch)});
+   return paths&~JUMP;
+  }
+  // Evaluate the receiver and all arguments *before* the call. This also
+  // catches awaits in initializers, assignment expressions and arguments.
+  let paths=NEXT;
+  ts.forEachChild(n,child=>{paths=step(child,ctx,paths)});
+  if(ts.isCallExpression(n)&&paths&FALL)
+   paths=sequence(paths,call(n,context(ctx,paths))??NEXT);
+  return paths;
  }
  for(const file of new Set([...active,...filesToParse.map(s=>s.slice(1))])){
   const src=program.getSourceFile('/'+file);
