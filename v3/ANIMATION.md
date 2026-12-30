@@ -10,7 +10,7 @@ Three keys make Brisa turn and look back in one second. Her ears follow because 
 4. At **0.50 s**, drag the green **Y** ring or type **20** under **Rotate → Y**. Choose **Set 20°**. At **1 s**, choose **Loop** to copy the starting pose and play.
 5. Choose **Use for idle → Review & save**. Check the new animation and the client entity’s idle reference. Choose **Save files**.
 
-![Desktop editor with the head selected, Y at 20 degrees and the playhead at half a second](../examples/animation-desktop.png)
+![Desktop editor with the head selected, Y at 10 degrees and the playhead at a quarter second](../examples/animation-desktop.png)
 
 Pause at **0.25 s**. Y should read **10°**. Bedrock [interpolates between keys](https://learn.microsoft.com/en-us/minecraft/creator/documents/animations/animationsoverview?view=minecraft-bedrock-stable#key-frames). Drag the middle diamond to change when Brisa turns.
 
