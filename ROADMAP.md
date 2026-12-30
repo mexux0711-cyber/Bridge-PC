@@ -1,6 +1,8 @@
 # Superior Bridge for Windows roadmap
 
-## UI Designer · Review · Windows Beta 1 r6
+## UI Designer · Windows Beta 1 r6 released
+
+[Windows Beta 1 downloads](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) · [Checks and limits](quality/UI-RESULTS.md)
 
 - [x] Connect the responsive canvas and safe importers to the workshop, journal and existing event board.
 - [x] Build five reusable examples and check source and compiled content after both platform handoffs.
@@ -20,7 +22,7 @@
 - [ ] Check an in-place update from r3 and the portable edition on a separate Windows account. Verify file dialogs and folder permissions.
 - [ ] Try a migrated project and its restored backup in a disposable Bedrock world. Confirm timer events and block tags in game.
 - [ ] Review upstream differences before approving any [definition update](quality/UPDATES.md).
-- [x] Publish the [approved build](quality/RELEASE.md) as the current [Windows Beta 1 download](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1).
+- [x] Publish the [r4 build](quality/RELEASE.md) under Windows Beta 1.
 
 ## Windows x64 · 0.1.0 Beta 1
 

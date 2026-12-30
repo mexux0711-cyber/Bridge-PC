@@ -1,16 +1,18 @@
 # Superior Bridge · Creator guide
 
-## UI Designer · Review · Windows Beta 1 r6
+## UI Designer · Windows Beta 1 r6
 
-In **Create → UI Designer** choose **Custom HUD** or **Settings menu**. Select a control, open **Inspector**, make one change and choose **Preview**. Use **Save** to compare the files. Keep a project backup for future edits. [Step-by-step guide](quality/UI-DESIGNER.md) · [Test a shop](quality/UI-FORMS.md#try-a-shop).
+[Windows installer](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r6-setup.exe) · [Portable ZIP](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r6-portable.zip) · [Five examples (ZIP)](https://github.com/mexux0711-cyber/Bridge-Movile/raw/refs/heads/main/examples/SuperiorBridge-UI-Designer-examples.zip) · [Windows checksums](desktop/UI-DESIGNER.md)
 
-## Testing a saved change in Minecraft · Windows Beta 1 r5
+In **Create → UI Designer** choose **Custom HUD** or **Settings menu**. Select a control, open **Inspector**, make one change and choose **Preview**. Use **Save** to compare the files. Preview uses sample data. To keep the design editable across platforms, transfer a complete `.brproject` backup. [Step-by-step guide](quality/UI-DESIGNER.md) · [Test a shop](quality/UI-FORMS.md#try-a-shop).
+
+## Testing a saved change in Minecraft
 
 Choose **Projects → Link to Minecraft**. Start with a spare world and a backup. Confirm each UUID, review the compiled files, then enable an automatic mode if desired. [Read the Live Sync guide](quality/LIVE-SYNC.md) before updating an existing pack.
 
-## Checking a project before export · Windows r5
+## Checking a project before export
 
-[Download Windows r5](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) or [Android Beta 14](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta14). Both editions include [the same inspection tools](quality/GUIDE.md).
+Windows r6 and Android Beta 16 include the [same inspection tools](quality/GUIDE.md).
 
 1. Save all open files and keep a separate `.brproject` backup. Export personal templates separately if you plan to move to another device.
 2. Choose **Review → Project Diagnostics**. Open a result to review its file, location and suggested change. A compatibility warning means you should check the project against the target Minecraft version.
@@ -19,11 +21,11 @@ Choose **Projects → Link to Minecraft**. Start with a spare world and a backup
 
 See the [step-by-step guide](quality/GUIDE.md), [component migration notes](changes/BEDROCK.md) and [definition update guide](quality/UPDATES.md).
 
-On Windows, see the [desktop quick start](README.md#first-project). You can open Create, Projects, Nodes and Review from the toolbar. The mobile instructions below cover Android Beta 14.
+On Windows, see the [desktop quick start](README.md#first-project). You can open Create, Projects, Nodes and Review from the toolbar. The mobile instructions below cover Android Beta 16.
 
 ## Workshop guide
 
-[Project home](README.md) · [Español](LEEME.md) · [Beta 14 release](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta14)
+[Project home](README.md) · [Español](LEEME.md) · [Beta 16 release](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta16)
 
 Build a Minecraft Bedrock add-on on Android. Start with a [gem that grants night vision](#your-first-ability), [draw its texture and craft it](#draw-a-gem-and-create-its-recipe), or [make a glowing block](#create-a-block-from-scratch). You can try all three without writing code.
 
@@ -46,11 +48,11 @@ These instructions use the English interface. Follow the arrows to tap controls 
 
 ## Install or update
 
-You need Android 8 or later and an up-to-date Android System WebView. Download [`SuperiorBridge-2.7.54-beta14.apk`](https://github.com/mexux0711-cyber/Bridge-Movile/releases/download/v2.7.54-beta14/SuperiorBridge-2.7.54-beta14.apk) from the [Beta 14 release page](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta14). Beta 14 retains the [script import fix](#import-and-repair-scripts).
+You need Android 8 or later and an up-to-date Android System WebView. Download [`SuperiorBridge-2.7.54-beta16.apk`](https://github.com/mexux0711-cyber/Bridge-Movile/releases/download/v2.7.54-beta16/SuperiorBridge-2.7.54-beta16.apk) from the [Beta 16 release page](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta16).
 
-**Already using Beta 9 through Beta 13?** Keep it installed. Save your files and events, then use **Create → Projects → Save .brproject backup** for each project. Choose a folder outside the app and [export private templates](#share-or-import-one-template) separately. Open the official APK and choose **Update**. Android requires the same app ID (`app.ime.bridgemobile`) and signing certificate. If Android refuses the update, keep the existing app and its data. After updating, reopen a project and check your events, templates and language preference.
+**Already using Beta 9 through Beta 15?** Keep it installed. Save your files and events, then use **Create → Projects → Save .brproject backup** for each project. Choose a folder outside the app and [export private templates](#share-or-import-one-template) separately. Open the official APK and choose **Update**. Android requires the same app ID (`app.ime.bridgemobile`) and signing certificate. If Android refuses the update, keep the existing app and its data. After updating, reopen a project and check your events, templates and language preference.
 
-**Coming from Beta 8?** That release has a different app ID and certificate. Keep both installations while you transfer your projects. Save each event in Beta 8, back up each project as above and export each private template as a separate `.brtemplate.json`. In Beta 14 use **Create → Projects → Open .brproject backup**, then import templates under **My templates**. Unsaved drafts and app preferences stay in the older installation.
+**Coming from Beta 8?** That release has a different app ID and certificate. Keep both installations while you transfer your projects. Save each event in Beta 8, back up each project as above and export each private template as a separate `.brtemplate.json`. In Beta 16 use **Create → Projects → Open .brproject backup**, then import templates under **My templates**. Unsaved drafts and app preferences stay in the older installation.
 
 Open Superior Bridge and tap **Create** in the top bar. The workshop uses the same light or dark theme as bridge. **Quick start** links a behavior pack and a resource pack, with events enabled by default. For advanced options, open **Projects → + New project**. New projects target Bedrock 1.26.70. Existing projects keep their target version.
 

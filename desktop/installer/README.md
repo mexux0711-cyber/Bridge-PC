@@ -1,5 +1,11 @@
 # Superior Bridge installer
 
+[Download the Windows x64 r6 installer](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r6-setup.exe) · [Checksums](../UI-DESIGNER.md) · [Release notes](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1)
+
+Back up your projects and close the editor before updating. Check the SHA-256 of the unsigned installer against the published value. If you prefer the [portable ZIP](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r6-portable.zip), extract it into a new folder and open `BridgePC.exe`. Both editions share the same Windows profile.
+
+## Build the installer
+
 Build with `python desktop/build.py --package` from the project root. To package an existing clean distribution directly, run the following in Windows PowerShell 5.1 or PowerShell 7.
 
 ```powershell

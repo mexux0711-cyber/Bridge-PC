@@ -1,15 +1,17 @@
 # Superior Bridge for Windows changelog
 
-## UI Designer · Review · Windows Beta 1 r6
+## 0.1.0-beta.1 r6 · Windows x64 · 29 December 2026
+
+[Download Windows r6](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) · [Build source](https://github.com/mexux0711-cyber/Bridge-PC/commit/3b349ca040f1a3f4913637f7a97e18b67cf835c3) · [UI Designer](desktop/UI-DESIGNER.md) · [Verification results](quality/UI-RESULTS.md)
 
 - Add an offline designer for JSON UI, DDUI and traditional forms. Include template selection, responsive layouts, property editing, generated code and local simulations.
 - Add reviewed pack changes, per-design recovery drafts, project backups and a guided checkout graph. Preserve unsupported scripts and original JSONC when unchanged.
 - Keep temporary Chromium `.crswap` files out of Dash and Live Sync. Preserve the original file while its writer is active.
-- Test the paired build with Android Beta 16. [Release notes](desktop/UI-DESIGNER.md) · [Compatibility](quality/UI-RESULTS.md)
+- Share editable `.brproject` backups with [Android Beta 16](https://github.com/mexux0711-cyber/Bridge-Movile/releases/download/v2.7.54-beta16/SuperiorBridge-2.7.54-beta16.apk). The [five examples](https://github.com/mexux0711-cyber/Bridge-Movile/raw/refs/heads/main/examples/SuperiorBridge-UI-Designer-examples.zip) include project backups, templates and compiled add-ons.
 
 ## 0.1.0-beta.1 r5 · Windows x64 · 29 December 2026
 
-[Download Windows r5](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) · [Build source](https://github.com/mexux0711-cyber/Bridge-PC/commit/cd2d504f29d51d6c52bad5559505f21a862a4af7) · [Windows setup](desktop/LIVE.md) · [Verification results](quality/LIVE-RESULTS.md)
+Superseded by r6. [Build source](https://github.com/mexux0711-cyber/Bridge-PC/commit/cd2d504f29d51d6c52bad5559505f21a862a4af7) · [Windows setup](desktop/LIVE.md) · [Verification results](quality/LIVE-RESULTS.md)
 
 - Add [Minecraft Live Sync](quality/LIVE-SYNC.md) with explicit UUID matching, first-sync previews, incremental writes, recovery and a local history.
 - Compile saved project content in an isolated Dash worker. Support manual, on-save, project-refresh and watch triggers.

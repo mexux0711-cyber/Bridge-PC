@@ -6,21 +6,34 @@
 
 Create Minecraft Bedrock add-ons on Windows with Superior Bridge. The editor, workshop and schemas work offline. This desktop edition shares its editor with the [Android project](https://github.com/mexux0711-cyber/Bridge-Movile).
 
-**Having trouble installing on Android?** The optional [Android installation diagnostics](android-diagnostics/) tool explains installer codes offline and can run a read-only device check with the owner's permission. The Windows editor works without ADB. [Download the Windows checker](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-Android-Diagnostics.zip).
+## Public downloads · Windows x64 · 0.1.0 Beta 1 · r6
 
-## UI Designer · Review · Windows Beta 1 r6
+Choose the installer to update Superior Bridge or the ZIP to run the portable edition.
 
-Choose **Create → UI Designer** for an experience HUD, a shop or per-player settings. Edit the layout, try the controls in Preview and inspect the files before saving. Use a complete `.brproject` to move the design to Android Beta 16. These builds are awaiting review. The download links below still refer to the public builds.
+[**Download the installer**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r6-setup.exe) · [**Portable ZIP**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r6-portable.zip) · [Checksums](desktop/UI-DESIGNER.md) · [Release notes](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1)
 
-[Start here](quality/UI-DESIGNER.md) · [Five sample projects](quality/UI-EXCHANGE.md) · [Checks and limits](quality/UI-RESULTS.md) · [Candidate notes](desktop/UI-DESIGNER.md)
+Use Windows 10 or 11 x64 with .NET Framework 4.8 and the [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). These beta executables do not have an Authenticode signature. Windows may show an unknown publisher warning.
 
-## Minecraft Live Sync · Windows Beta 1 r5
+- **The installer** adds Superior Bridge to the current user's Start menu. Remove it from Installed apps.
+- **Portable ZIP** needs no setup. Extract the entire folder and open **BridgePC.exe**. Keep the support files beside the executable.
+
+Both downloads were built from [the same source commit](https://github.com/mexux0711-cyber/Bridge-PC/commit/3b349ca040f1a3f4913637f7a97e18b67cf835c3).
+
+## UI Designer
+
+Open a project and press **Ctrl+Alt+U** or choose **Create → UI Designer**. Start with an experience bar, an interactive shop or per-player settings. Try the controls in **Preview** and review the generated files before saving. Preview uses sample data. Check the result in a separate Bedrock world.
+
+[Download five examples (ZIP)](https://github.com/mexux0711-cyber/Bridge-Movile/raw/refs/heads/main/examples/SuperiorBridge-UI-Designer-examples.zip) · [First design](quality/UI-DESIGNER.md) · [Example walkthroughs](quality/UI-EXCHANGE.md) · [Checks and limits](quality/UI-RESULTS.md)
+
+To continue editing on [Android Beta 16 (APK)](https://github.com/mexux0711-cyber/Bridge-Movile/releases/download/v2.7.54-beta16/SuperiorBridge-2.7.54-beta16.apk), save your work and transfer the complete `.brproject` backup. Use the compiled `.mcaddon` to try it in Minecraft.
+
+## Minecraft Live Sync
 
 Save your project, open **Projects → Link to Minecraft** and choose Bedrock or Preview. Check the pack UUIDs and file changes before selecting **Back up and sync**. You can then enable **Synchronize on Save**. Use **Ctrl+Alt+M** to open the panel and **Ctrl+Alt+Y** to preview changes. [Guide](quality/LIVE-SYNC.md) · [Checks and limits](quality/LIVE-RESULTS.md).
 
 ## Checking your add-on
 
-Windows r5 and [Android Beta 15](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta15) share the same Bedrock validation rules. To switch devices, save your work and export a `.brproject` backup.
+Windows r6 and Android Beta 16 share the same Bedrock validation rules.
 
 Save your files, then open **Review → Project Diagnostics**. Check the suggested edits before applying a fix. For example, a block in format 1.26.20 or later needs a tag list such as `["dr:wood"]`. The same component on an item or biome keeps its nested list.
 
@@ -28,22 +41,13 @@ Save your files, then open **Review → Project Diagnostics**. Check the suggest
 
 [Windows setup](desktop/LIVE.md) · [Diagnostics and logs](quality/GUIDE.md) · [Bedrock validation tests](quality/RESULTS.md) · [Component changes](changes/BEDROCK.md)
 
-## Public downloads · Windows x64 · 0.1.0 Beta 1 · r5
+## Updating Superior Bridge or Bridge PC
 
-Choose the installer to update Superior Bridge or the ZIP to run the portable edition.
+Close the editor and run the r6 installer under the same Windows account. It updates the existing installation in place. Look for **Superior Bridge** in Start. Your projects, settings and personal templates stay in the same profile. If you use the portable edition, extract the ZIP into a new folder and run **BridgePC.exe**.
 
-[**Download the installer**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r5-setup.exe) · [**Portable ZIP**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r5-portable.zip) · [Release notes and checksums](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1)
+## Optional Android installation checker
 
-Use Windows 10 or 11 x64 with .NET Framework 4.8 and the [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). These beta executables do not have an Authenticode signature. Windows may show an unknown publisher warning.
-
-- **The installer** adds Superior Bridge to the current user's Start menu. Remove it from Installed apps.
-- **Portable ZIP** needs no setup. Extract the entire folder and open **BridgePC.exe**. Keep the support files beside the executable.
-
-Both downloads were built from [the same source commit](https://github.com/mexux0711-cyber/Bridge-PC/commit/cd2d504f29d51d6c52bad5559505f21a862a4af7).
-
-### Updating Superior Bridge or Bridge PC
-
-Close the editor and run the r5 installer under the same Windows account. It updates the existing installation in place. Look for **Superior Bridge** in Start. Your projects, settings and personal templates stay in the same profile. If you use the portable edition, extract the ZIP into a new folder and run **BridgePC.exe**.
+[Download the Windows checker](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-Android-Diagnostics.zip) to look up Android installer codes offline. The [optional device check](android-diagnostics/) requires the owner's permission. The checker compares installed versions with Android Beta 15 (code 16). A higher version is expected for Beta 16 (code 17). The Windows editor works without ADB.
 
 ## Import and repair scripts
 
@@ -61,6 +65,7 @@ Both distributions use the same local profile on this Windows account, under `%L
 
 | Shortcut | Action |
 | --- | --- |
+| Ctrl+Alt+U | Open UI Designer in a project |
 | Alt+1, Alt+2, Alt+3, Alt+4 | Create, Projects, Nodes, Review |
 | Alt+0, then arrow keys | Focus and navigate the toolbar |
 | Ctrl+Alt+O, Ctrl+Alt+I, Ctrl+Alt+S | Connect a folder, open a backup, save a backup |
