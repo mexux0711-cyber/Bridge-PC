@@ -59,8 +59,8 @@ async function backup(){
  status(tr('Elige dónde guardar la copia en Android.'));
 }
 function importButton(parent){
- const picker=el(parent,'input','');picker.type='file';picker.hidden=true;
- // Use the generic Android document picker: some providers mark .brproject as ZIP.
+ const picker=el(parent,'input','');picker.type='file';picker.accept='.brproject';picker.hidden=true;
+ // The Android picker keeps archive MIME types open and checks the selected name.
  picker.onchange=async()=>{
   const file=picker.files?.[0];picker.value='';
   if(!file||!parent.isConnected||!dialog.open)return;

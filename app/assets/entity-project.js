@@ -185,71 +185,256 @@ function register(c,path,doc){
  for(const [id,clip] of entries(doc.animations))put(c.clips,id,clip);
 }
 export const pngPaths=c=>[...c.handles.keys(),...c.added.keys()].filter(isPng).map(p=>p.slice(3,-4));
+const MiB=1024*1024;
+export const pickerTypes={mixed:'.geo.json,.animation.json,.png',geometry:'.geo.json',animation:'.animation.json',texture:'image/png,.png'};
+// The project scanner and the JSONC edit planner are bounded at 2 MiB. Keep
+// that limit for JSON. The journal has 32 MiB for new resources AND old files.
+export function importLimits(memory=globalThis.navigator?.deviceMemory){
+ const roomy=Number.isFinite(memory)&&memory>=4;
+ return {count:roomy?256:128,total:(roomy?28:24)*MiB,json:F.limit.one,png:(roomy?8:2)*MiB,pixels:(roomy?4:2)*MiB};
+}
 export async function readBytes(c,p){
  if(!F.valid(p))conflict(p);
  if(c.added.has(p))return c.added.get(p);
  const h=c.handles.get(p);
  if(!h)return null;
  const file=await h.getFile();
- if(file.size>(isPng(p)?F.limit.one:8*1024*1024))fail('Choose a smaller file.','Elige un archivo más pequeño.',p);
+ if(file.size>8*MiB)fail('Choose a smaller file.','Elige un archivo más pequeño.',p);
  return new Uint8Array(await file.arrayBuffer());
 }
 export function safePNG(bytes){
  if(bytes?.length<33||!bytes||![137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v))return false;
  const d=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+ if(d.getUint32(8)!==13||d.getUint32(12)!==0x49484452)return false;
  const w=d.getUint32(16),h=d.getUint32(20);
- return w>0&&h>0&&w<=2048&&h<=2048&&w*h<=2097152;
+ return w>0&&h>0&&w<=2048&&h<=2048&&w*h<=importLimits().pixels;
 }
 export async function image(bytes){
- if(!safePNG(bytes))fail('Choose a valid PNG up to 2048 pixels and 2 megapixels.','Elige un PNG válido de hasta 2048 píxeles y 2 megapíxeles.');
+ if(!safePNG(bytes))fail('Check the PNG file and its dimensions.','Revisa el PNG y sus dimensiones.','2048 px · '+importLimits().pixels/MiB+' Mpx');
  const img=new Image(),url=URL.createObjectURL(new Blob([bytes],{type:'image/png'}));
- try{img.src=url;await img.decode();return img}
+ try{
+  img.src=url;await img.decode();
+  const dimensions=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  if(img.naturalWidth!==dimensions.getUint32(16)||img.naturalHeight!==dimensions.getUint32(20))throw Error('PNG');
+  return img;
+ }
  catch{fail('Cannot decode this PNG.','No se puede leer este PNG.')}
  finally{URL.revokeObjectURL(url)}
 }
-export async function importFiles(c,files){
+function checkAbort(signal){
+ if(signal?.aborted)throw new DOMException('Cancelled','AbortError');
+}
+function sourceType(name){
+ return /\.geo\.json$/i.test(name)?'geometry':/\.animation\.json$/i.test(name)?'animation':/\.png$/i.test(name)?'texture':'';
+}
+function requireBatch(count,size,limits){
+ if(count>limits.count||size>limits.total){
+  const msg=t('Import limit','Límite de importación')+' · '+limits.count+' '+t('files','archivos')+' · '+limits.total/MiB+' MiB';
+  throw Object.assign(Error(msg),{entity:true});
+ }
+}
+function resourceName(name,type){
+ const folder={geometry:'models/entity',animation:'animations',texture:'textures/entity'}[type];
+ // JSON resources keep their complete original names. Bedrock texture
+ // references have a smaller alphabet. Preserve the source label in the draft.
+ if(type==='texture'){
+  let base=name.slice(0,-4);
+  if(!/^[\w][\w.-]*$/.test(base)||base.includes('..'))base=CreationFiles.slug(base)||'skin';
+  name=(F.valid(base+'.png')?base:'skin_'+base)+'.png';
+ }
+ return 'RP/'+folder+'/'+name;
+}
+const portableKey=p=>p.normalize('NFC').toUpperCase();
+function nextPath(initial,used){
+ const suffix=initial.match(/(?:\.geo|\.animation)?\.\w+$/i)[0];
+ let p=initial;
+ for(let i=1;used.has(portableKey(p));i++){
+  p=initial.slice(0,-suffix.length)+'_'+i+suffix;
+  if(!F.valid(p))fail('Choose a shorter filename.','Elige un nombre más corto.',initial);
+ }
+ return p;
+}
+const byteLength=data=>typeof data==='string'?new TextEncoder().encode(data).length:data.byteLength;
+export async function importFiles(c,files,{kind='mixed',signal,progress=()=>{},sources={}}={}){
+ const labels={...sources};
  const additions=new Map(),copy={...c,geos:new Map(c.geos),clips:new Map(c.clips),duplicates:new Set(c.duplicates)};
- const result={geos:[],clips:[],textures:[]};
+ const result={geos:[],clips:[],textures:[]},limits=importLimits();
  const batch=[...files];
- if(!batch.length||batch.length>128||batch.reduce((n,f)=>n+f.size,0)>24*1024*1024)fail('Select up to 128 files and 24 MB.','Selecciona hasta 128 archivos y 24 MB.');
- for(const f of batch){
-  if(!F.valid(f.name)||f.name.includes('/')||f.size>F.limit.one)fail('Check the filename and 2 MB size limit.','Revisa el nombre y el límite de 2 MB.',f.name);
-  const png=/\.png$/i.test(f.name),geo=/\.geo\.json$/i.test(f.name);
-  if(!png&&!geo&&!/\.animation\.json$/i.test(f.name))fail('Select .geo.json, .animation.json or PNG files.','Elige archivos .geo.json, .animation.json o PNG.',f.name);
-  const folder=png?'textures/entity':geo?'models/entity':'animations';
-  const stem=CreationFiles.slug(f.name.replace(/(?:\.geo|\.animation)?\.\w+$/i,''))||'model';
-  const suffix=png?'.png':geo?'.geo.json':'.animation.json';
-  let i=0,p;
-  do{p='RP/'+folder+'/'+stem+(i?'_'+i:'')+suffix;i++}while(c.handles.has(p)||c.docs.has(p)||c.added.has(p)||additions.has(p));
-  const data=new Uint8Array(await f.arrayBuffer());
-  if(png){await image(data);result.textures.push(p.slice(3,-4));additions.set(p,data);continue}
-  const text=F.decode(data),doc=decode(text);
-  if(!doc||!doc.format_version||!(geo?list(doc['minecraft:geometry']).length:entries(doc.animations).length))
-   fail('Expected a Bedrock model or animation file with a format version.','Se esperaba un modelo o una animación de Bedrock con versión.',f.name);
-  if(geo){
+ if(!batch.length)fail('No files selected.','No se seleccionaron archivos.');
+ requireBatch(batch.length,batch.reduce((n,f)=>n+f.size,0),limits);
+ const used=new Map();
+ for(const p of [...c.handles.keys(),...c.docs.keys(),...c.blocked,...c.added.keys()])used.set(portableKey(p),p);
+ let size=0;
+ for(const value of c.added.values())size+=byteLength(value);
+ const unique=(group,id)=>{if(!group.includes(id))group.push(id)};
+ for(const [index,f] of batch.entries()){
+  checkAbort(signal);
+  if(!F.valid(f.name)||f.name.includes('/')||/^(?:com|lpt)[¹²³](?:\.|$)/i.test(f.name))
+   fail('Check the filename.','Revisa el nombre del archivo.',f.name);
+  const type=sourceType(f.name);
+  if(!type||kind!=='mixed'&&kind!==type)
+   fail('Choose a compatible file.','Elige un archivo compatible.',f.name+' · '+pickerTypes[kind]);
+  const png=type==='texture',geo=type==='geometry',max=png?limits.png:limits.json;
+  if(!Number.isSafeInteger(f.size)||f.size<=0)fail('The file is empty or unavailable.','El archivo está vacío o no está disponible.',f.name);
+  if(f.size>max)fail('File too large.','Archivo demasiado grande.',f.name+' · '+max/MiB+' MiB');
+  progress(index+1,batch.length,f.name);
+  if(index%8===0)await new Promise(ok=>setTimeout(ok,0));
+  checkAbort(signal);
+  let data;
+  try{data=new Uint8Array(await f.arrayBuffer())}
+  catch{fail('Could not read the file. Check access and try again.','No se pudo leer el archivo. Revisa el acceso e inténtalo de nuevo.',f.name)}
+  checkAbort(signal);
+  if(data.length!==f.size)fail('The file was not read completely.','No se leyó el archivo completo.',f.name);
+  let text,doc;
+  if(!png){
+   try{text=F.decode(data);doc=decode(text)}catch{}
+   if(typeof doc?.format_version!=='string'||!/^\d+\.\d+\.\d+$/.test(doc.format_version)||
+      (geo?!list(doc['minecraft:geometry']).length||doc.animations!==undefined:
+       !entries(doc.animations).length||doc['minecraft:geometry']!==undefined))
+    fail('Expected a Bedrock model or animation file with a format version.','Se esperaba un modelo o una animación de Bedrock con versión.',f.name);
+  }
+  const initial=resourceName(f.name,type);
+  const candidates=new Set([used.get(portableKey(initial)),...Object.keys(labels).filter(p=>labels[p]===f.name)]);
+  let existing;
+  for(const path of candidates){
+   if(!path||sourceType(path)!==type)continue;
+   const pending=additions.get(path)??c.added.get(path);
+   if(png){
+    if(!path.endsWith('.png'))continue;
+    const bytes=pending??await readBytes(c,path);
+    if(bytes&&F.dataEqual(bytes,data)){existing=path;break}
+   }else if((pending??c.files.get(actual(c,path)))===text){existing=path;break}
+  }
+  const p=existing||nextPath(initial,used);
+  if(!existing)requireBatch(c.added.size+additions.size+1,size+=data.length,limits);
+  if(png){
+   await image(data);unique(result.textures,p.slice(3,-4));
+  }else if(geo){
    for(const g of doc['minecraft:geometry']){
     const err=A.validateGeometry(g).find(v=>v.level==='error');
     if(err)fail(...err.message,f.name);
-    result.geos.push(g.description.identifier);
+    const id=g.description.identifier;
+    if(!/^geometry\.[\w.:/-]+$/.test(id)||id.includes('..'))fail('Invalid geometry identifier.','Identificador de geometría no válido.',f.name);
+    unique(result.geos,id);
    }
   }else{
    for(const [id,clip] of entries(doc.animations)){
-    if(!/^animation\.[a-z0-9_.-]+$/i.test(id)||!obj(clip)||clip.bones!==undefined&&!obj(clip.bones))
+    if(!/^animation\.[a-z0-9_.-]+$/i.test(id)||id.includes('..')||!obj(clip)||clip.bones!==undefined&&!obj(clip.bones))
      fail('Invalid animation.','Animación no válida.',id);
-    result.clips.push(id);
+    unique(result.clips,id);
    }
   }
-  register(copy,p,doc);
+  if(!existing){
+   if(!png)register(copy,p,doc);
+   additions.set(p,png?data:text);used.set(portableKey(p),p);labels[p]=f.name;
+  }
   if(copy.duplicates.size>c.duplicates.size||[...result.geos,...result.clips].some(id=>copy.duplicates.has(id)))
    fail('An identifier already exists. Select the project resource instead.','Ya existe un identificador. Selecciona el recurso del proyecto.',f.name);
-  additions.set(p,text);
  }
+ checkAbort(signal);
+ Object.assign(sources,labels);
  c.geos=copy.geos;c.clips=copy.clips;
  for(const [p,v] of additions)c.added.set(p,v);
  return result;
 }
 
 const slots=['idle','walk','run','attack','hurt','death','fly','swim','sit','custom'];
+
+export function missingBones(c,m,key){
+ const geo=modelFor(c,m);
+ if(!geo)return [];
+ const names=new Set(list(geo.bones).flatMap(b=>typeof b?.name==='string'?[b.name.toLowerCase()]:[]));
+ return entries(animationFor(c,key)?.bones).map(([id])=>id).filter(id=>!names.has(id.toLowerCase()));
+}
+// This small record travels with undo and the unsaved draft only. In particular,
+// "None" is an intentional assignment, not an empty slot to fill on the next pick.
+export function bindings(m){
+ return m.imports??={sources:{},manual:{},choices:{},textures:[],clips:[]};
+}
+export function assign(m,slot,value){
+ const state=bindings(m);
+ state.manual[slot]=true;
+ delete state.choices[slot];
+ if(slot==='texture'||slot==='geometry')m[slot]=value;
+ else if(value)m.animationSlots[slot]=value;
+ else delete m.animationSlots[slot];
+}
+function choose(ids,rank){
+ let best=-1,choice;
+ for(const id of ids){
+  const weight=rank(id);
+  if(weight>best){best=weight;choice=id}
+  else if(weight===best)choice=undefined;
+ }
+ return choice;
+}
+const stem=name=>CreationFiles.slug(F.base(name||'').replace(/(?:\.geo|\.animation)?\.(png|json)$/i,''));
+function links(c,model){
+ return c.clients.filter(row=>row.doc[rp]?.description?.geometry?.default===model).map(row=>row.doc[rp].description);
+}
+export function associate(c,m,result={},previous=null){
+ const state=bindings(m),{manual,choices,sources}=state;
+ const unique=(a,b)=>[...new Set([...a,...(b||[])])];
+ state.textures=unique(state.textures,result.textures);
+ state.clips=unique(state.clips,result.clips);
+ const file=path=>stem(sources[path]||path);
+ const modelKey=id=>CreationFiles.slug(id.split('.').at(-1));
+ const textureKey=id=>file('RP/'+id+'.png');
+ const modelFile=id=>file(c.geos.get(id)?.path);
+ const hasInput=(result.geos?.length||result.textures?.length||result.clips?.length);
+ if(result.geos?.length)choices.geometry=result.geos;
+ if(choices.geometry&&hasInput){
+  const key=textureKey(m.texture),matches=new Set(state.textures.map(textureKey));
+  const model=choose(choices.geometry,id=>{
+   const name=modelKey(id);
+   return (name===m.slug&&m.slug?8:0)+(key===name?4:0)+(matches.has(name)?2:0)+(name===modelFile(id)?1:0);
+  });
+  if(model){m.geometry=model;delete choices.geometry}
+ }
+ const model=m.geometry,builtIn=model.startsWith('@');
+ const keys=new Set([modelKey(model),modelFile(model)].filter(Boolean));
+ const clients=links(c,model);
+ if(result.textures?.length)choices.texture=result.textures;
+ if(choices.texture){
+  const selected=choose(choices.texture,id=>
+   (clients.some(d=>d.textures?.default===id)?8:0)+(!builtIn&&keys.has(textureKey(id))?4:0)+(textureKey(id)===m.slug?2:0));
+  if(selected){m.texture=selected;delete choices.texture}
+ }
+ // New geometry may arrive after the texture or animation. Never replace a
+ // selected clip, an existing actor's bindings or an explicitly removed clip.
+ const choicesBySlot=new Map();
+ for(const id of state.clips){
+  const words=id.toLowerCase().split(/[._-]/);
+  const slot=words.reverse().find(k=>k!=='custom'&&slots.includes(k));
+  if(!slot)continue;
+  if(!choicesBySlot.has(slot))choicesBySlot.set(slot,[]);
+  choicesBySlot.get(slot).push(id);
+ }
+ for(const slot of slots){
+  const current=m.animationSlots[slot];
+  if(manual[slot]||previous||current&&!current.startsWith('@'))continue;
+  // Only drop the starter rig's own untouched examples. An explicit selection
+  // of a starter clip has the same protection as a clip from an external file.
+  if(!builtIn&&current?.startsWith('@'))delete m.animationSlots[slot];
+  const opts=choicesBySlot.get(slot);
+  if(!opts){
+   if(!previous&&builtIn&&!hasInput&&slot!=='custom'){
+    const base=model==='@golem'?{walk:'@march'}:{idle:'@idle',walk:'@walk'};
+    if(base[slot])m.animationSlots[slot]=base[slot];
+    else if(current?.startsWith('@'))delete m.animationSlots[slot];
+   }
+   continue;
+  }
+  const clip=choose(opts,id=>{
+   const name=id.split('.').at(-2),path=c.clips.get(id)?.path;
+   return (clients.some(d=>d.animations?.[slot]===id)?16:0)+(!builtIn&&!missingBones(c,m,id).length?8:0)+
+    (!builtIn&&keys.has(CreationFiles.slug(name))?4:0)+(!builtIn&&keys.has(file(path))?2:0)+(name===m.slug?1:0);
+  });
+  if(clip){m.animationSlots[slot]=clip;delete choices[slot]}
+  else choices[slot]=opts;
+ }
+}
+
 export function fresh(c,template){
  const namespace=CreationFiles.slug(c.pr.config.get().namespace)||'studio';
  const golem=template==='golem';
@@ -332,17 +517,17 @@ export function inspect(c,m,previous){
  const error=(en,es)=>issues.push({level:'error',message:[en,es]});
  if(m.effects.interaction&&(m.effects.interaction.sound||m.effects.interaction.particle)&&!m.interact)
   error('Enable item interaction before adding its effect.','Activa la interacción con objetos antes de añadir su efecto.');
+ if(Object.keys(m.imports?.choices||{}).length)error('Choose the matching resources before saving.','Elige los recursos correspondientes antes de guardar.');
  const geo=modelFor(c,m);
  if(geo)issues.push(...A.validateGeometry(geo));
  else if(!previous||previous.m.geometry!==m.geometry)error('Choose an available model.','Elige un modelo disponible.');
  else warn('The geometry may come from another pack.','La geometría puede proceder de otro paquete.');
  if(geo){
-  const bones=new Set(list(geo.bones).flatMap(x=>typeof x?.name==='string'?[x.name.toLowerCase()]:[]));
   for(const [slot,key] of entries(m.animationSlots)){
    if(!key)continue;
    const clip=animationFor(c,key);
    if(!clip&&previous?.m.animationSlots[slot]!==key)error('Missing animation · '+key,'Falta la animación · '+key);
-   const missing=entries(clip?.bones).map(([key])=>key).filter(x=>!bones.has(x.toLowerCase()));
+   const missing=missingBones(c,m,key);
    if(missing.length)warn(slot+' · Missing bones · '+missing.join(', '),slot+' · Faltan huesos · '+missing.join(', '));
   }
  }
@@ -540,7 +725,7 @@ export function prepare(c,m,previous){
   fail('This texture is missing. Select a PNG.','Falta esta textura. Selecciona un PNG.',m.texture);
  for(const v of m.variants)if(!pngPaths(c).includes(v)&&!old?.variants.includes(v))conflict(v);
  for(const [p,data] of c.added){
-  if(!isPng(p)&&!/^RP\/(?:models\/entity|animations)\/[\w-]+\.(?:geo|animation)\.json$/.test(p))conflict(p);
+  if(!isPng(p)&&!/^RP\/(?:models\/entity|animations)\/[^/]+\.(?:geo|animation)\.json$/i.test(p))conflict(p);
   write(p,data);
  }
  if(m.spawnable&&m.eggImage){
@@ -607,7 +792,8 @@ export async function commit(c,rows){
 export function templateRow(c,m,title){
  const slug=CreationFiles.slug(title),path=meta+'/template-'+slug+'.json';
  if(!slug||!title.trim()||title.length>60||c.files.has(path))conflict(path);
- const value={format:'superior-entity-template/1',title,model:{...m,name:'',slug:''}};
+ const {imports,...model}=m;
+ const value={format:'superior-entity-template/1',title,model:{...model,name:'',slug:''}};
  return {path,label:path,before:null,text:json(value)};
 }
 export const projectPath=actual;
@@ -625,6 +811,9 @@ export function fromTemplate(c,input){
  m.variants=list(input.variants).filter(x=>typeof x==='string');
  for(const [k,v] of entries(input.effects))if(['spawn','movement','attack','death','idle','hurt','interaction'].includes(k)&&obj(v))m.effects[k]=v;
  m.animationSlots=Object.fromEntries(entries(input.animationSlots).filter(([k,v])=>slots.includes(k)&&typeof v==='string'));
+ // A template carries both positive choices and intentional empty slots.
+ for(const k of slots)bindings(m).manual[k]=true;
+ bindings(m).manual.texture=true;
  return m;
 }
 // Drafts, including uncommitted imports, never enter web storage or pack output.

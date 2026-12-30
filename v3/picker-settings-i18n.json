@@ -1,0 +1,178 @@
+{
+  "Preguntar siempre": {
+    "en": "Always ask",
+    "pt": "Sempre perguntar",
+    "fr": "Toujours demander",
+    "de": "Immer fragen",
+    "ru": "Всегда спрашивать",
+    "zh": "每次询问"
+  },
+  "Explorar archivos": {
+    "en": "Browse files",
+    "pt": "Explorar arquivos",
+    "fr": "Parcourir les fichiers",
+    "de": "Dateien durchsuchen",
+    "ru": "Обзор файлов",
+    "zh": "浏览文件"
+  },
+  "Seleccionar con otra aplicación": {
+    "en": "Choose with another app",
+    "pt": "Escolher com outro aplicativo",
+    "fr": "Choisir avec une autre application",
+    "de": "Mit anderer App auswählen",
+    "ru": "Выбрать в другом приложении",
+    "zh": "用其他应用选择"
+  },
+  "Elegir desde la galería": {
+    "en": "Choose from gallery",
+    "pt": "Escolher na galeria",
+    "fr": "Choisir dans la galerie",
+    "de": "Aus Galerie auswählen",
+    "ru": "Выбрать из галереи",
+    "zh": "从图库选择"
+  },
+  "Ajustes de importación": {
+    "en": "Import settings",
+    "pt": "Ajustes de importação",
+    "fr": "Paramètres d’importation",
+    "de": "Importeinstellungen",
+    "ru": "Настройки импорта",
+    "zh": "导入设置"
+  },
+  "Importar archivos": {
+    "en": "Import files",
+    "pt": "Importar arquivos",
+    "de": "Dateien importieren",
+    "fr": "Importer des fichiers",
+    "ru": "Импортировать файлы",
+    "zh": "导入文件"
+  },
+  "Volver a intentar": {
+    "en": "Try again",
+    "pt": "Tentar novamente",
+    "fr": "Réessayer",
+    "de": "Erneut versuchen",
+    "ru": "Повторить",
+    "zh": "重试"
+  },
+  "Seleccionar varios archivos": {
+    "en": "Select multiple files",
+    "pt": "Selecionar vários arquivos",
+    "fr": "Sélectionner plusieurs fichiers",
+    "de": "Mehrere Dateien auswählen",
+    "ru": "Выбрать несколько файлов",
+    "zh": "选择多个文件"
+  },
+  "Mostrar todos los archivos": {
+    "en": "Show all files",
+    "pt": "Mostrar todos os arquivos",
+    "fr": "Afficher tous les fichiers",
+    "de": "Alle Dateien anzeigen",
+    "ru": "Показать все файлы",
+    "zh": "显示所有文件"
+  },
+  "Recordar mi elección": {
+    "en": "Remember my choice",
+    "pt": "Lembrar minha escolha",
+    "fr": "Mémoriser mon choix",
+    "de": "Auswahl merken",
+    "ru": "Запомнить мой выбор",
+    "zh": "记住我的选择"
+  },
+  "Los archivos de otras aplicaciones se abren como copias. Usa Guardar como para conservar los cambios.": {
+    "en": "Files from other apps open as copies. Use Save As to keep your changes.",
+    "pt": "Arquivos de outros aplicativos abrem como cópias. Use Salvar como para manter as mudanças.",
+    "fr": "Les fichiers des autres applications s’ouvrent en copie. Utilisez Enregistrer sous pour conserver vos modifications.",
+    "de": "Dateien aus anderen Apps öffnen sich als Kopien. Nutze Speichern unter, um Änderungen zu behalten.",
+    "ru": "Файлы из других приложений открываются как копии. Используйте «Сохранить как», чтобы сохранить изменения.",
+    "zh": "其他应用中的文件会以副本打开。使用“另存为”保留更改。"
+  },
+  "Leyendo archivos…": {
+    "en": "Reading files…",
+    "pt": "Lendo arquivos…",
+    "fr": "Lecture des fichiers…",
+    "de": "Dateien werden gelesen…",
+    "ru": "Чтение файлов…",
+    "zh": "正在读取文件…"
+  },
+  "No se concedió acceso de lectura. Elige el archivo de nuevo.": {
+    "en": "Read access was denied. Choose the file again.",
+    "pt": "Sem acesso de leitura. Escolha o arquivo novamente.",
+    "fr": "Accès en lecture refusé. Sélectionnez à nouveau le fichier.",
+    "de": "Kein Lesezugriff. Wähle die Datei erneut aus.",
+    "ru": "Нет доступа для чтения. Выберите файл снова.",
+    "zh": "没有读取权限。请重新选择文件。"
+  },
+  "No se puede abrir este proveedor. Prueba con otra aplicación.": {
+    "en": "This provider is unavailable. Try another app.",
+    "pt": "Provedor indisponível. Tente outro aplicativo.",
+    "fr": "Ce fournisseur est indisponible. Essayez une autre application.",
+    "de": "Anbieter nicht verfügbar. Versuche eine andere App.",
+    "ru": "Источник недоступен. Попробуйте другое приложение.",
+    "zh": "此来源不可用。请尝试其他应用。"
+  },
+  "No hay espacio suficiente para la copia. Libera espacio y vuelve a intentarlo.": {
+    "en": "Not enough space for a copy. Free some space and try again.",
+    "pt": "Sem espaço para a cópia. Libere espaço e tente de novo.",
+    "fr": "Espace insuffisant pour la copie. Libérez de l’espace et réessayez.",
+    "de": "Zu wenig Platz für die Kopie. Gib Speicher frei und versuche es erneut.",
+    "ru": "Недостаточно места для копии. Освободите место и повторите попытку.",
+    "zh": "没有足够空间创建副本。请释放空间并重试。"
+  },
+  "La selección es demasiado grande. Elige menos archivos o archivos más pequeños.": {
+    "en": "This selection is too large. Choose fewer or smaller files.",
+    "pt": "A seleção é grande demais. Escolha menos arquivos ou arquivos menores.",
+    "fr": "La sélection est trop volumineuse. Choisissez moins de fichiers ou des fichiers plus petits.",
+    "de": "Auswahl zu groß. Wähle weniger oder kleinere Dateien.",
+    "ru": "Слишком большой объём. Выберите меньше файлов или файлы меньшего размера.",
+    "zh": "所选内容过大。请选择更少或更小的文件。"
+  },
+  "Hay nombres repetidos. Cambia uno de los nombres o importa por separado.": {
+    "en": "Some files have the same name. Rename one or import them separately.",
+    "pt": "Há nomes repetidos. Renomeie um arquivo ou importe separadamente.",
+    "fr": "Certains fichiers ont le même nom. Renommez-en un ou importez-les séparément.",
+    "de": "Dateien haben denselben Namen. Benenne eine um oder importiere sie einzeln.",
+    "ru": "Имена совпадают. Переименуйте файл или импортируйте по отдельности.",
+    "zh": "文件名重复。请重命名或分别导入。"
+  },
+  "El nombre no es válido. Guarda una copia con otro nombre.": {
+    "en": "Invalid file name. Save a copy under another name.",
+    "pt": "Nome inválido. Salve uma cópia com outro nome.",
+    "fr": "Nom de fichier invalide. Enregistrez une copie sous un autre nom.",
+    "de": "Ungültiger Dateiname. Speichere eine Kopie unter einem anderen Namen.",
+    "ru": "Недопустимое имя. Сохраните копию под другим именем.",
+    "zh": "文件名无效。请将副本另存为其他名称。"
+  },
+  "El archivo está dañado o incompleto. Prueba con otra copia.": {
+    "en": "This file is damaged or incomplete. Try another copy.",
+    "pt": "Arquivo danificado ou incompleto. Tente outra cópia.",
+    "fr": "Fichier endommagé ou incomplet. Essayez une autre copie.",
+    "de": "Datei beschädigt oder unvollständig. Versuche eine andere Kopie.",
+    "ru": "Файл повреждён или неполный. Попробуйте другую копию.",
+    "zh": "文件损坏或不完整。请尝试其他副本。"
+  },
+  "Este tipo de archivo no es compatible con la herramienta. Elige otro.": {
+    "en": "This tool cannot use this file type. Choose another file.",
+    "pt": "A ferramenta não aceita esse tipo de arquivo. Escolha outro.",
+    "fr": "Ce type de fichier est incompatible. Choisissez un autre fichier.",
+    "de": "Dieses Werkzeug unterstützt den Dateityp nicht. Wähle eine andere Datei.",
+    "ru": "Тип файла не поддерживается этим инструментом. Выберите другой файл.",
+    "zh": "工具不支持此文件类型。请选择其他文件。"
+  },
+  "Se interrumpió la lectura. Comprueba la conexión o elige una copia local.": {
+    "en": "Reading stopped. Check the connection or choose a local copy.",
+    "pt": "Leitura interrompida. Verifique a conexão ou escolha uma cópia local.",
+    "fr": "Lecture interrompue. Vérifiez la connexion ou choisissez une copie locale.",
+    "de": "Lesen unterbrochen. Prüfe die Verbindung oder wähle eine lokale Kopie.",
+    "ru": "Чтение прервано. Проверьте подключение или выберите локальную копию.",
+    "zh": "读取中断。请检查连接或选择本地副本。"
+  },
+  "Selección cancelada.": {
+    "en": "Selection cancelled.",
+    "pt": "Seleção cancelada.",
+    "fr": "Sélection annulée.",
+    "de": "Auswahl abgebrochen.",
+    "ru": "Выбор отменён.",
+    "zh": "已取消选择。"
+  }
+}

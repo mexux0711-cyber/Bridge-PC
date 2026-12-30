@@ -170,7 +170,7 @@ async function open(pr,initial={},back=start){
     action(main,tr('Guardar como plantilla'),()=>MobileSettingsTemplates.capture({pack,settings:S.copy(rows()),templateCredits:h.state.credits},list),'flat block');
    }
    const more=fold(main,tr('Importar y restaurar'));
-   const file=el(more,'input','');file.type='file';file.hidden=true;
+   const file=el(more,'input','');file.type='file';file.accept='.json,.jsonc,application/json';file.hidden=true;
    file.onchange=async()=>{
     try{
      const f=file.files[0];file.value='';if(!f)return;

@@ -6,6 +6,9 @@
 const {fail,parent,base,valid,key,dataEqual,limit}=ScriptFiles;
 let locked=false;
 function journal(channel){
+// A previously stored PNG must remain readable for rollback even when the
+// current device reports less memory. Other tools retain their original cap.
+const maxBytes=path=>channel[0]==='entity-designer'&&/\/textures\/(entity|items)\/[^/]+\.png$/i.test(path)?8*1024*1024:limit.one;
 const id=pr=>JSON.stringify([pr.projectPath,pr.bpUuid||pr.name,...channel]);
 const bytes=v=>typeof v==='string'?new TextEncoder().encode(v):v;
 function same(a,b){return dataEqual(bytes(a),bytes(b))}
@@ -55,7 +58,7 @@ async function current(pr,path){
   if(i===parts.length-1){
    if(found.kind!=='file')fail('conflict',path);
    const f=await found.getFile();
-   if(f.size>limit.one)fail('limit',path);
+   if(f.size>maxBytes(path))fail('limit',path);
    return new Uint8Array(await f.arrayBuffer());
   }
   if(found.kind!=='directory')fail('conflict',path);
@@ -154,7 +157,7 @@ async function commit(pr,ctx,changes,authorized=[]){
   if(before!==null&&!authorized.includes(path))fail('conflict',path);
   if(!same(before,ctx.files.has(path)?ctx.files.get(path):null))fail('changed',path);
   const after=bytes(text);
-  if(after?.length>limit.one)fail('limit',path);
+  if(after?.length>maxBytes(path))fail('limit',path);
   if(same(before,after))continue;
   size+=(before?.length||0)+(after?.length||0);
   if(size>limit.total*4||ops.length>=1024)fail('limit');

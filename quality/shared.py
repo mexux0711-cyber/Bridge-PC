@@ -5,7 +5,7 @@ ROOT=Path(__file__).resolve().parents[1]
 LOCK='quality/editor.lock.json'
 # Exclude the two native launchers, application versions, docs and signing inputs.
 PREFIXES=('app/assets/','v3/','changes/','validator/','script-update/','quality/','bedrock/')
-EXACT={'dependencies.json','community.json','beta9.cjs','beta9.py','beta9-tree.js','checks3.cjs',
+EXACT={'check_entity_import_order.py','dependencies.json','community.json','beta9.cjs','beta9.py','beta9-tree.js','checks3.cjs',
        'script-import-test.py','script-index-test.py','transfer9.py','.github/workflows/quality.yml'}
 def tracked(base):
     names=subprocess.check_output(['git','-C',str(base),'ls-files','-z'],text=True).split('\0')
@@ -17,7 +17,7 @@ def checksum(p):
     data=p.read_bytes()
     return hashlib.sha256(data if b'\0' in data else data.replace(b'\r\n',b'\n')).hexdigest()
 def snapshot(base):
-    return {'format':1,'version':'2026.12.30.2','files':{p:checksum(base/p) for p in tracked(base)}}
+    return {'format':1,'version':'2026.12.30.3','files':{p:checksum(base/p) for p in tracked(base)}}
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     modes=parser.add_mutually_exclusive_group()

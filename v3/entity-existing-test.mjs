@@ -197,3 +197,92 @@ P.setAssets(c,new Map())
 assert(!c.geos.has('geometry.mei.gust')&&!c.clips.has('animation.gust.walk'))
 assert.equal(c.files.get(client),clientFile)
 console.log('Existing JSONC, exact health edits, behavior conflicts, duplicate IDs, malformed files and staged imports passed.')
+
+// Separate pickers, wrong provider MIME types and multi-file drops use the
+// same atomic staging path. No selection order may reset an explicit slot.
+for(const first of ['clip','geometry','mixed']){
+ const {c}=await open()
+ const m=P.fresh(c,'blank')
+ Object.assign(m,{slug:'gust',name:'Gust'})
+ const rig=new File([await geo.text()],'Brísa 雪.geo.json',{type:'text/plain'})
+ const clips=new File([await motion.text()],'Brísa 雪.animation.json',{type:'application/octet-stream'})
+ async function receive(files,kind){
+  const added=await P.importFiles(c,files,{kind,sources:P.bindings(m).sources})
+  P.associate(c,m,added)
+ }
+ if(first==='mixed')await receive([clips,rig],'mixed')
+ if(first==='clip'){
+  await receive([clips],'animation')
+  P.assign(m,'walk','animation.gust.walk')
+  P.assign(m,'idle','@idle')
+  await receive([rig],'geometry')
+  assert.equal(m.animationSlots.idle,'@idle')
+ }
+ if(first==='geometry'){
+  await receive([rig],'geometry')
+  await receive([clips],'animation')
+ }
+ assert.equal(m.animationSlots.walk,'animation.gust.walk')
+ assert.equal(m.geometry,'geometry.mei.gust')
+ assert.equal(c.geos.get(m.geometry).path,'RP/models/entity/Brísa 雪.geo.json')
+ assert.equal(c.clips.get(m.animationSlots.walk).path,'RP/animations/Brísa 雪.animation.json')
+ await receive([rig,clips],'mixed')
+ assert.equal(c.added.size,2,'Identical imports should reuse staged files.')
+ P.assign(m,'walk','')
+ await receive([rig,clips],'mixed')
+ assert(!Object.hasOwn(m.animationSlots,'walk'),'Explicit None must stay empty.')
+ assert.deepEqual(Object.keys(m.imports.choices),[])
+ const clone=P.fromTemplate(c,{...m,animationSlots:{walk:'@walk'}})
+ P.associate(c,clone,{geos:[m.geometry],clips:['animation.gust.walk']})
+ assert.equal(clone.animationSlots.walk,'@walk')
+}
+{
+ const {c}=await open(),m=P.fresh(c,'blank')
+ const clips=file('twins.animation.json',{format_version:'1.8.0',animations:{
+  'animation.snow.walk':{bones:{head:{}}},'animation.wind.walk':{bones:{head:{}}}
+ }})
+ const rigs=file('twins.geo.json',{format_version:'1.16.0','minecraft:geometry':[
+  SuperiorEntityResources.model('geometry.mei.snow'),SuperiorEntityResources.model('geometry.mei.wind')
+ ]})
+ P.associate(c,m,await P.importFiles(c,[clips,rigs]))
+ assert.deepEqual(m.imports.choices.geometry,['geometry.mei.snow','geometry.mei.wind'])
+ assert.deepEqual(m.imports.choices.walk,['animation.snow.walk','animation.wind.walk'])
+ assert(P.inspect(c,m).some(v=>v.level==='error'&&v.message[0].includes('matching resources')))
+ P.assign(m,'geometry','geometry.mei.snow')
+ P.associate(c,m)
+ assert.equal(m.animationSlots.walk,'animation.snow.walk')
+ assert.deepEqual(Object.keys(m.imports.choices),[])
+ P.assign(m,'walk','animation.wind.walk')
+ const missing=file('flag.animation.json',{format_version:'1.8.0',animations:{'animation.bird.sit':{bones:{TailFeather:{},wing_r:{}}}}})
+ P.associate(c,m,await P.importFiles(c,[missing]))
+ P.assign(m,'geometry','geometry.mei.wind')
+ P.associate(c,m)
+ assert.equal(m.animationSlots.walk,'animation.wind.walk')
+ assert.deepEqual(P.missingBones(c,m,m.animationSlots.sit),['TailFeather','wing_r'])
+ assert(P.inspect(c,m).some(v=>v.level==='warning'&&v.message[0].includes('TailFeather, wing_r')))
+}
+{
+ const {c}=await open(),sources={}
+ const controller=new AbortController()
+ await assert.rejects(P.importFiles(c,[geo,motion],{
+  sources,signal:controller.signal,progress:n=>{if(n===2)controller.abort()}
+ }),err=>err.name==='AbortError')
+ assert.equal(c.added.size,0)
+ assert.deepEqual(sources,{})
+ assert(!c.geos.has('geometry.mei.gust'))
+ await assert.rejects(P.importFiles(c,[geo],{kind:'animation'}),/compatible file/)
+ await assert.rejects(P.importFiles(c,[motion],{kind:'texture'}),/compatible file/)
+ await assert.rejects(P.importFiles(c,[{name:'clip.animation.json',size:3145728}]),/too large/)
+ await assert.rejects(P.importFiles(c,[{name:'model.geo.json',size:4,arrayBuffer:()=>new ArrayBuffer(2)}]),/completely/)
+ await assert.rejects(P.importFiles(c,[geo,{name:'cloud.png',size:99,arrayBuffer(){throw Error('offline')}}],{sources}),/Check access/)
+ assert.equal(c.added.size,0)
+ assert.deepEqual(sources,{})
+ const MiB=1024*1024
+ assert.deepEqual(P.importLimits(2),{count:128,total:24*MiB,json:2*MiB,png:2*MiB,pixels:2*MiB})
+ assert.deepEqual(P.importLimits(4),{count:256,total:28*MiB,json:2*MiB,png:8*MiB,pixels:4*MiB})
+ assert.equal(P.pickerTypes.animation,'.animation.json')
+ assert.equal(P.pickerTypes.geometry,'.geo.json')
+ assert.equal(P.pickerTypes.texture,'image/png,.png')
+ assert.equal(P.pickerTypes.mixed,'.geo.json,.animation.json,.png')
+}
+console.log('Selection order, explicit slots, bone warnings, Unicode, duplicate reuse, invalid providers, cancellation and budgets passed.')

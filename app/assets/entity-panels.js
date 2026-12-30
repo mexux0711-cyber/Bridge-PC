@@ -1,7 +1,7 @@
 // Superior Bridge · IMe and Hirxs · GPL-3.0
 // Entity Designer inspector panels. All path and ID values are local to the
 // project. A preview never writes to either pack.
-import {animationFor,modelFor,readBytes,image} from './entity-project.js';
+import {animationFor,assign,missingBones,readBytes,image,importLimits} from './entity-project.js';
 
 const motions=[
  ['idle','Idle','Reposo'],['walk','Walk','Caminar'],['run','Run','Correr'],
@@ -53,25 +53,26 @@ function notes(ctx,data){
  for(const {message} of SuperiorEntityResources.limitations(data))ctx.hint(ctx.p,ctx.t(...message));
 }
 export function animation(ctx){
- const {c,m,p,t,el,button,select,row,hint,remember,render,play,importFiles}=ctx;
- button(row(p),t('Import animation','Importar animación'),()=>importFiles(),'animation-import');
+ const {c,m,p,t,el,button,select,row,hint,remember,render,play,picker}=ctx;
+ picker(p,'animation',t('Import animation','Importar animación'),'animation-import');
  hint(p,t('Choose a clip for each action. Preview plays one clip at a time. Game conditions run in Bedrock.',
   'Elige una animación para cada acción. La vista reproduce una por vez. Las condiciones se evalúan en Bedrock.'));
  const base=[['',t('None','Ninguna')],['@idle',t('Brisa · Idle','Brisa · Reposo')],
   ['@walk',t('Brisa · Walk','Brisa · Caminar')],['@march',t('Golem · March','Gólem · Marcha')]];
  const ids=unique(c.clips.keys()).filter(id=>id.startsWith('animation.'));
- const bones=modelFor(c,m)?.bones;
- const names=new Set((Array.isArray(bones)?bones:[]).map(b=>typeof b?.name==='string'?b.name.toLowerCase():''));
+
  options(ctx,ids,(parent,term)=>{
   for(const [slot,en,es] of motions){
    const card=el(parent,'div','','ed-control'),current=m.animationSlots[slot]||'';
    const label=t(en,es);
-   select(card,slot,label,matches(ids,term,current,base),current,value=>{
-    if(value===current)return;
-    remember();
-    if(value)m.animationSlots[slot]=value;else delete m.animationSlots[slot];
-    render(true);play(slot);
+   const candidates=m.imports?.choices?.[slot];
+   const choices=matches(ids,term,current,base);
+   if(candidates)choices.unshift(['?',t('Choose a match','Elige una opción')],...candidates.map(id=>[id,id]));
+   const input=select(card,slot,label,choices,candidates?'?':current,value=>{
+    if(value==='?')return;
+    remember();assign(m,slot,value);render(true);play(slot);
    });
+   if(candidates)input.options[0].disabled=true;
    if(!current)continue;
    const clip=animationFor(c,current);
    if(!clip){
@@ -84,8 +85,12 @@ export function animation(ctx){
    const items=Object.keys(clip.bones||{});
    const duration=Number.isFinite(clip.animation_length)?clip.animation_length+' s · ':'';
    el(tools,'span',duration+items.length+t(' bones',' huesos'),'ed-hint');
-   const missing=items.filter(id=>!names.has(id.toLowerCase()));
-   if(missing.length)hint(card,t('Missing bones · ','Faltan huesos · ')+missing.slice(0,8).join(', ')+(missing.length>8?'…':''));
+   const missing=missingBones(c,m,current);
+   if(missing.length){
+    const alert=el(card,'div',t('Missing bones','Faltan huesos')+' · '+missing.join(', '),'ed-alert');
+    hint(alert,t('This clip stays assigned. Select a different clip or None to remove it.',
+     'Se conserva la asignación. Elige otra animación o Ninguna para quitarla.'));
+   }
   }
  });
  notes(ctx,{animationSlots:m.animationSlots});
@@ -229,16 +234,22 @@ export function egg(ctx){
   });
  });
  const input=el(p,'input');input.type='file';input.accept='image/png,.png';input.hidden=true;input.dataset.field='eggFile';
- const choose=button(row(p),t('Import egg PNG','Importar PNG del huevo'),()=>input.click(),'egg-import');
+ const tools=row(p);
+ const choose=button(tools,t('Import egg PNG','Importar PNG del huevo'),()=>{input.accept='image/png,.png';input.click()},'egg-import');
+ const all=button(tools,t('All files','Todos los archivos'),()=>{input.removeAttribute('accept');input.click()},'egg-import-all');
+ input.oncancel=()=>status(t('Selection cancelled.','Selección cancelada.'));
  input.onchange=async()=>{
   const file=input.files?.[0];input.value='';
   if(!file||!input.isConnected)return;
-  choose.disabled=true;
+  choose.disabled=all.disabled=true;
   try{
-   if(!/\.png$/i.test(file.name)||file.size>ScriptFiles.limit.one){
-    status(t('Choose a PNG up to 2 MB.','Elige un PNG de hasta 2 MB.'),true);return;
+   if(!/\.png$/i.test(file.name)||!ScriptFiles.valid(file.name)||file.name.includes('/')){
+    status(t('Choose a compatible file.','Elige un archivo compatible.')+' · PNG',true);return;
    }
+   const max=importLimits().png;
+   if(file.size>max){status(t('File too large.','Archivo demasiado grande.')+' · '+max/1048576+' MiB',true);return}
    const bytes=new Uint8Array(await file.arrayBuffer());
+   if(bytes.length!==file.size){status(t('The file was not read completely.','No se leyó el archivo completo.'),true);return}
    await image(bytes);
    if(!input.isConnected)return;
    const key=atlasName(c,m,file,atlas);
@@ -248,7 +259,7 @@ export function egg(ctx){
    render();
   }catch(e){
    if(input.isConnected)status(e.entity?e.message:t('Unable to load that PNG.','No se pudo leer el PNG.'),true);
-  }finally{choose.disabled=false}
+  }finally{choose.disabled=all.disabled=false}
  };
  hint(p,t('A new PNG gets its own atlas entry when saved. Choosing colors or an existing icon discards a pending egg import.',
   'Al guardar, el PNG nuevo tendrá su propia entrada en el atlas. Si eliges colores o un icono existente, se descarta la importación pendiente del huevo.'));

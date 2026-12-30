@@ -59,7 +59,7 @@ globalThis.installTemplates=({main,dialog,el,button,field,combo,check,catalog,pr
   if(local){
    const actions=el(main,'div','','tpl-actions');
    if(!context)own(actions,tr('Guardar como plantilla'),()=>pickCreation(resume));
-   const picker=el(actions,'input','');picker.type='file';picker.hidden=true;
+   const picker=el(actions,'input','');picker.type='file';picker.accept='.brtemplate.json,.json,application/json';picker.hidden=true;
    own(actions,tr('Importar plantilla'),()=>picker.click());
    picker.onchange=async()=>{
     const file=picker.files?.[0];picker.value='';if(!file)return;

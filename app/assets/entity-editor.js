@@ -68,7 +68,7 @@ async function open(pr,options={}){
  function button(p,label,fn,action='',cls=''){
   const n=el(p,'button',label,cls);n.type='button';if(action)n.dataset.action=action;
   n.onclick=async()=>{
-   if(saving||n.disabled||signal.aborted)return;
+   if(saving||n.disabled||signal.aborted||working&&!['cancel-import','close'].includes(action))return;
    n.disabled=true;
    try{await fn(n)}catch(e){warn(e)}finally{n.disabled=false;updateHistory()}
   };
@@ -239,10 +239,20 @@ async function open(pr,options={}){
   if(prev)prev.disabled=!undo.length;if(next)next.disabled=!redo.length;
  }
  let recent='';
+ function trimHistory(){
+  while(undo.length>36)undo.shift();
+  // Several high-resolution paint strokes can otherwise pin many encoded
+  // PNGs in undo. Count shared snapshots only once and retain one undo.
+  const seen=new Set();let total=0;
+  for(let i=undo.length-1;i>=0;i--)for(const bytes of undo[i].added.values()){
+   if(typeof bytes==='string'||seen.has(bytes))continue;
+   seen.add(bytes);total+=bytes.byteLength;
+   if(total>32*1024*1024&&i<undo.length-1){undo.splice(0,i+1);return}
+  }
+ }
  function remember(key=''){
   if(!key||key!==recent){
-   undo.push(capture());
-   while(undo.length>36)undo.shift();
+   undo.push(capture());trimHistory();
    redo.length=0;
   }
   recent=key;schedule();updateHistory();
@@ -440,63 +450,101 @@ async function open(pr,options={}){
    const details=el(p,'details');el(details,'summary',key);el(details,'pre',JSON.stringify(v,null,2));
   }
  }
- function importFiles(){
+ function importFiles(kind='mixed',all=false){
+  if(working)return;
+  props.querySelector('input[data-field=import]')?.remove();
   const n=el(props,'input');n.type='file';n.multiple=true;n.hidden=true;n.dataset.field='import';
-  n.onchange=()=>{if(n.files.length)receive(n.files).catch(warn)};
+  if(!all)n.accept=P.pickerTypes[kind];
+  n.oncancel=()=>{n.remove();status(t('Selection cancelled.','Selección cancelada.'))};
+  n.onchange=()=>{
+   const files=Array.from(n.files||[]);n.remove();
+   if(files.length)receive(files,kind).catch(warn);
+   else status(t('Selection cancelled.','Selección cancelada.'));
+  };
   n.click();
  }
- async function receive(files){
+ function picker(p,kind,label,action){
+  const tools=row(p);
+  button(tools,label,()=>importFiles(kind),action);
+  button(tools,t('All files','Todos los archivos'),()=>importFiles(kind,true),action+'-all');
+ }
+ async function receive(files,kind='mixed'){
   if(working||saving||!editing)return;
   working=true;area.inert=true;
-  const current=c,snap=capture();
+  const current=c,task=controller=new AbortController();
+  const cancel=button(actions,t('Cancel','Cancelar'),()=>task.abort(),'cancel-import');
   try{
-   status(t('Checking imported files…','Revisando archivos…'));
-   const result=await P.importFiles(c,files);if(signal.aborted||current!==c)return;
-   undo.push(snap);redo.length=0;schedule();recent='';
-   const stem=v=>last(v).split('.').at(-1).replace(/_?\d+$/,'');
-   if(result.geos.length)m.geometry=result.geos[0];
-   if(result.textures.length)m.texture=result.textures.find(v=>stem(v)===stem(m.geometry))||result.textures[0];
-   if(result.geos.length&&!previous)m.animationSlots={};
-   for(const name of result.clips){
-    const k=['idle','walk','run','attack','hurt','death','fly','swim','sit'].find(k=>name.toLowerCase().split(/[._-]/).includes(k));
-    if(k&&!m.animationSlots[k])m.animationSlots[k]=name;
-   }
+   await pixels;
+   const snap=capture(),next=clone(m);
+   const sources=P.bindings(next).sources;
+   const result=await P.importFiles(c,files,{kind,signal:task.signal,sources,progress:(i,count,name)=>{
+    status(t('Checking imported files…','Revisando archivos…')+' '+i+' / '+count+' · '+name);
+   }});
+   if(signal.aborted||current!==c)return;
+   cancel.remove();
+   P.associate(c,next,result,previous);m=next;
+   undo.push(snap);trimHistory();redo.length=0;schedule();recent='';
    variant=-1;await loadPreview();render();updateHistory();
-   status(t('Check the selected resources before saving.','Revisa los recursos seleccionados antes de guardar.'));
-  }finally{area.inert=false;working=false}
+   const ambiguous=Object.keys(m.imports.choices).length;
+   const missing=Object.values(m.animationSlots).flatMap(id=>P.missingBones(c,m,id));
+   if(ambiguous)status(t('Choose the matching resources before saving.','Elige los recursos correspondientes antes de guardar.'),true);
+   else if(missing.length)status(t('Missing bones','Faltan huesos')+' · '+[...new Set(missing)].join(', '),true);
+   else status(t('Check the selected resources before saving.','Revisa los recursos seleccionados antes de guardar.'));
+  }catch(e){
+   if(e.name==='AbortError')status(t('Selection cancelled.','Selección cancelada.'));
+   else throw e;
+  }finally{cancel.remove();area.inert=false;working=false}
  }
  async function chooseTexture(k,v){
-  remember();if(k===-1)m.texture=v;else m.variants[k]=v;variant=k;
+  remember();if(k===-1)P.assign(m,'texture',v);else m.variants[k]=v;variant=k;
   await loadPreview();render();
  }
  function appearance(p){
-  button(p,t('Import model, PNG or animations','Importar modelo, PNG o animaciones'),importFiles,'import','primary');
+  const mixed=row(p);
+  button(mixed,t('Import model, PNG or animations','Importar modelo, PNG o animaciones'),()=>importFiles(),'import','primary');
+  button(mixed,t('All files','Todos los archivos'),()=>importFiles('mixed',true),'import-all');
+  picker(p,'geometry',t('Import geometry','Importar geometría'),'geometry-import');
   hint(p,t('Select related files together. The original files stay unchanged.','Elige los archivos relacionados juntos. Se conservan los originales.'));
   const presets=previous?[]:[['@brisa','Brisa'],['@golem',t('Golem','Gólem')]];
-  select(p,'geometry',t('Geometry','Geometría'),[...presets,...c.geos.keys()],m.geometry,async v=>{
-   remember();m.geometry=v;
-   if(!previous&&v.startsWith('@')){
+  const pending=m.imports?.choices;
+  const choice=['?',t('Choose a match','Elige una opción')];
+  const candidates=pending?.geometry?[choice,...pending.geometry]:[];
+  const model=select(p,'geometry',t('Geometry','Geometría'),[...candidates,...presets,...c.geos.keys()],pending?.geometry?'?':m.geometry,async v=>{
+   if(v==='?')return;
+   remember();P.assign(m,'geometry',v);
+   if(!previous&&v.startsWith('@')&&!m.imports.manual.texture&&!m.imports.textures.length){
     m.texture=v==='@golem'?'textures/blocks/copper_block':'@paint';
-    m.animationSlots=v==='@golem'?{walk:'@march'}:{idle:'@idle',walk:'@walk'};
    }
+   P.associate(c,m,{},previous);
    await loadPreview();render();
   });
+  if(pending?.geometry)model.options[0].disabled=true;
+  if(pending?.texture){
+   const skin=select(p,'texture-match',t('Main texture','Textura principal'),[choice,...pending.texture,m.texture].filter(Boolean),'?',v=>chooseTexture(-1,v));
+   skin.options[0].disabled=true;
+  }
   if(geometry){
    const b=viewer.bounds();
    hint(p,[geometry.description.identifier,b?.bones+' '+t('bones','huesos'),b?.cubes+' '+t('cubes','cubos')].join(' · '));
    notes(p,A.validateGeometry(geometry));
+   for(const id of new Set(Object.values(m.animationSlots))){
+    const missing=P.missingBones(c,m,id);
+    if(missing.length)el(p,'div',id+' · '+t('Missing bones','Faltan huesos')+' · '+missing.join(', '),'ed-alert');
+   }
   }
   if(c.added.size){
    title(p,t('Pending resources','Recursos pendientes'));
-   for(const path of c.added.keys())el(p,'small',path,'ed-code');
+   for(const path of c.added.keys()){
+    const name=m.imports?.sources?.[path];
+    el(p,'small',(name&&name!==last(path)?name+' → ':'')+path,'ed-code');
+   }
   }
   if(c.geos.size>1)hint(p,t('Choose a geometry above to inspect each model.','Selecciona una geometría para inspeccionar cada modelo.'));
  }
-
  let pixels=Promise.resolve(),paintGen=0;
  function texturePanel(p){
   const paths=P.pngPaths(c);
-  button(p,t('Import PNG','Importar PNG'),importFiles,'import');
+  picker(p,'texture',t('Import PNG','Importar PNG'),'import');
   const materials=MobileEntity.textures.map(x=>['textures/blocks/'+x.id,x.label]);
   select(p,'texture',t('Main texture','Textura principal'),[...(!previous?[['@paint','Brisa']]:[]),...paths,...materials],m.texture,v=>chooseTexture(-1,v));
   if(m.variants.length){
@@ -535,7 +583,7 @@ async function open(pr,options={}){
    cleanPaint=MobileArt.entity.editor(editor,image,geometry,{el,button,t,preview:()=>viewer?.update({texture:image}),finish:()=>{
     if(!changed){
      remember();changed=true;
-     if(index<0)m.texture=target;else m.variants[index]=target;
+     if(index<0)P.assign(m,'texture',target);else m.variants[index]=target;
     }
     const token=++paintGen;
     pixels=Paint.bytes(image).then(bytes=>{
@@ -574,7 +622,13 @@ async function open(pr,options={}){
   if(!editing||signal.aborted)return;
   const scroll=keep?props.scrollTop:0;cleanPaint?.();cleanPaint=null;dropAudio();
   props.replaceChildren();props.onchange=null;title(props,t(...L[panel]));
-  const ctx={c,m,previous,p:props,el,button,select,textInput,row,hint,title,t,render,remember,status,play,previewAudio,importFiles,advanced};
+  const ctx={c,m,previous,p:props,el,button,select,textInput,row,hint,title,t,render,remember,status,play,previewAudio,picker,advanced};
+  const unresolved=Object.keys(m.imports?.choices||{});
+  if(unresolved.length){
+   const box=el(props,'div',t('Choose the matching resources before saving.','Elige los recursos correspondientes antes de guardar.'),'ed-alert');
+   for(const dest of new Set(unresolved.map(k=>['texture','geometry'].includes(k)?'appearance':'animation')))
+    if(panel!==dest)button(box,t(...L[dest]),()=>{panel=dest;nav();render()});
+  }
   if(panel==='appearance')appearance(props);
   else if(panel==='texture')texturePanel(props);
   else if(panel==='advanced')advancedPanel(props);
@@ -597,6 +651,9 @@ async function open(pr,options={}){
  }
  async function review(){
   if(working||saving||!editing)return;
+  if(Object.keys(m.imports?.choices||{}).length){
+   props.scrollTop=0;status(t('Choose the matching resources before saving.','Elige los recursos correspondientes antes de guardar.'),true);return;
+  }
   working=true;area.inert=true;
   let plan;
   try{

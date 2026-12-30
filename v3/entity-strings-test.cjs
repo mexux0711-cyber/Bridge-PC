@@ -27,7 +27,8 @@ for(const {label,description} of SuperiorEntityRules.templates){
 }
 for(const field of SuperiorEntityRules.fields)assert.ok(labels.has(field.label[0]),field.label[0]);
 for(const name of ['Create an entity','Review & save','Main texture','Add variant','Scene settings',
- 'Save files','Files & components','Animation time in seconds','Entity saved'])assert.ok(labels.has(name),name);
+ 'Save files','Files & components','Animation time in seconds','Entity saved','Import geometry','All files',
+ 'Missing bones','Choose a match','Selection cancelled.','Import limit'])assert.ok(labels.has(name),name);
 globalThis.BridgeLocale={code:'es'};
 assert.equal(SBEntityText('Attack','Atacar'),'Atacar');
 assert.equal(SBEntityText('Attack','Ataque'),'Ataque');

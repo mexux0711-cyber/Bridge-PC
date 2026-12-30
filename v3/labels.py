@@ -93,7 +93,7 @@ def build(assets):
  strings={lang:{k:v[lang] for k,v in rows.items()} if lang!='es' else {} for lang in sorted(supported)}
  (folder/'mobile.js').write_text('globalThis.MobileLanguages='+encode(dict(languages=LANGUAGES,strings=strings))+';\n')
  # Only static Android labels and JSON diagnostics need to be read by Java.
- toolbar=set()
+ toolbar=set(load('picker-settings-i18n.json'))
  for name in ['Main','TextEditor','JsonCheck']:
   source=Path('app',name+'.java').read_text()
   for raw in re.findall(r'\b(?:tr|fail)\(("(?:[^"\\]|\\.)*")',source):
