@@ -98,7 +98,7 @@ assert turn['animation_length']==1 and turn['loop']
 assert (logs/'08-animation-editor.png').is_file()
 assert any(line=='entity.brisatrial:brisa.name=Brisa' for line in (project/'RP/texts/en_US.lang').read_text('utf-8-sig').splitlines())
 assert (logs/'behavior-watch.png').is_file()
-assert len(list(logs.glob('0*.png')))==9
+assert len(list(logs.glob('0*.png')))==10
 copy=project.parent/'LibraryTrial'
 server=(copy/'BP/entities/brisa.json').read_bytes()
 entity=json.loads(server)['minecraft:entity']

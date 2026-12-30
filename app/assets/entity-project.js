@@ -1117,7 +1117,7 @@ export function fromTemplate(c,input){
  return m;
 }
 // Drafts, including uncommitted imports, never enter web storage or pack output.
-export async function draft(pr,value,actor){
+export async function draft(pr,value,actor,session){
  const db=await new Promise((resolve,reject)=>{
   const r=indexedDB.open('superior.entity.drafts',1);
   r.onupgradeneeded=()=>r.result.createObjectStore('session');
@@ -1133,6 +1133,12 @@ export async function draft(pr,value,actor){
     tx.onabort=()=>reject(tx.error);return;
    }
    const key=JSON.stringify(actor?[...scope,'behavior',actor]:scope);
+   // Switching to a behavior draft may leave the same editing session
+   // under its original key. Retire only that session, in this transaction.
+   if(actor&&session&&value!==undefined){
+    const previousKey=JSON.stringify(scope),old=store.get(previousKey);
+    old.onsuccess=()=>{if(old.result?.session===session)store.delete(previousKey)};
+   }
    const req=value===undefined?store.get(key):value===null?store.delete(key):store.put(value,key);
    tx.oncomplete=()=>resolve(req.result);tx.onabort=()=>reject(tx.error);
   });

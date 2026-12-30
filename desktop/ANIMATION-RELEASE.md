@@ -22,10 +22,10 @@ Based on bridge. v2. Original licenses and attributions apply.
 
 `SuperiorBridge-0.1.0-beta.1-win-x64-r14-setup.exe` · 17,331,712 bytes
 
-SHA-256 `1c15384510b710a8f63c34d263a63340b16d49cdb78a1a2a4da5fd4513739490`
+SHA-256 `1d7e08a6e6d6d04642b2ed4bd8c9aee22941f4e6f2d35307da2635bee262c29a`
 
-`SuperiorBridge-0.1.0-beta.1-win-x64-r14-portable.zip` · 17,145,555 bytes
+`SuperiorBridge-0.1.0-beta.1-win-x64-r14-portable.zip` · 17,145,843 bytes
 
-SHA-256 `b890a264417c50b3db09d5de7d1212194d238fcab686aecf2d1521f34aca20e4`
+SHA-256 `886bfa542504ada69c36638624072c6bb931b7550410fdf98300ce085218f273`
 
 The GitHub source archives on the single Beta 1 release reflect the original tag. The optional Android Diagnostics ZIP still uses Android Beta 15 as its reference.

@@ -59,7 +59,7 @@ async function open(pr,options={}){
  dlg.setAttribute('aria-label','Entity Designer');
  const note=el(foot,'div','','ed-note');note.setAttribute('role','status');
  const actions=el(foot,'div','','ed-tools');
- let motion;
+ let motion,draftSession;
  let c,m,previous,viewer,canvas,geometry,cleanPaint,advanced=false,auto=true,panel='general',editing=false,playing='idle',variant=-1;
  let dirty=false,saving=false,working=false,revision=0,queued=Promise.resolve(),timer,audio,controller,clip,openedDraft;
  const undo=[],redo=[],invalidDims=new Map();
@@ -133,12 +133,12 @@ async function open(pr,options={}){
  function queue(value){
   clearTimeout(timer);
   if(value?.m?.ai&&!aiDraft)aiDraft=previous?.row.id||P.ident(value.m)+'@'+crypto.randomUUID();
-  const subject=aiDraft;
-  queued=queued.catch(()=>{}).then(()=>P.draft(pr,value,subject));
+  const subject=aiDraft,session=draftSession;
+  queued=queued.catch(()=>{}).then(()=>P.draft(pr,value,subject,session));
   queued.catch(()=>status(t('Draft not stored. Save the project before closing.','No se guardó el borrador. Guarda el proyecto antes de cerrar.'),true));
   return queued;
  }
- function capture(){return {motion:motion?.snapshot(),m:clone(m),added:new Map(c.added),actor:previous?.row.id,hash:previous?.sourceHash}}
+ function capture(){return {session:draftSession,motion:motion?.snapshot(),m:clone(m),added:new Map(c.added),actor:previous?.row.id,hash:previous?.sourceHash}}
  const saveDraft=async()=>{await pixels;return queue(capture())};
  function schedule(){
   dirty=true;clearTimeout(timer);timer=setTimeout(()=>saveDraft().catch(()=>{}),480);
@@ -207,7 +207,7 @@ async function open(pr,options={}){
      status(t('The source changed. Review the original in code before resuming.','El origen cambió. Revisa el original en código antes de retomar.'),true);return;
     }
     aiDraft=key;P.setAssets(c,item.added,item.m);
-    return start(item.m,data,true,false,item.motion);
+    return start(item.m,data,true,false,item.motion,item.session);
    }
    for(const key of drafts){
     const banner=el(page,'div','','ed-banner');
@@ -237,7 +237,7 @@ async function open(pr,options={}){
       status(t('The source changed. Save a copy before resuming.','El origen cambió. Guarda una copia antes de retomar.'),true);return;
      }
      P.setAssets(c,openedDraft.added,openedDraft.m);
-     return start(openedDraft.m,data,true,false,openedDraft.motion);
+     return start(openedDraft.m,data,true,false,openedDraft.motion,openedDraft.session);
     },'resume','primary');
     button(banner,t('Discard','Descartar'),async()=>{if(await available())return home()},'discard');
    }
@@ -308,7 +308,8 @@ async function open(pr,options={}){
    if(opts.card&&!found)status(t('The original file is missing. The old card was kept.','Falta el archivo original. Se conservó la ficha anterior.'),true);
   }catch(e){warn(e)}finally{working=false}
  }
- async function start(state,data=null,resumed=false,behavior=false,resume=null){
+ async function start(state,data=null,resumed=false,behavior=false,resume=null,session=null){
+  draftSession=session||crypto.randomUUID();
   aiState={};
   invalidDims.clear();measureState={};m=clone(state);previous=data;auto=!m.slug;dirty=resumed;advanced=false;
   variant=-1;playing=m.animationSlots.idle?'idle':'walk';panel=behavior?'ai':'general';
