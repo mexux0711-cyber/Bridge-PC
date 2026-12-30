@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": "2026.12.29.6",
+  "version": "2026.12.29.7",
   "files": {
     ".github/workflows/quality.yml": "48ac1264feb12739ed5098185fb1a0b5963b54baefe5d5ebc1557d35ccc09afc",
     "app/assets/LICENSE-packages.txt": "a9fb56ffefdd5fc08b5182590acd1b56fcf6a00e236c354964a64afb392dec22",
@@ -137,7 +137,7 @@
     "quality/block-rules-initial.json": "a39fa445bd6ba6a6efdb31d0ec6be468d4076136cecb339fd9543dc319f0793c",
     "quality/block-rules-repaired.json": "fc430af1a4fc4bbb2c7f785aa3abdd636383e080771ebd5c48efdbdd8c8c6f17",
     "quality/block-rules.mjs": "fbab07341185bf8d4db15d5d539cf1e4ff256910fdb950e45573d7d6a22f28b4",
-    "quality/block-visual-browser.py": "aa9031ac89a1321da1bcb15464abd8245fb8a14b382496606b2d4cf76297c576",
+    "quality/block-visual-browser.py": "c3d936c523d20f2d83667d926dfc61385690d612ba6d8be932d2130433b745d1",
     "quality/block-visual.cjs": "8e9954a0ff95efaede1f4a11099825c4a7fced71a5d3e38071c9f922be3ed9de",
     "quality/block-workflow.py": "18381ef73156068564b7f5bbf695b0454a6ba9dd7020b83a44a4d67de9d18150",
     "quality/browser.py": "373c7f6b5121d04b10c3969ea2474fb231ee072fd7304c60571922119a935d2b",
@@ -145,7 +145,7 @@
     "quality/definitions-test.cjs": "6911b5f5090813c60b5b8e4258d3357452acafa0ff11b89affc9919677491ecf",
     "quality/live-browser.py": "a645a0c496f1c903c9dc5312eab9a22cfb62a94542c092015babe8e2322488d0",
     "quality/live-test.cjs": "68292fffc812f05fdf562cd40d887f9603a7cb1ab745b6cca3a22a7921dbb879",
-    "quality/shared.py": "7d669c8025811c563fdcb3c7e88634c052b9e0f2164c6742c809592f6052ab67",
+    "quality/shared.py": "64bda921910a3368ff7cf9596d4104b2fafb38a5954cbae831a60d0ef1de7b1c",
     "quality/sign-data.cjs": "897eedfb0b2cb38ffe8f2f2859bf285879458f2814e1a3a3f68d6faa0e213746",
     "quality/test.mjs": "0be80dc3b45e32f9e0e87eb2e30ce500497b8121b14730d1c9d3bf7cf027dc44",
     "script-import-test.py": "b1943b08dc138fbd6e7f370a818b42954f434293afe9289817a77153c46a6084",

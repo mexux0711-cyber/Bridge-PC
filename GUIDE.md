@@ -1,5 +1,9 @@
 # Superior Bridge · Creator guide
 
+## Create a custom block
+
+Start with [the block workshop](quality/BLOCKS.md). The walkthrough covers the first texture, a 3D preview, migration, shadow intensity, missing materials and the export review.
+
 ## UI Designer · Windows Beta 1 r6
 
 [Windows installer](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r6-setup.exe) · [Portable ZIP](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r6-portable.zip) · [Five examples (ZIP)](https://github.com/mexux0711-cyber/Bridge-Movile/raw/refs/heads/main/examples/SuperiorBridge-UI-Designer-examples.zip) · [Windows checksums](desktop/UI-DESIGNER.md)

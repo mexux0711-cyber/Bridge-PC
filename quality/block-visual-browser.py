@@ -1,6 +1,7 @@
 """Isolated workshop, project files, editable cards, touch and keyboard."""
 from pathlib import Path
-import sys
+import sys, base64, io, json
+from zipfile import ZipFile
 import browser
 from playwright.sync_api import sync_playwright
 
@@ -108,6 +109,63 @@ def exercise(page,pc,out,locale):
         page.screenshot(path=out/'error-block.png')
         raise
 
+def create_and_export(page, pc, out, locale):
+    """Follow a beginner path. Do not inject any block, atlas or pack files."""
+    page.set_default_timeout(45000)
+    page.evaluate("""async () => {
+        const api=await import('/assets/main-eeb31a7b.js')
+        const app=await api.A.getApp()
+        await app.projectManager.projectReady.fired
+        await CreationFiles.quick(app,{name:'Luna Lab',namespace:'luna',author:'QA',scripts:false})
+        window.luna={api,app}
+        await openWorkshop('Crear')
+    }""")
+    workshop=page.locator('[data-script-workshop]')
+    workshop.locator('.option').first.click()
+    workshop.locator('.block-workbench section input').first.fill('Luna Prism')
+    basic=workshop.locator('section > div').nth(1)
+    basic.locator('.check input').first.check()
+    workshop.locator('.art-templates button').first.click()
+    workshop.locator('.art-palette button').nth(5).click()
+    canvas=workshop.locator('.art-stage canvas')
+    size=canvas.bounding_box()
+    for x,y in ((7,6),(7,7),(8,7),(8,8),(7,8),(8,9)):
+        canvas.click(position={'x':(x+.5)*size['width']/16,
+                               'y':(y+.5)*size['height']/16})
+    expected=canvas.evaluate("""el=>{
+        const data=el.getContext('2d').getImageData(7,7,1,1).data
+        if(String(data)!=='255,180,71,255')throw Error('Brush did not draw the expected pixel')
+        return el.toDataURL().split(',')[1]
+    }""")
+    workshop.locator('.bottom button').first.click()
+    workshop.locator('.block-scene').wait_for(state='detached')
+    workshop.locator('.bottom button').first.click()
+    workshop.locator('.signal').wait_for()
+    page.evaluate("""()=>{luna.pending=luna.api.mobileCompile(luna.app.project,true)}""")
+    review=page.locator('[data-block-review]')
+    review.locator('dialog').wait_for()
+    assert not review.locator('.warning').count(),review.locator('dialog').inner_text()
+    review.locator('button').last.click()
+    raw=base64.b64decode(page.evaluate("""async()=>btoa(Array.from(await luna.pending,b=>String.fromCharCode(b)).join(''))"""))
+    with ZipFile(io.BytesIO(raw)) as package:
+        assert package.testzip() is None
+        def one(suffix):
+            matches=[p for p in package.namelist() if p.endswith('/'+suffix)]
+            assert len(matches)==1,(suffix,package.namelist())
+            return package.read(matches[0])
+        doc=json.loads(one('blocks/luna_prism.json'))
+        block=doc['minecraft:block']
+        assert block['description']['identifier']=='luna:luna_prism'
+        assert block['components']['minecraft:geometry']
+        material=block['components']['minecraft:material_instances']['*']
+        atlas=json.loads(one('textures/terrain_texture.json'))['texture_data']
+        image=one(atlas[material['texture']]['textures']+'.png')
+        assert image==base64.b64decode(expected)
+        assert block['components']['minecraft:display_name']=='Luna Prism'
+    (out/('luna-'+('windows' if pc else 'android')+'.mcaddon')).write_bytes(raw)
+    print(locale,'Workshop to Dash export verified',doc['format_version'],len(image),'matching PNG bytes')
+    return doc,image
+
 if __name__=='__main__':
     browser.exercise=exercise
     out=Path('build/qa17/captures')
@@ -116,3 +174,7 @@ if __name__=='__main__':
         android=browser.run(pw,Path(sys.argv[1] if len(sys.argv)>1 else 'app/assets'),False,out)
         pc=browser.run(pw,Path(sys.argv[2] if len(sys.argv)>2 else 'app/assets'),True,out)
         assert android==pc
+        browser.exercise=create_and_export
+        drawn=browser.run(pw,Path(sys.argv[1] if len(sys.argv)>1 else 'app/assets'),False,out)
+        desktop=browser.run(pw,Path(sys.argv[2] if len(sys.argv)>2 else 'app/assets'),True,out)
+        assert drawn==desktop
