@@ -30,7 +30,7 @@ if(typeof document==='undefined'){
   if(!Array.isArray(settings.compiler?.plugins)||!roots.length)fail();
   async function walk(path){
    for(const entry of await fs.readdir(path)){
-    if(blocked(entry.name))continue;
+    if(blocked(entry.name)||(entry.kind==='file'&&entry.name.endsWith('.crswap')))continue;
     const name=path+'/'+entry.name;
     if(entry.kind==='directory')await walk(name);
     else if(entry.kind==='file'){
@@ -295,7 +295,7 @@ async function inspect(){
   async function visit(folder,path){
    const files=[];
    for await(const handle of folder.values()){
-    if(blocked(handle.name))continue;
+    if(blocked(handle.name)||(handle.kind==='file'&&handle.name.endsWith('.crswap')))continue;
     const next=path+'/'+handle.name;
     if(handle.kind==='directory')await visit(handle,next);
     else files.push([handle,next]);

@@ -34,6 +34,11 @@ EXERCISE=r"""async ()=>{
  await fs.writeJSON('RP/models/entity/owl.geo.json',{format_version:'1.12.0','minecraft:geometry':[]});
  await fs.writeFile('RP/textures/blocks/red.png',new Uint8Array([137,80,78,71,13,10,26,10]));
  await fs.writeFile('BP/functions/activity.mcfunction','say Active');
+ // Simulate a writer holding a Chromium swap file open across a full scan.
+ const temp='BP/functions/activity.mcfunction.crswap';
+ await fs.writeFile(temp,'temporary data');
+ await fs.writeFile('BP/functions/crswap-safe.mcfunction','say Keep');
+ ensure(!(await fs.readdir('BP/functions')).some(entry=>(entry.name??entry).endsWith('.crswap')),'swap file in directory scan');
  const card={...FlowModel.template('welcome'),slug:'hello',namespace:'sync'};
  const change=await CreationFiles.plan(project,'script',card);
  await CreationFiles.commit(project,change.ops);
@@ -43,6 +48,10 @@ EXERCISE=r"""async ()=>{
  await project.updateFile(project.absolutePath(ts));
  ensure(events.filter(e=>e==='save').length>=2,'editor save hook');
  let output=await compile(true);
+ ensure(![...output.keys()].some(k=>k.endsWith('.crswap')),'swap file in live output');
+ ensure(text(output,'BP/functions/crswap-safe.mcfunction')==='say Keep','normal file omitted');
+ ensure((await (await fs.readFile(temp)).text())==='temporary data','source swap file changed');
+ // Keep the fixture in place for the incremental build and refresh below.
  ensure(output.has(js)&&!output.has(ts)&&!text(output,js).includes(': number'),'transpiled TS');
  ensure(output.has('RP/manifest.json')&&output.has('BP/manifest.json'),'both manifests');
  ensure(text(output,'BP/entities/owl.json').includes('sync:owl')&&output.has('RP/models/entity/owl.geo.json'),'entity and model');
@@ -71,6 +80,8 @@ EXERCISE=r"""async ()=>{
  await fs.unlink('BP/node_modules/secret.js');
  await project.refresh();
  ensure(events.includes('refresh'),'in-editor refresh hook');
+ ensure((await (await fs.readFile(temp)).text())==='temporary data','refresh changed the source swap file');
+ await fs.unlink(temp);
  const service=app.comMojang,manager=app.projectManager,original=manager.recompileAll;
  let guard=false;
  try{
@@ -114,7 +125,7 @@ def run(pw,source,pc):
     p=browser.new_page(locale='en-US',has_touch=not pc,is_mobile=not pc,service_workers='block')
     p.set_default_timeout(30000)
     errors=[]
-    p.on('pageerror',lambda e:errors.append(str(e)))
+    p.on('pageerror',lambda e:errors.append(e.stack or str(e)))
     p.route('**/*',route)
     if not pc:p.add_init_script(transfer9.ANDROID)
     try:

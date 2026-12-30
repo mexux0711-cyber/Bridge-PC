@@ -9,6 +9,17 @@ def patch(name, source):
             raise ValueError(f'Unexpected Live Sync anchor in {name}: {old[:72]}')
         source = source.replace(old, new)
 
+    # Mirror the editor's existing recursive walker in the directory listings
+    # used by Dash. A Chromium temporary file may disappear before copyFile.
+    # Never remove the writer's file, even after a successful export.
+    if name in ('main-eeb31a7b.js', 'Main-7292a767.js', 'Service-8bb3f4a7.js'):
+        source, count = re.subn(
+            r'([a-z])\.kind==="file"&&\1\.name==="\.DS_Store"',
+            r'\1.kind==="file"&&(\1.name===".DS_Store"||\1.name.endsWith(".crswap"))',
+            source)
+        if count != 2:
+            raise ValueError(f'Unexpected directory listing hooks in {name}: {count}')
+
     if name == 'main-eeb31a7b.js':
         # Use the same comlink serializers as bridge, including virtual projects.
         source += """
@@ -39,6 +50,11 @@ export function liveWorker(){
         replace('async unlink(){await this.app.projectManager.recompileAll(),await _t(St)}',
                 'async unlink(){this._hasComMojang=!1,this._hasComMojangHandle=!1,await _t(St),await this.app.projectManager.recompileAll()}')
     elif name == 'Service-8bb3f4a7.js':
+        # Cached Dash records and explicit update requests bypass enumeration.
+        replace('async copyFile(e,t,n=this){const i=await this.readFile(e);',
+                'async copyFile(e,t,n=this){if(e.endsWith(".crswap")||t.endsWith(".crswap"))return;const i=await this.readFile(e);')
+        replace('async updateFiles(e,t=!0){var n;if(!this.isCompilerActivated||e.length===0)return;',
+                'async updateFiles(e,t=!0){var n;e=e.filter(p=>!p.endsWith(".crswap"));if(!this.isCompilerActivated||e.length===0)return;')
         source = 'import "/live-compile.js";\n' + source
         replace('class xd extends Yi{',"""class xd extends Yi{
  async live(t,options){

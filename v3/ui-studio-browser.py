@@ -2,6 +2,7 @@
 import os
 import argparse
 from zipfile import ZipFile
+import json
 from urllib.parse import unquote, urlsplit
 from pathlib import Path
 from threading import Thread
@@ -13,7 +14,7 @@ root = Path(__file__).resolve().parents[1]
 
 
 class Local(SimpleHTTPRequestHandler):
-    # Read assets in place from the verified APK to catch packaging regressions.
+    # Read assets in place from the APK or portable ZIP to catch packaging regressions.
     def do_GET(self):
         package = Path(self.directory)
         if not package.is_file():
@@ -21,7 +22,8 @@ class Local(SimpleHTTPRequestHandler):
         name = unquote(urlsplit(self.path).path).lstrip('/') or 'index.html'
         try:
             with ZipFile(package) as apk:
-                data = apk.read('assets/' + name)
+                prefix = 'BridgePC/assets/' if package.suffix.lower() == '.zip' else 'assets/'
+                data = apk.read(prefix + name)
         except KeyError:
             return self.send_error(404)
         self.send_response(200)
@@ -44,7 +46,7 @@ class Server(ThreadingHTTPServer):
     request_queue_size = 64
 
 
-def exercise(browser, base, profile, dest):
+def exercise(browser, base, profile, dest, template=None):
     mobile = profile != 'pc'
     page = browser.new_page(viewport=dict(width=390, height=844) if mobile else dict(width=1440, height=900),
                             is_mobile=mobile, has_touch=mobile, locale='es-ES', color_scheme='dark')
@@ -53,7 +55,8 @@ def exercise(browser, base, profile, dest):
     page.on('dialog', lambda d: d.accept())
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
-    page.add_init_script('window.AndroidExport={theme(){}}')
+    if mobile:
+        page.add_init_script('window.AndroidExport={theme(){}}')
     ui = page.locator('dialog.studio')
     status = ui.locator('.status')
 
@@ -86,13 +89,47 @@ def exercise(browser, base, profile, dest):
 
     try:
         page.goto(base, timeout=60000, wait_until='domcontentloaded')
-        page.get_by_text('Nuevo proyecto', exact=True).first.wait_for(timeout=30000)
+        page.wait_for_function("window.openWorkshop && window.SBDesigner && document.readyState==='complete' ? true : false", timeout=30000)
         page.evaluate("window.openWorkshop('Crear')")
         main = page.locator('dialog main')
         main.get_by_role('button', name='UI Designer').click()
         main.get_by_label('Nombre del proyecto', exact=True).fill('Sapphire')
         main.get_by_role('button', name='Crear proyecto').click()
         ui.locator('.intro').wait_for(timeout=20000)
+        if template:
+            name, payload = template
+            record = json.loads(payload)
+            path = record['doc']['path']
+            with page.expect_file_chooser() as choose:
+                click('Import interface')
+            choose.value.set_files(dict(name=name, mimeType='application/json', buffer=payload))
+            ui.locator('.sbc-stage').wait_for()
+            click('Preview', ui.locator('.top'))
+            if name == 'market.sbui.json':
+                ui.locator('.surface .sbc-button').first.click()
+                assert '15' in ui.locator('.surface').inner_text()
+            if name == 'settings.sbui.json':
+                ui.locator('.surface input[type=checkbox]').first.click()
+                assert ui.locator('.surface input[type=range]').first.is_disabled()
+            click('Stop', ui.locator('.top'))
+            click('Save')
+            review = ui.locator('.popup .pane')
+            review.wait_for()
+            paths = review.locator('summary').all_text_contents()
+            assert any(path in s for s in paths), paths
+            if path.startswith('BP/scripts/'):
+                assert any('main.js' in s for s in paths), paths
+            for png in record.get('resources', {}):
+                assert any(png in s for s in paths), paths
+            click('Back up and save', review)
+            review.wait_for(state='hidden')
+            page.wait_for_function("p=>document.querySelector('[data-ui-designer]').shadowRoot.querySelector('.status').textContent.includes(p)", arg=path)
+            click('Interfaces')
+            ui.locator('.intro button.line').filter(has_text=path).first.click()
+            ui.locator('.sbc-stage').wait_for()
+            assert not errors, errors
+            print('Imported, previewed, saved and reopened', name, profile, flush=True)
+            return
         capture('start')
         card(0)
         capture('hud')
@@ -234,6 +271,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--assets', type=Path, default=root / 'app/assets')
     parser.add_argument('--capture', type=Path)
+    parser.add_argument('--examples', type=Path, help='Exercise the five bundled templates in separate projects.')
     parser.add_argument('--profile', choices=['mobile', 'pc', 'both'], default='both')
     args = parser.parse_args()
     with Server(('127.0.0.1', 0), partial(Local, directory=args.assets)) as server, sync_playwright() as pw:
@@ -241,7 +279,14 @@ if __name__ == '__main__':
         browser = pw.chromium.launch(executable_path=os.environ.get('CHROME'))
         try:
             for profile in (['pc', 'mobile'] if args.profile == 'both' else [args.profile]):
-                exercise(browser, f'http://127.0.0.1:{server.server_port}/', profile, args.capture)
+                base = f'http://127.0.0.1:{server.server_port}/'
+                if args.examples:
+                    with ZipFile(args.examples) as examples:
+                        for stem in ['experience', 'market', 'settings', 'notice', 'handoff']:
+                            name = stem + '.sbui.json'
+                            exercise(browser, base, profile, args.capture, (name, examples.read('Templates/' + name)))
+                else:
+                    exercise(browser, base, profile, args.capture)
         finally:
             browser.close()
             server.shutdown()
