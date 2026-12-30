@@ -7,6 +7,8 @@
 - Inspect the compiled behavior pack entry and script bytes during export and deployment. Stop delivery on confirmed loss and preserve the last delivered version.
 - Diagnose a missing block by stage. Use its identifier for commands and copy a limited support summary. [Guide and reproducible checks](quality/CUSTOM-BLOCKS.md).
 
+[Release notes and checksums](desktop/BLOCK-COMPONENTS-RELEASE.md) · [Download Windows r13](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) · [Android Beta 19.1](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta19.1)
+
 ## Windows Beta 1 r12 · Visual behavior · 30 December 2026
 
 - Open the on-demand Behavior workspace in Entity Designer. Use Guided, Nodes and Test together with shared undo, per-actor drafts, motion preview and a decision trace.
@@ -15,7 +17,7 @@
 - Keep author and license fields editable while saving tags. Test the pending write, exported attribution and restored copy.
 - Preserve v1 event rules, existing actors, the 18.2 measurement tools and offline operation.
 
-[First guardian](v3/VIGIA.md) · [Tests and limits](v3/AI-MODEL.md) · [Release notes and checksums](desktop/BEHAVIOR-RELEASE.md) · [Download Windows r12](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) · [Android Beta 19](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta19)
+Superseded by r13. [First guardian](v3/VIGIA.md) · [Tests and limits](v3/AI-MODEL.md) · [Original release notes and checksums](desktop/BEHAVIOR-RELEASE.md) · [Android Beta 19](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta19)
 
 ## Windows Beta 1 r11 · Library and measurements · 30 December 2026
 

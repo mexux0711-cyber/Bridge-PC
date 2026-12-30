@@ -1,10 +1,8 @@
 # Superior Bridge for Windows · Beta 1 r12
 
-**[Download the installer](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r12-setup.exe)** · **[Portable ZIP](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r12-portable.zip)**
+**Superseded by [r13](BLOCK-COMPONENTS-RELEASE.md)** · Windows x64 · File version 0.1.0.12 · IMe and Hirxs
 
-**Pre-release** · Windows x64 · File version 0.1.0.12 · IMe and Hirxs
-
-Use this revision with [Android Beta 19](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta19). Both Windows packages use [the r12 source](https://github.com/mexux0711-cyber/Bridge-PC/commit/58390a9e239d63ba823efdc81f998a46f92694fd). GitHub generates its automatic source archives from the original Beta 1 tag.
+This revision pairs with [Android Beta 19](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta19). Both Windows packages use [the r12 source](https://github.com/mexux0711-cyber/Bridge-PC/commit/58390a9e239d63ba823efdc81f998a46f92694fd). GitHub generates its automatic source archives from the original Beta 1 tag.
 
 ## Create a guardian
 
@@ -23,16 +21,18 @@ The scripted guardian waited behind a wall, attacked once per second after the z
 
 ## Install or update
 
+See the [Windows release](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) for the current downloads.
+
 Use Windows 10 or 11 x64 with .NET Framework 4.8 and the [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). The installer and application have no Authenticode signature. Compare your download with its checksum below.
 
 Back up your projects and Library separately, then close Superior Bridge. Run the installer under the same Windows account to update in place. For the portable edition, extract the complete ZIP into a new folder and launch `BridgePC.exe`.
 
-## Downloads and checksums
+## Historical checksums
 
 | File | Bytes | SHA-256 |
 | --- | ---: | --- |
-| [SuperiorBridge-0.1.0-beta.1-win-x64-r12-setup.exe](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r12-setup.exe) | 17,249,280 | `e7410fc1ee31d878be7dd9040f5de40a93b1ca08673a8fa28eb0059a11d65dde` |
-| [SuperiorBridge-0.1.0-beta.1-win-x64-r12-portable.zip](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r12-portable.zip) | 17,062,946 | `e49864ff9d7493237d1837838b5cd041194d2b83dd5f546e2d7d31507bc1df27` |
+| `SuperiorBridge-0.1.0-beta.1-win-x64-r12-setup.exe` | 17,249,280 | `e7410fc1ee31d878be7dd9040f5de40a93b1ca08673a8fa28eb0059a11d65dde` |
+| `SuperiorBridge-0.1.0-beta.1-win-x64-r12-portable.zip` | 17,062,946 | `e49864ff9d7493237d1837838b5cd041194d2b83dd5f546e2d7d31507bc1df27` |
 
 ```powershell
 Get-FileHash -Algorithm SHA256 -LiteralPath ".\SuperiorBridge-0.1.0-beta.1-win-x64-r12-setup.exe"

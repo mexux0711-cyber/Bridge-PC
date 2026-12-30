@@ -4,7 +4,9 @@
 
 - [x] Distinguish source registration issues from compiled losses and preserve editable backups.
 - [x] Share the [block registration checks](quality/CUSTOM-BLOCKS.md), guided edits and diagnostic stages between platforms.
-- [ ] Confirm the reported symptom with the creator's first relevant log or a minimal project. Check Creative, manual placement, rendering and visible chat independently in a Bedrock client.
+- [x] Verify Creative search, /give, textures and the green block's placement message in Minecraft for Windows 26.71 with the two exported test packs in separate worlds.
+- [x] Publish [Windows r13](desktop/BLOCK-COMPONENTS-RELEASE.md) alongside [Android Beta 19.1](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta19.1).
+- [ ] Reproduce the original symptom using the creator's first relevant error or a minimal project. Repeat the in-game checks on a physical Android device.
 
 ## Windows Beta 1 r12 · Visual behavior
 
