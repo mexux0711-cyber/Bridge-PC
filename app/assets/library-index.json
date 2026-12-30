@@ -1,0 +1,20 @@
+{
+  "format": "superior-library-index/1",
+  "revision": 1,
+  "items": [
+    {
+      "id": "resource.ad82851a0488f9afe52f7de4a5d0a905",
+      "name": "Brisa",
+      "type": "entity",
+      "version": "1.0.0",
+      "target": "1.26.70",
+      "identifier": "brisa:brisa",
+      "author": "IMe and Hirxs",
+      "license": "GPL-3.0",
+      "description": "A peaceful creature with a painted texture, idle and walk animations, and a spawn egg. Hold an apple to attract her.",
+      "file": "library-f3886c267fc46bc8f274b09fcbac7cd0ccbb5590e0f9079455aad696447f6d93.brresource.json",
+      "hash": "f3886c267fc46bc8f274b09fcbac7cd0ccbb5590e0f9079455aad696447f6d93",
+      "size": 34903
+    }
+  ]
+}

@@ -264,6 +264,26 @@ async function dataPage(token){
  p(tr('El catálogo se actualiza por separado. Los esquemas, tipos de scripts y ejemplos incluidos forman parte de la APK. Actualiza la galería desde Crear → Plantillas → Comunidad.'));
 }
 const creator=installCreator({main,dialog,root,el,button,status,copy,project,show,close,importButton,catalog,getApp:()=>app});
+let browsing=false;
+async function browse(options={}){
+ if(browsing)return;
+ browsing=true;
+ try{
+  const [{A},lib]=await Promise.all([import('/assets/main-eeb31a7b.js'),import('./library-ui.js')]);
+  const editor=await A.getApp();
+  await editor.projectManager.projectReady.fired;
+  return await lib.open(editor.isNoProjectSelected?null:editor.project,options);
+ }catch(e){console.error(e);alert(tr('No se pudo completar la acción.'))}
+ finally{browsing=false}
+}
+globalThis.SBLibrary={
+ open:browse,busy:()=>browsing,close:()=>globalThis.SBLibraryDialog?.close(),
+ selectModel:()=>browse({pick:'model'}),pickFiles:async kind=>(await browse({pick:kind}))||[],
+ menu(entry){
+  if(entry.handle?.kind!=='file'||!/(?:^|\/)(?:models|entity|entities|blocks|items|textures|sounds|particles|animations|ui|scripts)\/.+\.(?:jsonc?|png|jpg|jpeg|tga|ogg|wav|mp3|js|ts)$/i.test(String(entry.path)))return [];
+  return [{name:tr('Guardar en mi biblioteca'),icon:'mdi-bookshelf',onTrigger:()=>browse({source:'project',path:String(entry.path)})}];
+ }
+};
 const tabs={'Crear':creator.start,'Nodos':creator.nodes,'Proyectos':projects,'Revisar':review,'IDs':lookup,'Datos':dataPage};
 async function show(tab,freshImport=false){
  if(creator.locked())return;
@@ -289,8 +309,8 @@ for(const tab of Object.keys(tabs)){
  if(tab==='Nodos')b.setAttribute('aria-label',tr('Editor de nodos'));
 }
 dialog.onclose=()=>{creator.reset();generation++};
-window.workshopBusy=()=>globalThis.SBEntities?.busy()||globalThis.SBDesigner?.busy()||globalThis.LiveSyncUI?.busy()||QualityUI.busy()||creator.locked()||ScriptImport.busy();
-window.closeWorkshop=()=>{if(globalThis.SBEntities?.close())return true;if(globalThis.SBDesigner?.close())return true;if(globalThis.LiveSyncUI?.close())return true;if(QualityUI.close())return true;if(ScriptImport.close())return true;if(BridgeLocale.close())return true;if(!dialog.open)return false;if(creator.onBack())return true;close();return true};
+window.workshopBusy=()=>browsing||globalThis.SBEntities?.busy()||globalThis.SBDesigner?.busy()||globalThis.LiveSyncUI?.busy()||QualityUI.busy()||creator.locked()||ScriptImport.busy();
+window.closeWorkshop=()=>{if(SBLibrary.close())return true;if(globalThis.SBEntities?.close())return true;if(globalThis.SBDesigner?.close())return true;if(globalThis.LiveSyncUI?.close())return true;if(QualityUI.close())return true;if(ScriptImport.close())return true;if(BridgeLocale.close())return true;if(!dialog.open)return false;if(creator.onBack())return true;close();return true};
 window.openWorkshop=async preferred=>{
  if(ScriptImport.busy())return;
  if(BridgeLocale.close())return;

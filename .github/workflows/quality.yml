@@ -27,6 +27,8 @@ jobs:
           node v3/entity-existing-test.mjs
           node v3/entity-loading-test.mjs
           node v3/entity-stress.mjs
+          node v3/library-core-test.mjs
+          node v3/library-store-test.mjs
           node v3/ui-model-test.cjs
           node v3/ui-json-test.cjs
           node v3/ui-forms-test.cjs

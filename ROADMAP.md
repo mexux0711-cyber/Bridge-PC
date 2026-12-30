@@ -1,5 +1,11 @@
 # Superior Bridge for Windows roadmap
 
+## Windows Beta 1 r11 · Library and measurements · Review candidate
+
+- [x] Portable library, dependency review, rollback, version history and a reviewed offline Brisa example.
+- [x] Adaptive collision dimensions, a target height, common-scale comparisons and clearance checks.
+- [ ] Validate collision behavior in Bedrock and complete hardware checks before claiming device-specific results.
+
 ## Windows Beta 1 r10 · File selection and import reliability
 
 - [x] Release [Windows r10](desktop/IMPORT-RELEASE.md) alongside Android Beta 18.1.

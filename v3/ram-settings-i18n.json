@@ -1,0 +1,42 @@
+{
+  "El editor requiere 3 GB de RAM física. Se recomiendan 4 GB.": {
+    "en": "The editor requires 3 GB of physical RAM. We recommend 4 GB.",
+    "pt": "O editor requer 3 GB de RAM física. Recomendamos 4 GB.",
+    "fr": "L’éditeur nécessite 3 Go de RAM physique. Nous recommandons 4 Go.",
+    "de": "Der Editor benötigt 3 GB physischen Arbeitsspeicher. Wir empfehlen 4 GB.",
+    "ru": "Редактору нужно 3 ГБ физической оперативной памяти. Рекомендуется 4 ГБ.",
+    "zh": "编辑器需要 3 GB 物理内存。推荐 4 GB。"
+  },
+  "No pudimos confirmar la RAM física. Usaremos ajustes de bajo consumo.": {
+    "en": "We could not confirm physical RAM. We'll use reduced settings.",
+    "pt": "Não foi possível confirmar a RAM física. Usaremos ajustes de baixo consumo.",
+    "fr": "La quantité de RAM physique est incertaine. Le mode économique sera utilisé.",
+    "de": "Die RAM-Größe ist unklar. Wir verwenden sparsame Einstellungen.",
+    "ru": "Не удалось определить объём физической памяти. Включён экономный режим.",
+    "zh": "无法确认物理内存容量。将使用节省内存的设置。"
+  },
+  "La beta 18.1 fue la última compatible con 2 GB. El editor podría cerrarse por falta de memoria. Guarda una copia de tus proyectos antes de continuar.": {
+    "en": "Beta 18.1 was the last version to support 2 GB. The editor may close if memory runs out. Back up your projects before continuing.",
+    "pt": "A beta 18.1 foi a última versão com suporte a 2 GB. O editor pode fechar por falta de memória. Faça uma cópia dos projetos antes de continuar.",
+    "fr": "La bêta 18.1 était la dernière version compatible avec 2 Go. L’éditeur risque de se fermer faute de mémoire. Sauvegardez vos projets avant de poursuivre.",
+    "de": "Beta 18.1 war die letzte Version mit Unterstützung für 2 GB. Bei Speichermangel kann der Editor beendet werden. Sichere deine Projekte, bevor du fortfährst.",
+    "ru": "Бета 18.1 была последней версией с поддержкой 2 ГБ. При нехватке памяти редактор может закрыться. Сначала сохраните копии проектов.",
+    "zh": "Beta 18.1 是最后一个支持 2 GB 内存的版本。内存不足时编辑器可能会关闭。请先备份项目。"
+  },
+  "Guardar copia sin abrir el editor": {
+    "en": "Back up without opening the editor",
+    "pt": "Fazer cópia sem abrir o editor",
+    "fr": "Sauvegarder sans ouvrir l’éditeur",
+    "de": "Sichern, ohne den Editor zu öffnen",
+    "ru": "Сохранить копию без запуска редактора",
+    "zh": "不打开编辑器，直接备份"
+  },
+  "No se pudo leer la copia. Los originales siguen intactos. Prueba el modo seguro.": {
+    "en": "Could not finish the backup. Your originals are unchanged. Try safe mode.",
+    "pt": "Não foi possível concluir a cópia. Os originais continuam intactos. Tente o modo seguro.",
+    "fr": "La sauvegarde a échoué. Les originaux sont intacts. Essayez le mode sans échec.",
+    "de": "Die Sicherung ist fehlgeschlagen. Die Originale sind unverändert. Versuche es im abgesicherten Modus.",
+    "ru": "Не удалось создать копию. Оригиналы не изменены. Попробуйте безопасный режим.",
+    "zh": "备份失败。原始文件未改变。请尝试安全模式。"
+  }
+}

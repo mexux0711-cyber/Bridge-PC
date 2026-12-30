@@ -1,0 +1,98 @@
+{
+  "Biblioteca": {
+    "en": "Library",
+    "pt": "Biblioteca",
+    "fr": "Bibliothèque",
+    "de": "Bibliothek",
+    "ru": "Библиотека",
+    "zh": "资源库"
+  },
+  "Recursos y plantillas portátiles": {
+    "en": "Portable resources and templates",
+    "pt": "Recursos e modelos portáteis",
+    "fr": "Ressources et modèles portables",
+    "de": "Übertragbare Ressourcen und Vorlagen",
+    "ru": "Переносимые ресурсы и шаблоны",
+    "zh": "便携资源和模板"
+  },
+  "Mi biblioteca": {
+    "en": "My library",
+    "pt": "Minha biblioteca",
+    "fr": "Ma bibliothèque",
+    "de": "Meine Bibliothek",
+    "ru": "Моя библиотека",
+    "zh": "我的资源库"
+  },
+  "Guardar en mi biblioteca": {
+    "en": "Save to my library",
+    "pt": "Salvar na minha biblioteca",
+    "fr": "Enregistrer dans ma bibliothèque",
+    "de": "In meiner Bibliothek speichern",
+    "ru": "Сохранить в моей библиотеке",
+    "zh": "保存到我的资源库"
+  },
+  "Este proyecto": {
+    "en": "This project",
+    "pt": "Este projeto",
+    "fr": "Ce projet",
+    "de": "Dieses Projekt",
+    "ru": "Этот проект",
+    "zh": "当前项目"
+  },
+  "Usar una copia independiente": {
+    "en": "Use an independent copy",
+    "pt": "Usar cópia independente",
+    "fr": "Utiliser une copie indépendante",
+    "de": "Unabhängige Kopie verwenden",
+    "ru": "Независимая копия",
+    "zh": "使用独立副本"
+  },
+  "Respaldar biblioteca": {
+    "en": "Back up library",
+    "pt": "Fazer backup da biblioteca",
+    "fr": "Sauvegarder la bibliothèque",
+    "de": "Bibliothek sichern",
+    "ru": "Сохранить резервную копию",
+    "zh": "备份资源库"
+  },
+  "Etiquetas y favoritos": {
+    "en": "Tags and favorites",
+    "pt": "Tags e favoritos",
+    "fr": "Étiquettes et favoris",
+    "de": "Schlagwörter und Favoriten",
+    "ru": "Метки и избранное",
+    "zh": "标签和收藏"
+  },
+  "Compartir o descargar": {
+    "en": "Share or download",
+    "pt": "Compartilhar ou baixar",
+    "fr": "Partager ou télécharger",
+    "de": "Teilen oder herunterladen",
+    "ru": "Поделиться или скачать",
+    "zh": "分享或下载"
+  },
+  "Importar o restaurar": {
+    "en": "Import or restore",
+    "pt": "Importar ou restaurar",
+    "fr": "Importer ou restaurer",
+    "de": "Importieren oder wiederherstellen",
+    "ru": "Импорт или восстановление",
+    "zh": "导入或还原"
+  },
+  "Nombre, identificador o etiqueta": {
+    "en": "Name, identifier or tag",
+    "pt": "Nome, identificador ou tag",
+    "fr": "Nom, identifiant ou étiquette",
+    "de": "Name, Kennung oder Schlagwort",
+    "ru": "Имя, идентификатор или метка",
+    "zh": "名称、标识符或标签"
+  },
+  "Filtros y orden": {
+    "en": "Filters and sorting",
+    "pt": "Filtros e ordem",
+    "fr": "Filtres et tri",
+    "de": "Filter und Sortierung",
+    "ru": "Фильтры и сортировка",
+    "zh": "筛选和排序"
+  }
+}

@@ -232,6 +232,9 @@ function render({main,el,button,o,k,redraw}){
  action(actions,block?tr('Fondo liso'):tr('Vaciar'),()=>replace((block?ink:CLEAR).repeat(256), tr('Puedes recuperar el dibujo con Deshacer.')));
  const file=el(panel,'input','');file.type='file';file.accept='image/png,.png';file.hidden=true;
  const add=action(actions,tr('Importar PNG'),()=>file.click());
+ if(globalThis.SBLibrary)action(actions,tr('Biblioteca'),async()=>{
+  const [png]=await SBLibrary.pickFiles('texture');if(png&&panel.isConnected)load(png);
+ });
  const pngTip=note('');
  const feedback=note('');feedback.setAttribute('role','status');
  const tips={

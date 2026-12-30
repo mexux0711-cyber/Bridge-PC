@@ -490,6 +490,7 @@ export async function existing(c,row){
  }
  // Keep dormant UI preferences only for the exact saved BP. Files remain authoritative.
  if(trusted&&obj(record.fields))for(const f of R.fields){
+  if(f.dimension)continue; // Keep the precise committed pack values, even with an older sidecar.
   const v=record.fields[f.key];if(['boolean','number','string'].includes(typeof v)&&typeof v===typeof m[f.key])m[f.key]=v;
  }
  return {m,row,client,known,trusted,sourceHash:await hash(file)};
@@ -790,6 +791,8 @@ export async function commit(c,rows){
  return J.commit(c.pr,{files:c.files,dirs:c.dirs,roots:[c.bp,c.rp,meta]},rows,rows.map(r=>r.path));
 }
 export function templateRow(c,m,title){
+ for(const f of R.fields)if(f.dimension&&!R.dimension(f.key,m[f.key]).valid)
+  fail('Review the collision size and scale.','Revisa la colisión y la escala.',f.key);
  const slug=CreationFiles.slug(title),path=meta+'/template-'+slug+'.json';
  if(!slug||!title.trim()||title.length>60||c.files.has(path))conflict(path);
  const {imports,...model}=m;

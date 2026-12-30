@@ -235,11 +235,17 @@ export function egg(ctx){
  });
  const input=el(p,'input');input.type='file';input.accept='image/png,.png';input.hidden=true;input.dataset.field='eggFile';
  const tools=row(p);
+ if(globalThis.SBLibrary)button(tools,t('Library','Biblioteca'),async()=>{
+  const [file]=await SBLibrary.pickFiles('texture');
+  if(file&&input.isConnected)await importEgg(file);
+ },'egg-library');
  const choose=button(tools,t('Import egg PNG','Importar PNG del huevo'),()=>{input.accept='image/png,.png';input.click()},'egg-import');
  const all=button(tools,t('All files','Todos los archivos'),()=>{input.removeAttribute('accept');input.click()},'egg-import-all');
  input.oncancel=()=>status(t('Selection cancelled.','Selección cancelada.'));
  input.onchange=async()=>{
-  const file=input.files?.[0];input.value='';
+  const file=input.files?.[0];input.value='';return importEgg(file);
+ };
+ async function importEgg(file){
   if(!file||!input.isConnected)return;
   choose.disabled=all.disabled=true;
   try{

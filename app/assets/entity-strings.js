@@ -6,6 +6,63 @@
 const languages=['en','es','pt','fr','de','ru','zh','zh-TW','ja','ko','nl'];
 const terms=new Map();
 const catalog=`
+Measure|Medir|Medir|Mesurer|Messen|Измерить|测量|測量|計測|측정|Meten
+Library|Biblioteca|Biblioteca|Bibliothèque|Bibliothek|Библиотека|资源库|資源庫|ライブラリ|라이브러리|Bibliotheek
+Fit preview|Vista previa del ajuste|Prévia do ajuste|Aperçu de l’ajustement|Anpassungsvorschau|Предпросмотр подгонки|适配预览|調整預覽|調整プレビュー|맞춤 미리보기|Aanpassing bekijken
+Configured W × H|Configurada An × Al|Definido L × A|Réglage L × H|Eingestellt B × H|Задано Ш × В|已设置宽×高|設定寬×高|設定した幅 × 高さ|설정 너비 × 높이|Ingesteld B × H
+Outline style|Estilo de la caja|Estilo do contorno|Style du contour|Umriss|Стиль контура|轮廓样式|輪廓樣式|輪郭のスタイル|윤곽선 스타일|Omtrekstijl
+Opacity|Opacidad|Opacidade|Opacité|Deckkraft|Непрозрачность|不透明度|不透明度|不透明度|불투명도|Dekking
+I want a height of … blocks|Quiero que mida … bloques|Altura desejada em blocos|Hauteur souhaitée en blocs|Gewünschte Höhe in Blöcken|Желаемая высота в блоках|目标高度（格）|目標高度（格）|目標の高さ（ブロック）|목표 높이(블록)|Gewenste hoogte in blokken
+Apply height|Aplicar altura|Aplicar altura|Appliquer la hauteur|Höhe anwenden|Применить высоту|应用高度|套用高度|高さを適用|높이 적용|Hoogte toepassen
+Review hitbox|Revisar colisión|Revisar colisão|Vérifier la collision|Trefferbox prüfen|Проверить хитбокс|检查碰撞箱|檢查碰撞箱|当たり判定を確認|충돌 상자 확인|Botsingsvak controleren
+Rest height|Altura en reposo|Altura em repouso|Hauteur au repos|Ruhehöhe|Высота в покое|静止高度|靜止高度|静止時の高さ|정지 높이|Rusthoogte
+The box stays unchanged.|La caja se conserva.|A caixa não muda.|La boîte reste inchangée.|Die Box bleibt unverändert.|Хитбокс не меняется.|碰撞箱不变。|碰撞箱不變。|当たり判定は変わりません。|충돌 상자는 유지됩니다.|Het vak blijft gelijk.
+References|Referencias|Referências|Repères|Referenzen|Ориентиры|参照物|參照物|比較対象|참조|Referenties
+Player|Jugador|Jogador|Joueur|Spieler|Игрок|玩家|玩家|プレイヤー|플레이어|Speler
+Blocks|Bloques|Blocos|Blocs|Blöcke|Блоки|方块|方塊|ブロック|블록|Blokken
+Ruler|Regla|Régua|Règle|Lineal|Линейка|标尺|尺規|定規|눈금자|Liniaal
+Center camera|Centrar cámara|Centralizar câmera|Centrer la caméra|Kamera zentrieren|Центрировать камеру|相机居中|攝影機置中|カメラを中央に|카메라 중앙 정렬|Camera centreren
+Units|Unidades|Unidades|Unités|Einheiten|Единицы|单位|單位|単位|단위|Eenheden
+Model units|Unidades del modelo|Unidades de modelo|Unités du modèle|Modelleinheiten|Единицы модели|模型单位|模型單位|モデル単位|모델 단위|Modeleenheden
+Pose and bones|Pose y huesos|Pose e ossos|Pose et os|Pose und Knochen|Поза и кости|姿势和骨骼|姿勢和骨骼|ポーズとボーン|자세 및 뼈대|Houding en botten
+Pose|Pose|Pose|Pose|Pose|Поза|姿势|姿勢|ポーズ|자세|Houding
+Rest pose|Reposo|Repouso|Au repos|Ruhepose|В покое|静止姿势|靜止姿勢|静止ポーズ|정지 자세|Rusthouding
+Current pose|Pose actual|Pose atual|Pose actuelle|Aktuelle Pose|Текущая поза|当前姿势|目前姿勢|現在のポーズ|현재 자세|Huidige houding
+Estimated motion envelope|Espacio estimado de la animación|Espaço estimado da animação|Volume estimé du mouvement|Geschätzter Bewegungsraum|Оценка объёма движения|预估运动范围|預估動作範圍|動作範囲の推定|예상 동작 범위|Geschat bewegingsbereik
+Visible parts only|Solo partes visibles|Só partes visíveis|Parties visibles uniquement|Nur sichtbare Teile|Только видимые части|仅可见部分|僅可見部分|表示中のパーツのみ|표시된 부분만|Alleen zichtbare delen
+Inspect bone|Inspeccionar hueso|Inspecionar osso|Examiner un os|Knochen prüfen|Осмотреть кость|检查骨骼|檢查骨骼|ボーンを調べる|뼈대 검사|Bot inspecteren
+Entire model|Modelo completo|Modelo inteiro|Modèle complet|Gesamtes Modell|Вся модель|整个模型|完整模型|モデル全体|전체 모델|Volledig model
+Bones|Huesos|Ossos|Os|Knochen|Кости|骨骼|骨骼|ボーン|뼈대|Botten
+Cubes|Cubos|Cubos|Cubes|Würfel|Кубы|立方体|立方體|キューブ|큐브|Kubussen
+Compare side by side|Comparar lado a lado|Comparar lado a lado|Comparer côte à côte|Nebeneinander vergleichen|Сравнить рядом|并排比较|並排比較|並べて比較|나란히 비교|Naast elkaar vergelijken
+Player box|Caja del jugador|Caixa do jogador|Boîte du joueur|Spielerbox|Хитбокс игрока|玩家碰撞箱|玩家碰撞箱|プレイヤーの当たり判定|플레이어 충돌 상자|Spelervak
+Zombie box|Caja del zombi|Caixa do zumbi|Boîte du zombie|Zombiebox|Хитбокс зомби|僵尸碰撞箱|殭屍碰撞箱|ゾンビの当たり判定|좀비 충돌 상자|Zombievak
+Reference|Referencia|Referência|Repère|Referenz|Ориентир|参照|參照|比較対象|참조|Referentie
+Remove comparison|Quitar comparación|Remover comparação|Supprimer la comparaison|Vergleich entfernen|Убрать сравнение|移除比较|移除比較|比較を解除|비교 제거|Vergelijking verwijderen
+Partial|Parcial|Parcial|Partiel|Teilweise|Частично|部分|部分|一部|부분|Gedeeltelijk
+Clearance|Espacio libre|Espaço livre|Espace libre|Freiraum|Свободное место|净空|淨空|余白|여유 공간|Vrije ruimte
+Opening|Abertura|Abertura|Ouverture|Öffnung|Проём|开口|開口|開口部|개구부|Opening
+Door|Puerta|Porta|Porte|Tür|Дверь|门|門|ドア|문|Deur
+Corridor|Pasillo|Corredor|Couloir|Gang|Коридор|走廊|走廊|廊下|복도|Gang
+Tunnel|Túnel|Túnel|Tunnel|Tunnel|Тоннель|隧道|隧道|トンネル|터널|Tunnel
+Ceiling|Techo|Teto|Plafond|Decke|Потолок|天花板|天花板|天井|천장|Plafond
+Gap|Hueco|Vão|Passage|Lücke|Зазор|间隙|間隙|隙間|틈|Opening
+The box fits|La caja cabe|A caixa cabe|La boîte passe|Die Box passt|Хитбокс помещается|碰撞箱可通过|碰撞箱可通過|当たり判定が収まる|충돌 상자가 들어감|Het vak past
+The box does not fit|La caja no cabe|A caixa não cabe|La boîte ne passe pas|Die Box passt nicht|Хитбокс не помещается|碰撞箱无法通过|碰撞箱無法通過|当たり判定が収まらない|충돌 상자가 들어가지 않음|Het vak past niet
+The model fits|El modelo cabe|O modelo cabe|Le modèle passe|Das Modell passt|Модель помещается|模型可通过|模型可通過|モデルが収まる|모델이 들어감|Het model past
+Model crosses the ceiling|El modelo atraviesa el techo|O modelo atravessa o teto|Le modèle dépasse le plafond|Das Modell ragt durch die Decke|Модель проходит сквозь потолок|模型穿过天花板|模型穿過天花板|モデルが天井を突き抜ける|모델이 천장을 뚫음|Model steekt door plafond
+The model does not fit|El modelo no cabe|O modelo não cabe|Le modèle ne passe pas|Das Modell passt nicht|Модель не помещается|模型无法通过|模型無法通過|モデルが収まらない|모델이 들어가지 않음|Het model past niet
+Point ruler|Regla entre puntos|Régua entre pontos|Règle entre points|Punktmessung|Линейка по точкам|点间标尺|點間尺規|2点間の定規|두 점 자|Puntmeting
+Snap to model units|Ajustar a unidades de modelo|Ajustar à grade do modelo|Aligner sur le modèle|An Modelleinheiten ausrichten|Привязка к единицам модели|吸附到模型单位|貼齊模型單位|モデル単位にスナップ|모델 단위에 맞춤|Op modeleenheden uitlijnen
+Distance|Distancia|Distância|Distance|Abstand|Расстояние|距离|距離|距離|거리|Afstand
+Clear|Limpiar|Limpar|Effacer|Löschen|Очистить|清除|清除|消去|지우기|Wissen
+Transparent PNG|PNG transparente|PNG transparente|PNG transparent|Transparentes PNG|Прозрачный PNG|透明 PNG|透明 PNG|透過 PNG|투명 PNG|Transparante PNG
+Include references in PNG|Incluir referencias en PNG|Incluir referências no PNG|Inclure les repères dans le PNG|Referenzen im PNG|Включить ориентиры в PNG|在 PNG 中包含参照物|在 PNG 中包含參照物|PNG に比較対象を含める|PNG에 참조 포함|Referenties in PNG
+Width × height × depth|Ancho × alto × fondo|Largura × altura × profundidade|Largeur × hauteur × profondeur|Breite × Höhe × Tiefe|Ширина × высота × глубина|宽 × 高 × 深|寬 × 高 × 深|幅 × 高さ × 奥行|너비 × 높이 × 깊이|Breedte × hoogte × diepte
+Top Y|Altura máxima|Altura máxima|Hauteur maximale|Oberkante Y|Верхняя точка Y|顶部 Y|頂端 Y|最高 Y|최대 Y|Hoogste Y
+Below ground|Bajo el suelo|Abaixo do solo|Sous le sol|Unter dem Boden|Под землёй|地面下|地面下|地面より下|지면 아래|Onder de grond
+Above ground|Sobre el suelo|Acima do solo|Au-dessus du sol|Über dem Boden|Над землёй|地面上|地面上|地面より上|지면 위|Boven de grond
+Sampling animation…|Midiendo la animación…|Medindo a animação…|Mesure de l’animation…|Animation wird gemessen…|Измерение анимации…|正在测量动画…|正在測量動畫…|アニメーション計測中…|애니메이션 측정 중…|Animatie meten…
 Cancel|Cancelar|Cancelar|Annuler|Abbrechen|Отмена|取消|取消|キャンセル|취소|Annuleren
 Import geometry|Importar geometría|Importar geometria|Importer une géométrie|Geometrie importieren|Импорт геометрии|导入几何体|匯入幾何體|ジオメトリをインポート|지오메트리 가져오기|Geometrie importeren
 All files|Todos los archivos|Todos os arquivos|Tous les fichiers|Alle Dateien|Все файлы|所有文件|所有檔案|すべてのファイル|모든 파일|Alle bestanden

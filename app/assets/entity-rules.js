@@ -58,6 +58,21 @@
   const field = category => (key,type,label,help,extra={}) => ({key,category,type,label,help,...extra});
   const general = field('general'), movement = field('movement'), combat = field('combat'), interaction = field('interaction');
   const range = (min,max,step=1,when) => ({min,max,step,...(when ? {when} : {})});
+  // Creator stable documents a signed 1e8 collision range with negatives
+  // treated as zero. New boxes need positive extents. Scale has no published
+  // cap. Test float representability without rounding project values.
+  const dimensions = ['width','height','scale'];
+  function dimension(key,value) {
+    const max = key==='scale' ? 3.4028234663852886e38 : 1e8;
+    const valid = dimensions.includes(key) && Number.isFinite(value) && value<=max && Math.fround(value)>0;
+    return {max,valid,extreme:valid&&(value<0.01||value>64)};
+  }
+  function decimal(raw) {
+    const s=String(raw).trim().replace(/[０-９٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)-(c<'۰'?1632:c<'０'?1776:65296)))
+      .replace(/[，,٫]/g,'.').replace('−','-');
+    return /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(s)?Number(s):NaN;
+  }
+  const dimensionField=key=>({dimension:true,min:0,max:dimension(key,1).max,step:0.001});
   const fields = [
     general('family','text',['Families','Familias'],
       ['Separate names with commas. Other mobs use these tags to choose targets.', 'Separa los nombres con comas. Otras criaturas usan estas etiquetas para elegir objetivos.']),
@@ -68,11 +83,11 @@
     general('resistance','number',['Knockback resistance','Resistencia al retroceso'],
       ['Choose 0 for normal knockback or 1 for full resistance.', 'Elige 0 para el retroceso normal o 1 para resistirlo por completo.'],range(0,1,0.01)),
     general('width','number',['Width','Anchura'],
-      ['Hitbox width and depth in blocks before scaling.', 'Anchura y profundidad de la caja en bloques antes de aplicar la escala.'],range(0.01,64,0.001)),
+      ['Configured width and depth in blocks.', 'Anchura y profundidad configuradas en bloques.'],dimensionField('width')),
     general('height','number',['Height','Altura'],
-      ['Hitbox height in blocks before scaling.', 'Altura de la caja en bloques antes de aplicar la escala.'],range(0.01,64,0.001)),
+      ['Configured height in blocks.', 'Altura configurada en bloques.'],dimensionField('height')),
     general('scale','number',['Scale','Escala'],
-      ['Scales the entity. A value of 1 keeps the original size.', 'Cambia el tamaño de la entidad. El valor 1 conserva el tamaño original.'],range(0.01,16,0.01)),
+      ['Scales the entity. A value of 1 keeps the original size.', 'Cambia el tamaño de la entidad. El valor 1 conserva el tamaño original.'],dimensionField('scale')),
     general('gravity','boolean',['Gravity','Gravedad'],
       ['Pulls the entity downward. Disable for a floating decoration.', 'Atrae la entidad hacia abajo. Desactívala para una decoración flotante.']),
     general('collision','boolean',['Block collision','Colisión con bloques'],
@@ -194,6 +209,13 @@
     for (const f of fields) {
       if (f.when && !f.when(m)) continue;
       const value = m[f.key], [en,es] = f.label;
+      if (f.dimension) {
+        const d=dimension(f.key,value);
+        if (!d.valid) error(en+' must be positive and at most '+d.max+'.',es+' debe ser mayor que cero y como máximo '+d.max+'.',
+          {[f.key]:defaults(m.template)[f.key]});
+        else if(d.extreme) warning(en+' is unusually large or small. Test in Minecraft.',es+' tiene un tamaño poco habitual. Pruébalo en Minecraft.');
+        continue;
+      }
       if (f.type === 'number' && (!Number.isFinite(value) || value<f.min || value>f.max || (f.step===1 && !Number.isInteger(value)))) {
         const integer = f.step===1;
         error(en+' needs '+(integer?'an integer':'a number')+' from '+f.min+' to '+f.max+'.',
@@ -534,5 +556,5 @@
     return m;
   }
 
-  globalThis.SuperiorEntityRules = Object.freeze({templates,fields,defaults,format,issues,build,read});
+  globalThis.SuperiorEntityRules = Object.freeze({templates,fields,dimension,decimal,defaults,format,issues,build,read});
 })();

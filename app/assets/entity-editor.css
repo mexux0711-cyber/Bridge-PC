@@ -103,3 +103,14 @@
 .ed.ed-keyboard:not(.ed-full) .ed-stage{display:none}
 .ed.ed-keyboard:not(.ed-full) .ed-edit{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
 @media(prefers-reduced-motion:reduce){.ed *{transition:none!important}}
+
+.ed .ed-dim,.ed .ed-axes,.ed .ed-flags{display:grid;align-items:center;gap:8px}
+.ed .ed-dim{grid-template-columns:auto minmax(0,1fr) auto;margin:7px 0}
+.ed .ed-dim button{min-width:36px;padding:4px;font-size:18px}
+.ed .ed-dim input,.ed .ed-axes input{min-width:0;width:100%}
+.ed .ed-axes{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ed .ed-axes[hidden]{display:none}
+.ed .ed-flags{grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}
+.ed .ed-metrics{white-space:pre-line;line-height:1.65;font-variant-numeric:tabular-nums;padding:9px 11px;border:1px solid var(--line);border-radius:6px;background:var(--surface);margin:6px 0}
+.ed .ed-metrics:empty{display:none}
+.ed input[aria-invalid=true]{border-color:var(--error)}

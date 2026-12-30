@@ -1,15 +1,16 @@
 // Superior Bridge · IMe and Hirxs · GPL-3.0
 import * as P from './entity-project.js';
 import * as Paint from './entity-paint.js';
+import * as Measure from './entity-measure.js';
 import * as Panels from './entity-panels.js';
 const R=SuperiorEntityRules,A=SuperiorEntityResources,F=CreationFiles,t=SBEntities.text;
 const clone=x=>JSON.parse(JSON.stringify(x));
 const last=p=>p.split('/').at(-1);
-const L={general:['General','General'],appearance:['Model','Modelo'],texture:['Textures','Texturas'],hitbox:['Hitbox','Colisión'],
+const L={general:['General','General'],appearance:['Model','Modelo'],texture:['Textures','Texturas'],hitbox:['Hitbox','Colisión'],measure:['Measure','Medir'],
  animation:['Animations','Animaciones'],movement:['Movement','Movimiento'],combat:['Combat','Combate'],interaction:['Interaction','Interacción'],
  effects:['Sounds & particles','Sonidos y partículas'],egg:['Spawn egg','Huevo'],advanced:['Files & components','Archivos y componentes']};
 const words={walk:['Walk','Caminar'],fly:['Fly','Volar'],swim:['Swim','Nadar'],still:['Still','Inmóvil']};
-const symbols=['M4 6h16M4 12h16M4 18h16M9 4v4m6 2v4m-6 2v4','M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10','M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18','M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4M8 8h8v8H8z','M4 4h16v16H4zM10 8l6 4-6 4z','M3 12h17l-6-6m6 6-6 6','M3 3l4 1 12 12-3 3L4 7zm11 17 6-6m-2 4 3 3','M12 20L3 11C-2 4 8 1 12 7c4-6 14-3 9 4z','M9 17V5l11-2v12M9 17a3 3 0 1 1-3-3h3m11 1a3 3 0 1 1-3-3h3','M20 15c0-5-4-13-8-13S4 10 4 15a8 7 0 0 0 16 0M8 11h2m4 4h2','M7 6l-5 6 5 6m10-12 5 6-5 6m-3-15-4 18'];
+const symbols=['M4 6h16M4 12h16M4 18h16M9 4v4m6 2v4m-6 2v4','M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10','M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18','M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4M8 8h8v8H8z','M3 15L15 3l6 6L9 21zM7 11l3 3m0-6 2 2m1-5 3 3','M4 4h16v16H4zM10 8l6 4-6 4z','M3 12h17l-6-6m6 6-6 6','M3 3l4 1 12 12-3 3L4 7zm11 17 6-6m-2 4 3 3','M12 20L3 11C-2 4 8 1 12 7c4-6 14-3 9 4z','M9 17V5l11-2v12M9 17a3 3 0 1 1-3-3h3m11 1a3 3 0 1 1-3-3h3','M20 15c0-5-4-13-8-13S4 10 4 15a8 7 0 0 0 16 0M8 11h2m4 4h2','M7 6l-5 6 5 6m10-12 5 6-5 6m-3-15-4 18'];
 function el(parent,tag,text='',cls=''){
  const item=document.createElement(tag);item.className=cls;if(text)item.textContent=text;parent.append(item);return item;
 }
@@ -60,7 +61,16 @@ async function open(pr,options={}){
  const actions=el(foot,'div','','ed-tools');
  let c,m,previous,viewer,canvas,geometry,cleanPaint,advanced=false,auto=true,panel='general',editing=false,playing='idle',variant=-1;
  let dirty=false,saving=false,working=false,revision=0,queued=Promise.resolve(),timer,audio,controller,clip,openedDraft;
- const undo=[],redo=[];
+ const undo=[],redo=[],invalidDims=new Map();
+ let collision,measurement,measureState={};
+ function closeMeasurement(){
+  measurement?.dispose();measurement=null;collision=null;
+ }
+ function measureContext(p){
+  return {p,c,m,previous,viewer,el,button,select,textInput,row,hint,title,t,status,change,remember,
+   invalid:invalidDims,state:measureState,end:()=>{recent=''},render,
+   go:key=>{panel=key;recent='';nav();render();rail.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})}};
+ }
  const status=(msg='',error=false)=>{note.textContent=msg;note.classList.toggle('warning',error)};
  const warn=e=>{if(!signal.aborted){status(explain(e),true);if(!e.entity&&!e.code)console.error(e)}};
  const on=(n,ev,fn)=>n.addEventListener(ev,fn,{signal});
@@ -94,7 +104,7 @@ async function open(pr,options={}){
  function dropAudio(){if(audio){audio.pause();URL.revokeObjectURL(audio.src);audio=null}}
  function clear(){
   revision++;controller?.abort();cleanPaint?.();cleanPaint=null;
-  dropAudio();viewer?.dispose();viewer=null;top.replaceChildren();area.replaceChildren();actions.replaceChildren();
+  closeMeasurement();dropAudio();viewer?.dispose();viewer=null;top.replaceChildren();area.replaceChildren();actions.replaceChildren();
   dlg.classList.remove('ed-full','ed-small','ed-keyboard');status('');
  }
  function titlebar(sub){
@@ -231,7 +241,7 @@ async function open(pr,options={}){
   }catch(e){warn(e)}finally{working=false}
  }
  async function start(state,data=null,resumed=false){
-  m=clone(state);previous=data;auto=!m.slug;dirty=resumed;advanced=false;
+  invalidDims.clear();measureState={};m=clone(state);previous=data;auto=!m.slug;dirty=resumed;advanced=false;
   variant=-1;playing=m.animationSlots.idle?'idle':'walk';panel='general';
   await layout();
  }
@@ -261,7 +271,7 @@ async function open(pr,options={}){
  async function travel(a,b){
   if(!a.length||working)return;
   await pixels;b.push(capture());const snap=a.pop();m=snap.m;P.setAssets(c,snap.added);
-  recent='';variant=-1;auto=!m.slug||m.slug===F.slug(m.name);schedule();await layout();
+  recent='';invalidDims.clear();variant=-1;auto=!m.slug||m.slug===F.slug(m.name);schedule();await layout();
  }
  async function back(){
   if(working)return;
@@ -281,7 +291,8 @@ async function open(pr,options={}){
   closeButton();
   area.className='ed-body ed-edit';
   rail=el(area,'div','','ed-tabs');stage=el(area,'div','','ed-stage');props=el(area,'div','','ed-props');
-  viewer=SuperiorEntityView.mount(stage,{t});
+  viewer=SuperiorEntityView.mount(stage,{t,onResize:(...args)=>collision?.resize(...args),
+   onScene:(key,value)=>measurement?.refresh(key,value)});
   identifier=el(rail,'div','','ed-id');
   button(actions,t('Gallery','Galería'),back,'back');
   button(actions,t('Review & save','Revisar y guardar'),review,'review','primary');
@@ -300,7 +311,10 @@ async function open(pr,options={}){
    btn.setAttribute('aria-pressed',key===panel);
   }
  }
- function dimensions(){viewer?.update({width:m.width*m.scale,height:m.height*m.scale,scale:m.scale})}
+ function dimensions(){
+  viewer?.update({width:m.width,height:m.height,scale:m.scale});collision?.refresh();
+  if(!invalidDims.size&&note.textContent===t('Review the collision size and scale.','Revisa la colisión y la escala.'))status();
+ }
  function play(slot,restart=true){playing=slot;clip=P.animationFor(c,m.animationSlots[slot]);viewer.update({animation:clip,restart})}
  async function loadPreview(){
   const token=++revision;
@@ -370,6 +384,7 @@ async function open(pr,options={}){
  function field(p,f){
   if(f.when&&!f.when(m))return;
   const card=el(p,'div','','ed-control'),label=t(...f.label),k=f.key;
+  if(f.dimension){collision.control(card,f);return}
   if(f.type==='boolean'){
    const line=el(card,'label','','ed-toggle');el(line,'span',label);
    const n=el(line,'input');n.type='checkbox';n.dataset.field=k;n.checked=!!m[k];
@@ -379,7 +394,7 @@ async function open(pr,options={}){
    const numeric=f.type==='number',n=textInput(card,k,label,m[k],v=>change(k,numeric?Number(v):v),numeric?'number':'text');
    if(numeric){
     Object.assign(n,{min:f.min,max:f.max,step:f.step});
-    if(['speed','scale','width','height','resistance','tameChance'].includes(k)){
+    if(['speed','resistance','tameChance'].includes(k)){
      const range=el(card,'input');range.type='range';range.min=f.min;range.max=Math.min(f.max,Math.max(4,m[k]));range.step=f.step;range.value=m[k];
      range.setAttribute('aria-label',label);
      range.oninput=()=>{n.value=range.value;change(k,+n.value)};
@@ -403,22 +418,13 @@ async function open(pr,options={}){
    if(previous)hint(p,t('Renaming keeps the existing identifier.','Cambiar el nombre conserva el identificador actual.'));
   }
   if(panel==='hitbox'){
-   viewer.update({hitbox:true});
-   hint(p,t('The box is centered on the feet. Width and depth are equal. Animated limbs stay outside the collision calculation.',
-     'La caja se centra en los pies. La anchura y la profundidad son iguales. Las extremidades animadas no cambian la colisión.'));
-   button(p,t('Fit to model','Ajustar al modelo'),()=>{
-    const b=viewer.bounds();if(!b||b.partial){status(t('Select a complete cube model.','Elige un modelo completo de cubos.'),true);return}
-    remember();
-    const size=v=>Math.min(64,Math.max(.01,Math.ceil(v/Math.max(.01,m.scale)*1000)/1000));
-    m.width=size(2*Math.max(...[0,2].flatMap(i=>[Math.abs(b.min[i]),Math.abs(b.max[i])])));
-    m.height=size(b.max[1]);dimensions();render();
-   },'fit');
+   collision=Measure.collision(measureContext(p));
   }
   const group=R.fields.filter(f=>dims.includes(f.key)?panel==='hitbox':f.category===panel);
   for(const f of group)field(p,f);
   button(p,t('Restore category defaults','Restaurar valores de la categoría'),()=>{
    const defaults=R.defaults(m.template);remember();
-   for(const f of group)m[f.key]=defaults[f.key];dimensions();render();
+   for(const f of group){m[f.key]=defaults[f.key];invalidDims.delete(f.key)}dimensions();render();
   },'reset-fields');
   const checks=el(p,'div');
   const update=()=>{
@@ -467,6 +473,10 @@ async function open(pr,options={}){
  function picker(p,kind,label,action){
   const tools=row(p);
   button(tools,label,()=>importFiles(kind),action);
+  if(globalThis.SBLibrary?.pickFiles)button(tools,t('Library','Biblioteca'),async()=>{
+   const files=await SBLibrary.pickFiles(kind);
+   if(files.length&&p.isConnected&&!signal.aborted)await receive(files,kind);
+  },action+'-library');
   button(tools,t('All files','Todos los archivos'),()=>importFiles(kind,true),action+'-all');
  }
  async function receive(files,kind='mixed'){
@@ -504,6 +514,10 @@ async function open(pr,options={}){
   const mixed=row(p);
   button(mixed,t('Import model, PNG or animations','Importar modelo, PNG o animaciones'),()=>importFiles(),'import','primary');
   button(mixed,t('All files','Todos los archivos'),()=>importFiles('mixed',true),'import-all');
+  if(globalThis.SBLibrary?.pickFiles)button(mixed,t('Library','Biblioteca'),async()=>{
+   const files=await globalThis.SBLibrary.pickFiles('entity');
+   if(files?.length&&!signal.aborted)await receive(files);
+  },'library-import');
   picker(p,'geometry',t('Import geometry','Importar geometría'),'geometry-import');
   hint(p,t('Select related files together. The original files stay unchanged.','Elige los archivos relacionados juntos. Se conservan los originales.'));
   const presets=previous?[]:[['@brisa','Brisa'],['@golem',t('Golem','Gólem')]];
@@ -622,6 +636,7 @@ async function open(pr,options={}){
  function render(keep=false){
   if(!editing||signal.aborted)return;
   const scroll=keep?props.scrollTop:0;cleanPaint?.();cleanPaint=null;dropAudio();
+  closeMeasurement();viewer.update({handles:panel==='hitbox'});
   props.replaceChildren();props.onchange=null;title(props,t(...L[panel]));
   const ctx={c,m,previous,p:props,el,button,select,textInput,row,hint,title,t,render,remember,status,play,previewAudio,picker,advanced};
   const unresolved=Object.keys(m.imports?.choices||{});
@@ -630,7 +645,8 @@ async function open(pr,options={}){
    for(const dest of new Set(unresolved.map(k=>['texture','geometry'].includes(k)?'appearance':'animation')))
     if(panel!==dest)button(box,t(...L[dest]),()=>{panel=dest;nav();render()});
   }
-  if(panel==='appearance')appearance(props);
+  if(panel==='measure')measurement=Measure.panel(measureContext(props));
+  else if(panel==='appearance')appearance(props);
   else if(panel==='texture')texturePanel(props);
   else if(panel==='advanced')advancedPanel(props);
   else if(['animation','effects','egg'].includes(panel))Panels[panel](ctx);
@@ -652,6 +668,10 @@ async function open(pr,options={}){
  }
  async function review(){
   if(working||saving||!editing)return;
+  if(invalidDims.size){
+   panel='hitbox';nav();render();props.querySelector('[aria-invalid=true]')?.focus();
+   status(t('Review the collision size and scale.','Revisa la colisión y la escala.'),true);return;
+  }
   if(Object.keys(m.imports?.choices||{}).length){
    props.scrollTop=0;status(t('Choose the matching resources before saving.','Elige los recursos correspondientes antes de guardar.'),true);return;
   }

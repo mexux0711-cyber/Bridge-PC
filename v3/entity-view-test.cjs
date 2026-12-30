@@ -90,3 +90,34 @@ texture.data[3]=0;
 assert.deepEqual(draw([face()]),[clear,green,white,blue]);
 assert.deepEqual(draw([face(),back]),[white,green,white,blue]);
 console.log('Entity view: hierarchy, UVs, depth, alpha, transforms, animation, Molang and model limits passed');
+
+
+const {posedBounds,footprint,clearance,sample:sampleSweep}=require(require('node:path').resolve(process.argv[2]||'app/assets','entity-view.js'));
+const tower=prepare(geometry({...box,size:[16,1040,16]}));
+assert.deepEqual(footprint(measure(tower)),{width:1,height:65,below:0});
+const asymmetric=prepare(geometry({...box,origin:[8,-8,-4]}));
+const scaledBounds=posedBounds(asymmetric,null,0,2);
+assert.deepEqual(footprint(scaledBounds),{width:6,height:1,below:1});
+assert.deepEqual(clearance(scaledBounds,[7,3,2]),[1,2,-1]);
+const hidden=prepare({bones:[{name:'parent',neverRender:true},{name:'kid',parent:'parent',cubes:[box]}]});
+assert.equal(posedBounds(hidden,null,0,1,true),null);
+assert.equal(posedBounds(hidden,null,0,1,false).height,1);
+assert.equal(posedBounds(hidden,null,0,1,false,1).height,1);
+const bounce=animation({animation_length:1,bones:{base:{position:{0:[0,0,0],0.5:[16,32,0],1:[0,0,0]}}}});
+xyz(posedBounds(scene,bounce,.5,2).max,[3,6,1]);
+assert.equal(measure(scene).height,1);
+const framed=projectScene(measure(scene),{yaw:0,pitch:0,zoom:1,dx:0,dy:0,perspective:false,
+ comparison:{bounds:measure(tower)}},480,480,1);
+assert.ok(framed.offset>1);
+const pixel=framed.project([.5,.25,0]);
+xyz(framed.unproject(pixel.x,pixel.y),[.5,.25,0]);
+(async()=>{
+ const sweep=await sampleSweep(scene,bounce,2,false,-1,()=>false);
+ xyz(sweep.min,[-1,0,-1]);xyz(sweep.max,[3,6,1]);
+ assert.ok(sweep.partial&&sweep.samples>1&&sweep.samples<=61);
+ assert.equal(await sampleSweep(scene,bounce,2,false,-1,()=>true),null);
+ console.log('Posed, hidden, sampled and asymmetric bounds, fit, comparison and clearance passed.');
+})().catch(e=>{console.error(e);process.exitCode=1});
+const sunken=measure(prepare(geometry({...box,origin:[-8,-8,-8],size:[16,40,16]})));
+assert.equal(sunken.min[1],-.5);assert.equal(sunken.max[1],2);assert.equal(sunken.height,2.5);
+assert.deepEqual(footprint(sunken),{width:1,height:2,below:.5});

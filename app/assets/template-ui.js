@@ -43,6 +43,7 @@ globalThis.installTemplates=({main,dialog,el,button,field,combo,check,catalog,pr
   const all=local?rows:(community?gallery.templates.map(MobileTemplateStarters.present):included()).map(t=>({t}));
   const cards=context?all.filter(({t})=>t.kind==='settings'):all;
   const resume=()=>open(source,state,context);
+  if(!context&&globalThis.SBLibrary)button(main,tr('Recursos y plantillas portátiles'),()=>SBLibrary.open({source:local||community?source:'project'}));
   if(context)el(main,'h3',settingsLabel+(context.pack?' · '+context.pack:''));
   if(!context&&pr&&globalThis.SBEntities)button(main,'Entity Designer · '+tr('Mis plantillas'),()=>{dialog.close();return SBEntities.open(pr,{catalog,templates:true})});
   const nav=el(main,'div','','tpl-tabs');
@@ -59,10 +60,11 @@ globalThis.installTemplates=({main,dialog,el,button,field,combo,check,catalog,pr
   if(local){
    const actions=el(main,'div','','tpl-actions');
    if(!context)own(actions,tr('Guardar como plantilla'),()=>pickCreation(resume));
-   const picker=el(actions,'input','');picker.type='file';picker.accept='.brtemplate.json,.json,application/json';picker.hidden=true;
+   const picker=el(actions,'input','');picker.type='file';picker.accept='.brtemplate.json,.json,application/json'+(context?'':',.brresource.json,.brlibrary');picker.hidden=true;
    own(actions,tr('Importar plantilla'),()=>picker.click());
    picker.onchange=async()=>{
     const file=picker.files?.[0];picker.value='';if(!file)return;
+    if(!context&&globalThis.SBLibrary&&/\.(brresource\.json|brlibrary)$/i.test(file.name))return SBLibrary.open({file,source:'local'});
     try{
      if(file.size>M.MAX_BYTES)throw Error(tr('Elige una plantilla de hasta 96 KiB.'));
      const t=M.parse(new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()));

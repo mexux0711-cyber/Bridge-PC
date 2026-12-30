@@ -150,6 +150,60 @@ function measure(model,scale=1){
  return {min,max,width,height,depth,bones:model.nodes.length,cubes:model.count,partial:!!model.issues.size};
 }
 
+// Bounds stay in world blocks. The camera never enters these calculations.
+function posedBounds(model,clip,seconds,scale=1,visibleOnly=false,boneIndex=-1){
+ if(!model)return null;
+ if(!clip&&!visibleOnly&&boneIndex<0)return measure(model,scale);
+ pose(model,clip,seconds,scale);
+ const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+ let cubes=0;
+ for(const node of boneIndex<0?model.nodes:[model.nodes[boneIndex]]){
+  if(!node||visibleOnly&&!node.visible)continue;
+  for(const cube of node.cubes){
+   cubes++;
+   for(const p of cube.pts){
+    const v=point(node.world,p);
+    for(let i=0;i<3;i++){
+     const n=v[i]*scale/16;
+     min[i]=Math.min(min[i],n);max[i]=Math.max(max[i],n);
+    }
+   }
+  }
+ }
+ if(!cubes||!vec(min)||!vec(max))return null;
+ return box({min,max,cubes,partial:!!(model.issues.size||clip?.issues.size)});
+}
+function box(b){
+ [b.width,b.height,b.depth]=b.max.map((n,i)=>n-b.min[i]);return b;
+}
+function footprint(b){
+ if(!b)return null;
+ return {width:2*Math.max(...[0,2].flatMap(i=>[Math.abs(b.min[i]),Math.abs(b.max[i])])),
+  height:b.max[1],below:Math.max(0,-b.min[1])};
+}
+function clearance(b,[w,h,d]){
+ if(!b)return null;
+ // Signed total margin for a centered opening. The larger side dictates the
+ // required width/depth when the model is offset from its origin.
+ return [w-2*Math.max(Math.abs(b.min[0]),Math.abs(b.max[0])),h-b.max[1],
+  d-2*Math.max(Math.abs(b.min[2]),Math.abs(b.max[2]))];
+}
+async function sample(model,clip,scale,visibleOnly,boneIndex,cancelled){
+ if(!clip)return null;
+ const steps=Math.max(8,Math.min(60,Math.floor(65000/(model.count+model.nodes.length+1))));
+ let b=null,last=performance.now();
+ for(let i=0;i<=steps;i++){
+  if(cancelled())return null;
+  const next=posedBounds(model,clip,clip.duration*i/steps,scale,visibleOnly,boneIndex);
+  if(!b)b=next;
+  else if(next)for(let j=0;j<3;j++){
+   b.min[j]=Math.min(b.min[j],next.min[j]);b.max[j]=Math.max(b.max[j],next.max[j]);
+  }
+  if(performance.now()-last>7){await new Promise(r=>setTimeout(r,0));last=performance.now()}
+ }
+ return b?box({...b,partial:true,samples:steps+1}):null;
+}
+
 // Deliberately small, bounded Molang arithmetic grammar. Never execute
 // assignments, scripts, callbacks, property access or arbitrary identifiers.
 const functions={
@@ -310,14 +364,38 @@ function projectScene(bounds,view,w,h,dpr){
  if(hitbox)for(let i=0;i<3;i++){
   min[i]=Math.min(min[i],i===1?0:-width/2);max[i]=Math.max(max[i],i===1?height:width/2);
  }
- const playerX=max[0]+.65;
- if(player){
-  max[0]=playerX+.45;min[1]=Math.min(min[1],0);max[1]=Math.max(max[1],1.8);
-  min[2]=Math.min(min[2],-.25);max[2]=Math.max(max[2],.25);
+ if(view.opening){
+  const [w,h,d]=view.opening;
+  min[0]=Math.min(min[0],-w/2);min[1]=Math.min(min[1],0);min[2]=Math.min(min[2],-d/2);
+  max[0]=Math.max(max[0],w/2);max[1]=Math.max(max[1],h);max[2]=Math.max(max[2],d/2);
  }
- const center=max.map((x,i)=>(x+min[i])/2),size=max.map((x,i)=>x-min[i]);
- const radius=Math.max(.01,Math.hypot(...size)/2);
+ // Offset references along screen right in the ground plane so Side
+ // and orbit views do not stack them behind the main model.
  const a=Math.cos(yaw),b=Math.sin(yaw),c=Math.cos(pitch),d=Math.sin(pitch);
+ function extent(lo,hi){
+  const x=(lo[0]+hi[0])/2,z=(lo[2]+hi[2])/2;
+  return {side:a*x-b*z,back:b*x+a*z,half:(Math.abs(a)*(hi[0]-lo[0])+Math.abs(b)*(hi[2]-lo[2]))/2};
+ }
+ const main=extent(min,max),gap=Math.max(.2,main.half*.18);
+ let right=main.side+main.half;
+ function place(lo,hi,left=false){
+  const e=extent(lo,hi);
+  const side=(left?main.side-main.half-gap-e.half:right+gap+e.half)-e.side;
+  const back=main.back-e.back;
+  const at=[a*side+b*back,0,a*back-b*side];
+  if(!left)right=side+e.side+e.half;
+  for(let i=0;i<3;i++){
+   min[i]=Math.min(min[i],at[i]+lo[i]);max[i]=Math.max(max[i],at[i]+hi[i]);
+  }
+  return at;
+ }
+ const other=view.comparison?.bounds;
+ const [offset,,offsetZ]=other?place(other.min,other.max):ZERO;
+ const [blockX,,blockZ]=view.blocks?place([0,0,0],ONE,true):ZERO;
+ const [playerX,,playerZ]=player?place([-.45,0,-.25],[.45,1.8,.25]):ZERO;
+ if(view.ruler)min[1]=Math.min(min[1],0);
+ const center=max.map((x,i)=>(x+min[i])/2),size=max.map((x,i)=>x-min[i]);
+ const radius=Math.max(1e-50,Math.hypot(...size)/2);
  const spanX=Math.abs(a)*size[0]+Math.abs(b)*size[2];
  const spanY= Math.abs(c)*size[1]+Math.abs(d)*(Math.abs(a)*size[2]+Math.abs(b)*size[0]);
  const unit=zoom*.81*Math.min(w/Math.max(radius*.5,spanX),h/Math.max(radius*.5,spanY));
@@ -328,7 +406,13 @@ function projectScene(bounds,view,w,h,dpr){
   const iw=1/Math.max(.05,1+k*depth);
   return {x:w/2+dx*dpr+unit*side*iw,y:h/2+dy*dpr-unit*up*iw,z:depth,iw,side,up};
  }
- return {project,playerX,unit,dpr,radius,center};
+ // On an orthographic camera, invert a screen point on a fixed plane
+ // through the configuration origin (XY front, ZY side, XZ top).
+ function unproject(px,py){
+  const side=(px-w/2-dx*dpr)/unit,up=(h/2+dy*dpr-py)/unit;
+  return [center[0]+a*side+b*d*up,center[1]+c*up,center[2]-b*side+a*d*up];
+ }
+ return {project,playerX,playerZ,blockX,blockZ,offsetZ,unit,dpr,radius,center,offset,unproject};
 }
 function lighting(a,b,d){
  const x=b.side-a.side,y=b.up-a.up,z=b.z-a.z;
@@ -385,9 +469,9 @@ function raster(face,frame){
   }
  }
 }
-function renderModel(model,scene,scale,frame){
+function renderModel(model,scene,scale,frame,append=false){
  const rows=[],unit=scale/16;
- frame.work=0;frame.image.data.fill(0);frame.depth.fill(Infinity);
+ if(!append){frame.work=0;frame.image.data.fill(0);frame.depth.fill(Infinity)}
  frame.rx=(frame.texture?.width||1)/model.width;frame.ry=(frame.texture?.height||1)/model.height;
  for(const bone of model.nodes){
   if(!bone.visible)continue;
@@ -429,12 +513,15 @@ function wire(ctx,scene,origin,size,color,fill){
   }
  }
 }
-function environment(ctx,scene,view,w,h){
+function environment(ctx,scene,view,w,h,transparent=false){
  const {dpr,project,playerX,center,unit}=scene,light=view.light;
+ if(!transparent){
  const gradient=ctx.createLinearGradient(0,0,0,h);
  gradient.addColorStop(0,light?'#f7f7fa':'#272932');
  gradient.addColorStop(1,light?'#cdd2db':'#17181e');
  ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);
+ }
+ if(view.blocks)wire(ctx,scene,[scene.blockX,0,scene.blockZ],[1,1,1],'#75dccc','#75dccc12');
  if(view.grid){
   const step=unit/dpr>90?.25:unit/dpr>10?1:Math.max(1,Math.ceil(14*dpr/unit));
   const extent=step*12,x0=Math.round(center[0]/step)*step,z0=Math.round(center[2]/step)*step;
@@ -452,13 +539,74 @@ function environment(ctx,scene,view,w,h){
   for(const [x,y,z,sx,sy,sz] of [[-.225,1.35,-.225,.45,.45,.45],[-.225,.675,-.115,.45,.675,.23],
    [-.45,.675,-.115,.225,.675,.23],[.225,.675,-.115,.225,.675,.23],
    [-.225,0,-.115,.225,.675,.23],[0,0,-.115,.225,.675,.23]])
-   wire(ctx,scene,[x+playerX,y,z],[sx,sy,sz],stroke,fill);
-  const p=project([playerX,1.8,0]);
+   wire(ctx,scene,[x+playerX,y,z+scene.playerZ],[sx,sy,sz],stroke,fill);
+  const p=project([playerX,1.8,scene.playerZ]);
   ctx.font='500 '+12*dpr+'px system-ui';ctx.textAlign='center';
   ctx.fillStyle=light?'#32496a':'#cadfff';ctx.fillText('1.8 m',p.x,p.y-8*dpr);
  }
 }
 
+function annotations(ctx,scene,view,model,w,h){
+ const {dpr,project,unit,center}=scene;
+ const mark=(a,b)=>{ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()};
+ ctx.save();
+ ctx.font='600 '+12*dpr+'px system-ui';ctx.textAlign='left';
+ ctx.fillStyle=view.light?'#122035':'#e6eef9';ctx.lineWidth=dpr;
+ if(view.ruler){
+  // Fixed screen-space elevation ruler at the camera target's depth. In
+  // perspective the ticks describe that plane only. Always bound tick count.
+  const base=project([0,0,0]);
+  const px=unit*Math.abs(Math.cos(view.pitch))/view.units;
+  if(px>0&&Math.abs(Math.cos(view.pitch))>1e-5){
+   const stepMin=30*dpr/px,power=10**Math.floor(Math.log10(stepMin));
+   const step=power*[1,2,5,10].find(v=>v*power>=stepMin);
+   const zero=h/2+view.dy*dpr+px*center[1]*view.units;
+   const low=Math.floor((zero-h)/px/step);
+   ctx.strokeStyle=view.light?'#1e4464a8':'#d3e7ff99';
+   mark({x:12*dpr,y:0},{x:12*dpr,y:h});
+   for(let i=0;i<Math.min(100,h/(step*px)+3);i++){
+    const n=(low+i)*step,y=zero-n*px;
+    if(y<0||y>h)continue;
+    mark({x:10*dpr,y},{x:22*dpr,y});
+    ctx.save();ctx.strokeStyle=view.light?'#f9ffff':'#101319';ctx.lineWidth=3*dpr;
+    const value=String(+n.toPrecision(7));
+    ctx.strokeText(value,26*dpr,y+4*dpr);ctx.fillText(value,26*dpr,y+4*dpr);ctx.restore();
+    for(let j=1;j<5;j++)mark({x:12*dpr,y:y+j*step*px/5},{x:16*dpr,y:y+j*step*px/5});
+   }
+  }
+  ctx.strokeStyle='#69dbbd';ctx.lineWidth=1.4*dpr;
+  mark({x:base.x-10*dpr,y:base.y},{x:base.x+10*dpr,y:base.y});
+  if(Math.abs(Math.cos(view.pitch))<1e-5)ctx.fillText('0',base.x+14*dpr,base.y+3*dpr);
+ }
+ if(view.opening){
+  const [x,y,z]=view.opening;
+  wire(ctx,scene,[-x/2,0,-z/2],view.opening,'#84d7ecba','#84d7ec08');
+ }
+ if(view.hitbox){
+  ctx.save();ctx.globalAlpha=view.opacity;
+  wire(ctx,scene,[-view.width/2,0,-view.width/2],[view.width,view.height,view.width],view.color,view.color+'19');
+  ctx.restore();
+ }
+ if(view.skeleton)skeleton(ctx,model,scene,view.scale);
+ const bone=model.nodes[view.bone];
+ if(bone){
+  ctx.strokeStyle='#8fffb2';ctx.lineWidth=2*dpr;
+  const mat=bone.world.map(n=>n*view.scale/16);
+  for(const cube of bone.cubes){
+   const corners=cube.pts.map(p=>project(point(mat,p)));
+   for(const [a,b] of edges)mark(corners[a],corners[b]);
+  }
+  const pivot=project(point(mat,bone.pivot));ctx.fillStyle='#8fffb2';
+  ctx.beginPath();ctx.arc(pivot.x,pivot.y,4*dpr,0,Math.PI*2);ctx.fill();
+ }
+ if(view.points.length){
+  const [a,b]=view.points.map(project);
+  ctx.fillStyle=ctx.strokeStyle='#ffd264';ctx.lineWidth=2*dpr;
+  for(const p of [a,b].filter(Boolean)){ctx.beginPath();ctx.arc(p.x,p.y,4*dpr,0,Math.PI*2);ctx.fill()}
+  if(b)mark(a,b);
+ }
+ ctx.restore();
+}
 const paths={
  reset:'M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5 M8 12h8 M12 8v8',
  add:'M5 12h14 M12 5v14',minus:'M5 12h14',
@@ -543,13 +691,15 @@ function skeleton(ctx,model,scene,scale){
 // The host owns source objects. Supply a new geometry/animation object when
 // edited, or call update({texture: sameCanvas}) after painting. Updates may
 // omit unchanged keys. bounds() uses the entire rest pose in scaled blocks.
-function mount(container,{t=(en)=>en}={}){
+function mount(container,{t=(en)=>en,onResize,onScene}={}){
  const root=add(container,'div','sev'),bar=add(root,'div','sev-bar');
  const area=add(root,'div','sev-area'),canvas=add(area,'canvas','sev-canvas');
  const frame={texture:null},ctx=canvas.getContext('2d',{alpha:false}),layer=document.createElement('canvas');
  const buffer=layer.getContext('2d'),textureIssues=new Set();
  const view={yaw:.63,pitch:.26,dx:0,dy:0,zoom:1,perspective:true,grid:true,player:false,pan:false,hitbox:false,
-  skeleton:false,light:false,scale:1,width:.6,height:1.8};
+  skeleton:false,light:false,scale:1,width:.6,height:1.8,
+  rest:false,color:'#ffb249',opacity:.85,handles:false,ruler:false,blocks:false,opening:null,bone:-1,
+  comparison:null,probe:'',snap:true,points:[],units:1};
  let model=prepare(null),source=null,clip=null,motion=null,elapsed=0,running=false,tick=null,speed=1,loop=false;
  let visible=true,disposed=false,raf=0,dirty=true,limited=false,panel='',lastNote='';
  const hint=t('Drag to orbit. Shift-drag or slide two fingers to pan. Scroll or pinch to zoom. Arrow keys rotate, Home resets. Space plays or pauses.',
@@ -558,6 +708,7 @@ function mount(container,{t=(en)=>en}={}){
  const camera=select(bar,t('Camera','Cámara'),[['perspective',t('3D view','Vista 3D')],['front',t('Front','Frente')],
   ['side',t('Side','Lado')],['top',t('Top','Arriba')],['orbit',t('Orbit','Órbita')]]);
  function setCamera(mode){
+  if(view.probe&&mode!==view.probe)probe('');
   const [yaw,pitch]=({perspective:[.63,.26],front:[0,0],side:[Math.PI/2,0],top:[0,Math.PI/2],orbit:[view.yaw,view.pitch]})[mode];
   Object.assign(view,{yaw,pitch,perspective:mode==='perspective',dx:0,dy:0,zoom:1});
   camera.value=mode;request();
@@ -574,7 +725,7 @@ function mount(container,{t=(en)=>en}={}){
  const sceneButton=button(bar,'scene',t('Scene settings','Ajustes de escena'),()=>openPanel('scene'));
  const partsButton=button(bar,'parts',t('Bones and parts','Huesos y partes'),()=>openPanel('parts'));
  const controls=add(area,'div','sev-zoom');
- const zoom=f=>{view.zoom=clamp(view.zoom*f,.1,16);request()};
+ const zoom=f=>{view.zoom=clamp(view.zoom*f,.05,1e6);request()};
  button(controls,'add',t('Zoom in','Acercar'),()=>zoom(1.2));
  button(controls,'minus',t('Zoom out','Alejar'),()=>zoom(1/1.2));
  const message=add(area,'div','sev-message');
@@ -590,7 +741,7 @@ function mount(container,{t=(en)=>en}={}){
  rate.value='1';rate.onchange=()=>{speed=Number(rate.value)};
  function setLoop(value){loop=value;loopButton.setAttribute('aria-pressed',String(loop))}
  function togglePlay(){
-  if(!clip)return;
+  if(!clip||view.rest)return;
   if(elapsed>=clip.duration)elapsed=0;
   setRunning(!running);
  }
@@ -600,10 +751,73 @@ function mount(container,{t=(en)=>en}={}){
   request();
  }
  function rotate(x,y){
+  if(view.probe)probe('');
   view.yaw+=x;view.pitch=clamp(view.pitch+y,-Math.PI/2,Math.PI/2);camera.value='orbit';request();
  }
  function pan(x,y){view.dx+=x;view.dy+=y;request()}
  const releasePointers=cameraEvents(canvas,view,reset,rotate,pan,zoom,togglePlay);
+ let lastScene,drag=null,selection=0;
+ const handles=[];
+ for(const [axis,label,arrow] of [['height',t('Height','Altura'),'↕'],['width',t('Width','Anchura'),'↔']]){
+  const knob=add(area,'button','sev-resize',arrow);
+  knob.type='button';knob.hidden=true;knob.title=label;knob.dataset.resize=axis;
+  knob.setAttribute('aria-label',label);
+  handles.push({knob,axis});
+  knob.onpointerdown=e=>{
+   if(!lastScene||drag||!knob.direction||e.button!==0)return;
+   e.preventDefault();e.stopPropagation();knob.setPointerCapture(e.pointerId);
+   drag={axis,scene:lastScene,x:e.clientX,y:e.clientY,id:e.pointerId,amount:view[axis],...knob.direction};
+  };
+  knob.onpointermove=e=>{
+   if(drag?.id!==e.pointerId)return;
+   const {x,y,vx,vy,amount,scene}=drag;
+   const delta=((e.clientX-x)*vx+(e.clientY-y)*vy)*scene.dpr/(vx*vx+vy*vy);
+   const value=amount+delta*(e.shiftKey?.1:1);
+   if(value>0)onResize?.(axis,+value.toPrecision(9),false);
+  };
+  knob.onpointerup=knob.onpointercancel=knob.onlostpointercapture=e=>{
+   if(drag?.id!==e.pointerId)return;
+   drag=null;onResize?.(axis,view[axis],true);request();
+  };
+  knob.onkeydown=e=>{
+   const sign=({ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1})[e.key];
+   if(!sign)return;
+   e.preventDefault();e.stopPropagation();onResize?.(axis,view[axis]+sign*(e.shiftKey?.001:.01),true);
+  };
+ }
+ function positionHandles(scene,w,h){
+  for(const {axis,knob} of handles){
+   knob.hidden=!(view.handles&&view.hitbox&&onResize&&scene&&!view.probe);if(knob.hidden)continue;
+   const center=scene.project([0,axis==='height'?0:view.height/2,0]);
+   let best=0,pos;
+   for(const point of axis==='height'?[[0,view.height,0]]:
+    [[view.width/2,view.height/2,0],[0,view.height/2,view.width/2]]){
+    const p=scene.project(point),vx=(p.x-center.x)/view[axis],vy=(p.y-center.y)/view[axis];
+    const span=vx*vx+vy*vy;
+    if(span>best){best=span;pos=p;knob.direction={vx,vy}}
+   }
+   if(!pos||axis==='height'&&Math.abs(Math.cos(view.pitch))<1e-5){knob.hidden=true;continue}
+   const {dpr}=scene;
+   knob.style.left=clamp(pos.x/dpr,19,w/dpr-19)+'px';
+   knob.style.top=clamp(pos.y/dpr,19,h/dpr-19)+'px';
+   knob.style.borderColor=view.color;
+  }
+ }
+ function probe(mode){
+  view.points=[];view.probe=mode;canvas.style.cursor=mode?'crosshair':'';
+  if(mode)setCamera(mode);
+  request();
+ }
+ canvas.addEventListener('pointerdown',e=>{
+  if(!view.probe||!lastScene)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  const rect=canvas.getBoundingClientRect();
+  const xyz=lastScene.unproject((e.clientX-rect.left)*canvas.width/rect.width,(e.clientY-rect.top)*canvas.height/rect.height);
+  xyz[({front:2,side:0,top:1})[view.probe]]=0;
+  view.points.push(xyz.map(n=>view.snap?Math.round(n*16)/16:n));
+  if(view.points.length===2){view.probe='';canvas.style.cursor=''}
+  onScene?.('points',view.points);request();
+ },true);
  const drawer=add(root,'div','sev-drawer');drawer.hidden=true;
  const drawerBar=add(drawer,'div','sev-bar'),title=add(drawerBar,'b','sev-spacer');
  button(drawerBar,'close',t('Close','Cerrar'),()=>openPanel('')).dataset.action='close-scene';
@@ -625,7 +839,7 @@ function mount(container,{t=(en)=>en}={}){
  for(const [id,name] of [['grid',t('Floor grid','Cuadrícula del suelo')],['light',t('Light background','Fondo claro')],
   ['hitbox',t('Collision box','Caja de colisión')],['player',t('Player height · 1.8 m','Altura del jugador · 1,8 m')],
   ['skeleton',t('Bone pivots','Pivotes de los huesos')]]){
-  switches[id]=check(pages.scene,name,view[id],value=>{view[id]=value;request()});
+  switches[id]=check(pages.scene,name,view[id],value=>{view[id]=value;onScene?.(id,value);request()});
   switches[id].dataset.scene=id;
  }
  add(pages.scene,'p','',hint);
@@ -640,7 +854,7 @@ function mount(container,{t=(en)=>en}={}){
   parts.length=0;tree.replaceChildren();filter.value='';partsButton.disabled=!model.nodes.length;
   for(const node of model.nodes){
    const input=check(tree,node.label,!node.hidden,checked=>{
-    node.hidden=!checked;refreshParts();request();
+    node.hidden=!checked;refreshParts();onScene?.('visibility');request();
    });
    const label=input.parentNode;
    label.style.paddingInlineStart=Math.min(node.depth,6)*11+'px';parts.push({node,label,input});
@@ -704,6 +918,24 @@ function mount(container,{t=(en)=>en}={}){
  intersection.observe(root);
  document.addEventListener('visibilitychange',visibility);
  let nextFrame=0;
+ function paint(context,scene,w,h,refs,transparent){
+  if(refs)environment(context,scene,view,w,h,transparent);
+  pose(model,view.rest?null:clip,elapsed,view.scale);
+  limited=!renderModel(model,scene,view.scale,frame);
+  const other=refs&&view.comparison;
+  if(other?.model){
+   const texture=frame.texture;frame.texture=null;
+   try{
+    const offset={project:([x,y,z])=>scene.project([x+scene.offset,y,z+scene.offsetZ])};
+    if(!renderModel(other.model,offset,other.scale,frame,true))limited=true;
+   }finally{frame.texture=texture}
+  }
+  buffer.putImageData(frame.image,0,0);context.drawImage(layer,0,0);
+  if(refs){
+   if(other?.box)wire(context,scene,[scene.offset+other.bounds.min[0],0,scene.offsetZ+other.bounds.min[2]],other.box,'#b1deff','#b1deff1e');
+   annotations(context,scene,view,model,w,h);
+  }
+ }
  function draw(now){
   raf=0;
   if(disposed||!visible||document.hidden||!root.isConnected)return;
@@ -711,7 +943,7 @@ function mount(container,{t=(en)=>en}={}){
   if(!cssW||!cssH){suspend();return}
   if(!dirty&&now<nextFrame-1){schedule();return}
   dirty=false;
-  if(running&&clip){
+  if(running&&clip&&!view.rest){
    if(tick!=null)elapsed+=Math.min((now-tick)/1000,.2)*speed;
    tick=now;nextFrame=now+1000/30;
    if(elapsed>=clip.duration){
@@ -734,22 +966,19 @@ function mount(container,{t=(en)=>en}={}){
   const bounds=measure(model,view.scale);
   limited=false;
   if(bounds){
-   const scene=projectScene(bounds,view,w,h,dpr);
-   environment(ctx,scene,view,w,h);
-   pose(model,clip,elapsed,view.scale);
-   limited=!renderModel(model,scene,view.scale,frame);
-   buffer.putImageData(frame.image,0,0);ctx.drawImage(layer,0,0);
-   if(view.hitbox)wire(ctx,scene,[-view.width/2,0,-view.width/2],[view.width,view.height,view.width],'#ffb249d0','#ffab3810');
-   if(view.skeleton)skeleton(ctx,model,scene,view.scale);
+   const scene=lastScene=drag?.scene||projectScene(bounds,view,w,h,dpr);
+   paint(ctx,scene,w,h,true,false);
+   positionHandles(scene,w,h);
    message.hidden=model.nodes.some(n=>n.visible&&n.cubes.length);
    if(!message.hidden)message.textContent=t('All parts hidden','Todas las partes están ocultas');
   }else{
+   lastScene=null;positionHandles(null,w,h);
    ctx.fillStyle='#1c1e24';ctx.fillRect(0,0,w,h);
    message.hidden=false;
    message.textContent=source?t('No cubes to preview','No hay cubos para mostrar'):t('Choose a model to preview it','Elige un modelo para verlo');
   }
   report();
-  if(running&&bounds)schedule();
+  if(running&&bounds&&!view.rest)schedule();
  }
  function update(data={}){
   if(disposed)return;
@@ -762,12 +991,17 @@ function mount(container,{t=(en)=>en}={}){
    source=data.geometry;model=next;partsList();
   }
   if('texture' in data){textureIssues.clear();frame.texture=pixels(data.texture,textureIssues)}
-  if('hitbox' in data)switches.hitbox.checked=view.hitbox=!!data.hitbox;
+  for(const k of ['color','opacity','handles','ruler','blocks','opening','bone','snap','units'])
+   if(k in data)view[k]=data[k];
+  for(const k of Object.keys(switches))if(k in data)switches[k].checked=view[k]=!!data[k];
   if('scale' in data)view.scale=positive(data.scale);
   if('width' in data)view.width=positive(data.width,.6);
   if('height' in data)view.height=positive(data.height,1.8);
+  if('rest' in data){
+   view.rest=!!data.rest;timeline.hidden=view.rest||!clip;tick=null;
+  }
   if('animation' in data&&data.animation!==motion){
-   motion=data.animation;clip=animation(motion);elapsed=0;timeline.hidden=!clip;
+   motion=data.animation;clip=animation(motion);elapsed=0;timeline.hidden=view.rest||!clip;
    if(clip){seek.max=clip.duration;setLoop(clip.loop)}
    setRunning(!!clip&&!matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
@@ -776,14 +1010,38 @@ function mount(container,{t=(en)=>en}={}){
  }
  function dispose(){
   if(disposed)return;
-  disposed=true;releasePointers();observer.disconnect();intersection.disconnect();
+  disposed=true;selection++;view.comparison=lastScene=drag=null;releasePointers();observer.disconnect();intersection.disconnect();
   document.removeEventListener('visibilitychange',visibility);
   suspend();root.remove();tree.replaceChildren();parts.length=0;
   frame.texture=model=source=clip=motion=null;
  }
  request();
- return {update,bounds:()=>measure(model,view.scale),dispose};
+ function compare(data){
+  view.comparison=null;
+  if(data){
+   const {geometry,box,scale=1}=data,other=geometry&&prepare(geometry);
+   const bounds=box?{min:[-box[0]/2,0,-box[2]/2],max:[box[0]/2,box[1],box[2]/2],width:box[0]}:measure(other,scale);
+   if(bounds&&Number.isFinite(scale)&&scale>0)view.comparison={model:other,bounds,scale,box};
+  }
+  request();return view.comparison?.bounds;
+ }
+ function snapshot(refs){
+  if(!lastScene||!frame.image||disposed)return null;
+  const out=document.createElement('canvas');out.width=canvas.width;out.height=canvas.height;
+  paint(out.getContext('2d'),lastScene,out.width,out.height,refs,true);
+  return new Promise(resolve=>out.toBlob(blob=>{out.width=out.height=1;resolve(blob)},'image/png'));
+ }
+ return {update,bounds:()=>measure(model,view.scale),dispose,compare,snapshot,probe,
+  center:()=>setCamera(camera.value),camera:setCamera,scene:k=>view[k],
+  bones:()=>model.nodes.map(n=>n.label),
+  read:(current=false,visibleOnly=false,index=-1,scale=view.scale)=>posedBounds(model,current?clip:null,elapsed,scale,visibleOnly,index),
+  sample:(visibleOnly=false,index=-1)=>{
+   const token=++selection;
+   return sample(model,clip,view.scale,visibleOnly,index,()=>token!==selection||disposed);
+  },
+  cancel:()=>{selection++}
+ };
 }
-globalThis.SuperiorEntityView={mount,uvFaces};
-if(typeof module!=='undefined'&&module.exports)module.exports={prepare,measure,pose,point,animation,uvFaces,renderModel,projectScene};
+globalThis.SuperiorEntityView={mount,uvFaces,footprint,clearance};
+if(typeof module!=='undefined'&&module.exports)module.exports={prepare,measure,posedBounds,footprint,clearance,sample,pose,point,animation,uvFaces,renderModel,projectScene};
 })();

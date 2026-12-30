@@ -15,7 +15,7 @@ DESIGNER = ("ui-action-board.js", "ui-canvas.js", "ui-designer.js", "ui-forms.js
             "ui-forms-worker.js", "ui-inspector.js", "ui-json.js", "ui-model.js",
             "ui-project.js", "ui-strings.js", "ui-studio.js", "ui-canvas.css",
             "ui-studio.css", "img/sb_gem.png", "img/sb_pixel.png")
-DESIGNER += tuple(n+'.js' for n in ['entity-designer','entity-strings','entity-rules','entity-resources','entity-view','entity-project','entity-paint','entity-editor','entity-panels']) + ('entity-editor.css','entity-view.css')
+DESIGNER += tuple(n+'.js' for n in ['entity-designer','entity-strings','entity-rules','entity-resources','entity-view','entity-project','entity-paint','entity-editor','entity-panels','entity-measure', 'library-core', 'library-core-graph', 'library-core-plan', 'library-store', 'library-ui']) + ('entity-editor.css','entity-view.css') + ('library.css', 'library-index.json', 'library-f3886c267fc46bc8f274b09fcbac7cd0ccbb5590e0f9079455aad696447f6d93.brresource.json')
 TESTS = ("beta9.cjs", "changes/manifest-worker.cjs", "changes/bedrock-test.cjs",
          "changes/block-worker.cjs")
 

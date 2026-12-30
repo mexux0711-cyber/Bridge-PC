@@ -135,6 +135,7 @@ function start(){
   button(main,tr('Inicio rápido'),quick,'primary block');
   button(main,tr('Seguir un ejemplo · Gema lunar'),()=>quick(true));
   button(main,tr('Plantillas'),()=>templates.open());
+  button(main,tr('Biblioteca'),()=>SBLibrary.open({source:'local'}));
   importButton(main);
   if(globalThis.SBEntities)button(main,'Entity Designer',()=>quick(false,()=>{close();return SBEntities.open(project())}),'block');
   button(main,'UI Designer',()=>quick(false,()=>{close();return SBDesigner.open(project())}),'block');
@@ -151,7 +152,7 @@ function start(){
  if(!F.root(pr,'BP')||!F.target(pr)&&!blocksOnly){
   if(F.root(pr,'BP')||F.root(pr,'RP'))settingsButton(main,pr);
   info(tr('Para usar las plantillas necesitas un paquete de comportamiento y un objetivo de 1.21.130 o posterior. Puedes seguir editando tu proyecto en Superior Bridge.'));
-  button(main,tr('Inicio rápido'),quick,'primary block');button(main,tr('Plantillas'),()=>templates.open());return
+  button(main,tr('Inicio rápido'),quick,'primary block');button(main,tr('Plantillas'),()=>templates.open());button(main,tr('Biblioteca'),()=>SBLibrary.open());return
  }
  const unfinished=book(pr).list();
  if(unfinished.length){
@@ -178,6 +179,10 @@ function start(){
  library.setAttribute('aria-label',tr('Plantillas'));
  const title=el(library,'span','','optionTitle');
  symbol(title,'templates','var(--active)');el(title,'b',tr('Plantillas'));el(library,'span',tr('Biblioteca y comunidad'),'meta');
+ const shelf=button(grid,'',async()=>{if(await SBLibrary.open())start()},'option');
+ shelf.setAttribute('aria-label',tr('Biblioteca'));
+ const shelfTitle=el(shelf,'span','','optionTitle');
+ symbol(shelfTitle,'templates','var(--active)');el(shelfTitle,'b',tr('Biblioteca'));el(shelf,'span',tr('Recursos y plantillas portátiles'),'meta');
  settingsButton(main,pr);
  const list=F.records(pr);
  if(list.length){

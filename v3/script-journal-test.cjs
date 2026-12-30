@@ -294,3 +294,36 @@ test('diagnostics can redo a reviewed repair after restart but cannot overwrite 
  await assert.rejects(restored.redo(pr),{code:'changed'});
  assert.deepEqual(data.get(entry),encode('external'));
 });
+
+test('library cancellation after a write rolls back the entire batch and leaves no shortcut',async()=>{
+ const {pr,initial,restored}=fixture();
+ const j=globalThis.LibraryJournal,ctrl=new AbortController();
+ let rows=[];
+ globalThis.CreationFiles={records:()=>rows,remember:()=>assert.fail(),restore:()=>assert.fail()};
+ const card={designer:1,namespace:'wind',slug:'brisa',name:'Brisa',path:'BP/entities/brisa.json'};
+ await assert.rejects(j.commit(pr,initial,move,allowed,{
+  card,signal:ctrl.signal,progress:(count,total)=>{assert.equal(count,1);assert(total>1);ctrl.abort()}
+ }),{name:'AbortError'});
+ restored();
+ assert.equal(await j.history(pr),undefined);
+ assert.deepEqual(rows,[]);
+});
+
+test('library undo removes only the imported shortcut and guards edits after a restart',async()=>{
+ const {pr,initial,restored}=fixture();
+ const j=globalThis.LibraryJournal;
+ let rows=[];
+ globalThis.CreationFiles={records:()=>rows,remember:(_p,kind,options)=>rows.unshift({kind,options}),restore:(_p,data)=>{rows=data}};
+ const path='BP/entities/brisa.json',card={designer:1,namespace:'wind',slug:'brisa',name:'Brisa',path};
+ await j.commit(pr,initial,[{path,text:'{}'}],[],{card});
+ assert.equal(rows[0].options.slug,'brisa');
+ const other={kind:'script',options:{name:'Outside'}};
+ rows.push(other);
+ restart();
+ rows[0].options.name='Edited';
+ await assert.rejects(globalThis.LibraryJournal.undo(pr),{code:'changed'});
+ rows[0].options.name='Brisa';
+ await globalThis.LibraryJournal.undo(pr);
+ assert.deepEqual(rows,[other]);
+ restored();
+});

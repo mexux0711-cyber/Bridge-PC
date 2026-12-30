@@ -1,5 +1,14 @@
 # Superior Bridge for Windows changelog
 
+## Windows Beta 1 r11 · Library and measurements · Review candidate
+
+- Select **Create → Library** to save resources with related files. Review dependencies, suggested names and changes before adding a copy. Keep scripts under review. Back up the library separately as a .brlibrary file.
+- Open **Community → Brisa** offline. Copy her to a new project, open the copy in Entity Designer and choose **Measure**. Set the resting height to 15 blocks, compare openings and review the hitbox separately.
+- Enter decimal dimensions or drag the collision handles. The fields and sliders now agree beyond four blocks, and a 65-block column no longer shrinks to 64.
+- Compare at a common scale, inspect bones and export transparent PNGs. Clearance is a geometric check. Confirm actual collisions, navigation and sampled animation bounds in your target Bedrock version.
+
+[Library and Brisa](v3/LIBRARY.md) · [Measurements](v3/MEASURE.md) · [Candidate notes](desktop/LIBRARY-RELEASE.md)
+
 ## Windows Beta 1 r10 · File selection and import reliability · 30 December 2026
 
 - Use Explorer or drop multiple files in Entity Designer. Choose geometry, animation or PNG filters when importing individual resources.

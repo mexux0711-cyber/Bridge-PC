@@ -8,7 +8,9 @@ let locked=false;
 function journal(channel){
 // A previously stored PNG must remain readable for rollback even when the
 // current device reports less memory. Other tools retain their original cap.
-const maxBytes=path=>channel[0]==='entity-designer'&&/\/textures\/(entity|items)\/[^/]+\.png$/i.test(path)?8*1024*1024:limit.one;
+const library=channel[0]==='library';
+const maxBytes=path=>(library&&/\.(?:png|jpg|jpeg|tga|ogg|wav|mp3)$/i.test(path)||
+ channel[0]==='entity-designer'&&/\/textures\/(entity|items)\/[^/]+\.png$/i.test(path))?8*1024*1024:limit.one;
 const id=pr=>JSON.stringify([pr.projectPath,pr.bpUuid||pr.name,...channel]);
 const bytes=v=>typeof v==='string'?new TextEncoder().encode(v):v;
 function same(a,b){return dataEqual(bytes(a),bytes(b))}
@@ -114,8 +116,17 @@ async function history(pr){
  if(entry)await verifyIdentity(pr,entry);
  return entry;
 }
+// A library transfer can append an entity shortcut. Only this exact shortcut
+// belongs to the operation. Never restore a stale snapshot of the whole list.
+function cardState(pr,card){
+ const rows=CreationFiles.records(pr);
+ const item=rows.find(r=>r.kind==='entity'&&r.options.slug===card.slug&&r.options.namespace===card.namespace);
+ if(item&&JSON.stringify(item.options)!==JSON.stringify(card))fail('changed',card.path);
+ return {rows,item};
+}
 async function revert(pr,entry,touched=entry.ops,reverse=false){
  await verifyIdentity(pr,entry);
+ if(library&&entry.card)cardState(pr,entry.card);
  const todo=[];
  for(const op of [...touched].reverse()){
   await assertAvailable(pr,op.path);
@@ -130,6 +141,10 @@ async function revert(pr,entry,touched=entry.ops,reverse=false){
   if(!same(await current(pr,op.path),op.after))fail('changed',op.path);
   await write(pr,op.path,op.before,op.after===null);
  }
+ if(library&&entry.card){
+  const {rows,item}=cardState(pr,entry.card);
+  if(item)CreationFiles.restore(pr,rows.filter(r=>r!==item));
+ }
  for(const dir of entry.created||[]){
   try{
    const h=await pr.fileSystem.getDirectoryHandle(parent(dir));
@@ -143,13 +158,17 @@ async function revert(pr,entry,touched=entry.ops,reverse=false){
  await store(pr,inverse);
  return refresh(pr,touched);
 }
-async function commit(pr,ctx,changes,authorized=[]){
+async function commit(pr,ctx,changes,authorized=[],options={}){
+ const {signal,progress,card}=library?options:{};
+ function check(){if(signal?.aborted)throw new DOMException('Cancelled','AbortError')}
+ check();
  if(!changes.length)fail('empty');
  const existing=await history(pr);
  if(existing?.pending)fail('restore');
  const ops=[],paths=new Set(),created=new Set();
  let size=0;
  for(const {path,text} of changes){
+  check();
   if(!valid(path)||!ctx.roots.some(root=>path.startsWith(root+'/'))||paths.has(key(path)))fail('unsafe',path);
   paths.add(key(path));
   await assertAvailable(pr,path);
@@ -168,15 +187,29 @@ async function commit(pr,ctx,changes,authorized=[]){
  // New targets first. Source removal is always last.
  ops.sort((a,b)=>Number(a.after===null)-Number(b.after===null));
  const entry={ops,pending:true,created:[...created].sort((a,b)=>b.length-a.length),date:Date.now()};
+ if(card){
+  const {item,rows}=cardState(pr,card);
+  if(item||rows.length>=100)fail('conflict',card.path);
+  entry.card=card;
+ }
  if(!pr.isLocal&&pr.baseDirectory?.isSameEntry)entry.directory=pr.baseDirectory;
+ check();
  await store(pr,entry);
  const touched=[];
  try{
   for(const op of ops){
+   check();
    await assertAvailable(pr,op.path);
    if(!same(await current(pr,op.path),op.before))fail('changed',op.path);
    touched.push(op);
    await write(pr,op.path,op.after,op.before===null);
+   progress?.(touched.length,ops.length);
+  }
+  check();
+  if(card){
+   const {item,rows}=cardState(pr,card);
+   if(item||rows.length>=100)fail('conflict',card.path);
+   CreationFiles.remember(pr,'entity',card);
   }
   await store(pr,{...entry,pending:false});
  }catch(error){
@@ -184,6 +217,7 @@ async function commit(pr,ctx,changes,authorized=[]){
    await revert(pr,entry,touched);
    if(existing)await store(pr,existing);
   }catch{fail('restore')}
+  if(error?.name==='AbortError')throw error;
   fail('rollback',error.path);
  }
  return refresh(pr,ops);
@@ -202,6 +236,7 @@ const api={
 return api;
 }
 globalThis.EntityJournal=journal(['entity-designer']);
+globalThis.LibraryJournal=journal(['library']);
 globalThis.DesignerJournal=journal(['ui-designer']);
 globalThis.DiagnosticsJournal=journal(['quality']);
 const api=journal([]);

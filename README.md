@@ -6,6 +6,12 @@
 
 Create Minecraft Bedrock add-ons on Windows with Superior Bridge. The editor, workshop and schemas work offline. This desktop edition shares its editor with the [Android project](https://github.com/mexux0711-cyber/Bridge-Movile).
 
+## Windows Beta 1 r11 · Library and measurements · Review candidate
+
+Save a complete creation once, reuse it in another namespace and measure the copy in Entity Designer. Brisa is included offline. The public download links below still refer to the previous release until review is complete.
+
+[Library and Brisa](v3/LIBRARY.md) · [Measurements](v3/MEASURE.md) · [Candidate notes](desktop/LIBRARY-RELEASE.md)
+
 ## Windows Beta 1 r10 · Import resources in any order
 
 Use Explorer or drop multiple files in Entity Designer. Choose geometry, animation or PNG filters when importing individual resources. Load a texture, animation or model first and keep your chosen clips when you change geometry. If the new model lacks a bone, check its name in the warning and keep, change or remove the animation.

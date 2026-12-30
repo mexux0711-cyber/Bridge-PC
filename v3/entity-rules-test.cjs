@@ -180,3 +180,19 @@ const unknown = build(brisa,actor);
 entity(unknown).component_groups = {'sample:disabled':{'minecraft:behavior.hurt_by_target':{},'minecraft:attack':{damage:30}}};
 assert.equal(read(unknown).retaliate,false);
 console.log('Entity rules passed for '+combinations+' template and target pairs, '+invalid.length+' invalid models and native behavior dependencies.');
+
+
+// The format, editor and serialized template must agree, even above old caps.
+for(const target of Object.keys(versions)){
+ const raw={...defaults('peaceful'),width:5.00000375,height:65.0000001,scale:17.0000013};
+ const actorData=checked(raw,target);
+ assert.deepEqual(read(actorData),raw);
+ assert.equal(issues({...raw,width:1e8},target).some(i=>i.level==='error'),false);
+ assert.equal(issues({...raw,height:1e8+1},target).some(i=>i.level==='error'),true);
+ assert.equal(issues({...raw,scale:1e40},target).some(i=>i.level==='error'),true);
+}
+for(const input of ['3.75','3,75','３，７５','٣٫٧٥','۳٫۷۵','3.75e0'])
+ assert.equal(SuperiorEntityRules.decimal(input),3.75);
+for(const bad of ['',' ','-.','1,2,3','Infinity','0xF','4 blocks'])
+ assert.ok(Number.isNaN(SuperiorEntityRules.decimal(bad)));
+console.log('Dimension validation, locale parsing and precise round trips passed.');
