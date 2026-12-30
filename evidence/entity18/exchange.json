@@ -1,0 +1,131 @@
+{
+  "browser": "159.0.4402.78",
+  "deviceVerified": false,
+  "runtimeVerified": false,
+  "inputs": [
+    {
+      "name": "SuperiorBridge-2.7.54-beta18.apk",
+      "size": 16845653,
+      "sha256": "47776d602b4e126728d2557a76c1879ad86ff09f3000c4e437e5c802fb20d679"
+    },
+    {
+      "name": "SuperiorBridge-0.1.0-beta.1-win-x64-r9-portable.zip",
+      "size": 16910729,
+      "sha256": "d38c8554296d70ec8dcbc0c346ced8ed9f063a122df2866aa982e8e9252aa137"
+    }
+  ],
+  "trips": [
+    [
+      {
+        "step": "android-create",
+        "brproject": {
+          "size": 389629,
+          "sha256": "292a164f5e8c27d6fa5bc1f4e14acd9e3f3a4be3b01a8afd52b9a1035bdc5310"
+        },
+        "mcaddon": {
+          "size": 387978,
+          "sha256": "f4e325c27602e7fa97c93b6c94c27538406d0eb7cec42a1a4b49671ef6ba350c"
+        },
+        "source": 19,
+        "compiled": 15,
+        "png": {
+          "size": 1114,
+          "sha256": "50d5e1d5181ad82b15b785ccfb9171f7cd64af5d6101453f7340ad94502d78f3"
+        },
+        "checks": "Brisa \u00b7 15 archivos revisados \u00b7 0 resultados"
+      },
+      {
+        "step": "android-edit",
+        "brproject": {
+          "size": 389635,
+          "sha256": "869114d51f9fc5ad15ad89562cf503c9eb570a084abd6b69222d8ec885d86037"
+        },
+        "mcaddon": {
+          "size": 387980,
+          "sha256": "a588c1d7b3548debecd8088fa6c4e8ad83d4ac2e8b3598176b15e73f669ad3cf"
+        },
+        "source": 19,
+        "compiled": 15,
+        "png": {
+          "size": 1114,
+          "sha256": "50d5e1d5181ad82b15b785ccfb9171f7cd64af5d6101453f7340ad94502d78f3"
+        },
+        "checks": "Brisa \u00b7 15 files checked \u00b7 0 results"
+      },
+      {
+        "step": "android-return",
+        "brproject": {
+          "size": 389635,
+          "sha256": "d74088368189b0ff61abd26c29400852e856c343d3c2307a45be31baf74cf5fd"
+        },
+        "mcaddon": {
+          "size": 387980,
+          "sha256": "00b75769c3404ddc06a9c68fe800c3261c4176a729a19fc9d0811a4f8271cb7c"
+        },
+        "source": 19,
+        "compiled": 15,
+        "png": {
+          "size": 1114,
+          "sha256": "50d5e1d5181ad82b15b785ccfb9171f7cd64af5d6101453f7340ad94502d78f3"
+        },
+        "checks": "Brisa \u00b7 15 archivos revisados \u00b7 0 resultados"
+      }
+    ],
+    [
+      {
+        "step": "windows-create",
+        "brproject": {
+          "size": 389628,
+          "sha256": "11313b6dd86c8ff0c2bc2acbf5974ffd0ff06b6418b9ad9a5405624ecede9efc"
+        },
+        "mcaddon": {
+          "size": 387977,
+          "sha256": "7cf3df0441df16b158992cb6eea5fcd47e072325dfc93977fd46649edea56a29"
+        },
+        "source": 19,
+        "compiled": 15,
+        "png": {
+          "size": 1114,
+          "sha256": "50d5e1d5181ad82b15b785ccfb9171f7cd64af5d6101453f7340ad94502d78f3"
+        },
+        "checks": "Brisa \u00b7 15 files checked \u00b7 0 results"
+      },
+      {
+        "step": "windows-edit",
+        "brproject": {
+          "size": 389634,
+          "sha256": "55b77bb982ccd003ed28cadd7ba7e679a3b19d8e243899fec68188607dd68eaf"
+        },
+        "mcaddon": {
+          "size": 387979,
+          "sha256": "d638dbd48224e6707834378a73cb46a2b828cd8e527441f526efa3f7d36f72ce"
+        },
+        "source": 19,
+        "compiled": 15,
+        "png": {
+          "size": 1114,
+          "sha256": "50d5e1d5181ad82b15b785ccfb9171f7cd64af5d6101453f7340ad94502d78f3"
+        },
+        "checks": "Brisa \u00b7 15 archivos revisados \u00b7 0 resultados"
+      },
+      {
+        "step": "windows-return",
+        "brproject": {
+          "size": 389634,
+          "sha256": "a32d3ff02e4910c33090b0b4c9623add1e9cbc5d4ae9aa9ec34ca592d840f1da"
+        },
+        "mcaddon": {
+          "size": 387979,
+          "sha256": "87b608f903407a5eb36880d3f65c0fc60ffb1ca1ead1c204ac74e18bc1aade7f"
+        },
+        "source": 19,
+        "compiled": 15,
+        "png": {
+          "size": 1114,
+          "sha256": "50d5e1d5181ad82b15b785ccfb9171f7cd64af5d6101453f7340ad94502d78f3"
+        },
+        "checks": "Brisa \u00b7 15 files checked \u00b7 0 results"
+      }
+    ]
+  ]
+}

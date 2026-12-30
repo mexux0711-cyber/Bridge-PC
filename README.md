@@ -33,6 +33,8 @@ Both downloads were built from [the same source commit](https://github.com/mexux
 
 ## Entity Designer · Windows Beta 1 r9 in review
 
+[Review notes](desktop/ENTITY-RELEASE.md) · [Verification and limitations](quality/ENTITY-RESULTS.md) · [Editable example](examples/Brisa.brproject)
+
 The public installer and ZIP above are still r8. In the r9 review build, open a project with a behavior pack and a resource pack. Press **Ctrl+Alt+E** or choose **Create → Entity**. Follow the [Brisa walkthrough](quality/ENTITY-DESIGNER.md) to paint her texture, preview her walk and set her to follow a player holding an apple.
 
 Drag to turn the model, use the wheel to zoom and scrub the timeline to inspect one animation at a time. Test movement, collisions and interaction in a separate Bedrock world. Transfer the complete `.brproject` backup to continue editing in Android Beta 18.

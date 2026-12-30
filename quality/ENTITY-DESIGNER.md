@@ -85,4 +85,4 @@ Quick start targets Bedrock 1.26.70. Entity Designer needs both packs. In an ope
 
 For your own artwork, open **Model → Import model, PNG or animations** and select related Bedrock `.geo.json`, PNG and `.animation.json` files together. Match animation bone names to the model. The viewer supports cube models and approximates some expressions and lighting. Use the code editor for custom controllers and complex event logic.
 
-The example passed project checks and transfers in isolated browser sessions with phone and desktop layouts. These checks do not verify physical devices or gameplay. See the [preview controls](ENTITY-VIEW.md), [behavior rules](ENTITY-RULES.md) and [resource checks](ENTITY-RESOURCES.md) for details.
+The example passed transfer checks in isolated phone and desktop browser profiles. Bedrock Dedicated Server 1.26.71.1 also confirmed spawning and the 20-point health setting. Appearance and apple following still need a player test. See the [test report](ENTITY-RESULTS.md). See the [preview controls](ENTITY-VIEW.md), [behavior rules](ENTITY-RULES.md) and [resource checks](ENTITY-RESOURCES.md) for details.
