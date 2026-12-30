@@ -15,7 +15,7 @@ import os
 from pathlib import Path
 import sys
 from urllib.parse import unquote, urlsplit
-from zipfile import ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from playwright.sync_api import sync_playwright
 
@@ -346,6 +346,41 @@ def round_trip(browser, phone, pc, reverse=False):
     return returned
 
 
+def make_examples(out, target):
+    """Build a portable example set exclusively from the five verified fixtures."""
+    report = json.loads((out/'exchange.json').read_bytes())
+    members = {'README.md': (ROOT/'quality/UI-EXCHANGE.md').read_bytes(),
+               'exchange.json': (out/'exchange.json').read_bytes()}
+    for letter, (name, ident) in CASES.items():
+        data = {}
+        for folder, ext, key in (('Projects', '.brproject', 'backup'), ('Add-ons', '.mcaddon', 'addon')):
+            file = out/(name+ext)
+            content = file.read_bytes()
+            assert digest(content) == report['files'][file.name], file
+            members[folder+'/'+file.name] = content
+            data[key] = b64encode(content)
+        raw, _ = inspect(letter, data)
+        sidecar = json.loads(raw['ui-designer/'+ident+'.json'])
+        doc = sidecar['doc']
+        assert not doc.get('_import') and sidecar['format'] == 'superior-ui/1'
+        resources = {}
+        for node in doc['items']:
+            texture = node.get('texture')
+            if not texture:
+                continue
+            assert texture in ('textures/ui/sb_pixel', 'textures/ui/sb_gem')
+            path = 'RP/'+texture+'.png'
+            resources[path] = b64encode(raw[path]).decode('ascii')
+        template = dict(format=sidecar['format'], doc=doc, resources=resources)
+        members['Templates/'+ident+'.sbui.json'] = json.dumps(template, indent=2, ensure_ascii=False).encode()
+    assert len(members) == 17
+    with ZipFile(target, 'w') as archive:
+        for key, payload in members.items():
+            archive.writestr(ZipInfo(key), payload, compress_type=ZIP_DEFLATED)
+    assert unpack(target.read_bytes()) == members
+    print(target.name, digest(target.read_bytes()))
+
+
 def run(browser, phone, pc, out):
     returned = round_trip(browser, phone, pc)
     # Repeat with fresh UUIDs and a different originating platform.
@@ -376,6 +411,7 @@ if __name__ == '__main__':
     parser.add_argument('android', type=Path, help='Android assets directory or APK')
     parser.add_argument('desktop', type=Path, help='Desktop assets directory or portable ZIP')
     parser.add_argument('--out', type=Path, default=ROOT/'build/ui16/demos')
+    parser.add_argument('--bundle', action='store_true', help='Create a ZIP in the sample output directory.')
     args = parser.parse_args()
     for path in (args.android, args.desktop):
         if not path.exists():
@@ -384,5 +420,7 @@ if __name__ == '__main__':
         engine = pw.chromium.launch(executable_path=os.environ.get('CHROME'))
         try:
             run(engine, args.android.resolve(), args.desktop.resolve(), args.out)
+            if args.bundle:
+                make_examples(args.out, args.out/'SuperiorBridge-UI-Designer-examples.zip')
         finally:
             engine.close()

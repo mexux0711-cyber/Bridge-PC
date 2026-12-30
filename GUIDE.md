@@ -1,5 +1,9 @@
 # Superior Bridge · Creator guide
 
+## UI Designer · Review · Windows Beta 1 r6
+
+In **Create → UI Designer** choose **Custom HUD** or **Settings menu**. Select a control, open **Inspector**, make one change and choose **Preview**. Use **Save** to compare the files. Keep a project backup for future edits. [Step-by-step guide](quality/UI-DESIGNER.md) · [Test a shop](quality/UI-FORMS.md#try-a-shop).
+
 ## Testing a saved change in Minecraft · Windows Beta 1 r5
 
 Choose **Projects → Link to Minecraft**. Start with a spare world and a backup. Confirm each UUID, review the compiled files, then enable an automatic mode if desired. [Read the Live Sync guide](quality/LIVE-SYNC.md) before updating an existing pack.

@@ -8,6 +8,12 @@ Create Minecraft Bedrock add-ons on Windows with Superior Bridge. The editor, wo
 
 **Having trouble installing on Android?** The optional [Android installation diagnostics](android-diagnostics/) tool explains installer codes offline and can run a read-only device check with the owner's permission. The Windows editor works without ADB. [Download the Windows checker](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-Android-Diagnostics.zip).
 
+## UI Designer · Review · Windows Beta 1 r6
+
+Choose **Create → UI Designer** for an experience HUD, a shop or per-player settings. Edit the layout, try the controls in Preview and inspect the files before saving. Use a complete `.brproject` to move the design to Android Beta 16. These builds are awaiting review. The download links below still refer to the public builds.
+
+[Start here](quality/UI-DESIGNER.md) · [Five sample projects](quality/UI-EXCHANGE.md) · [Checks and limits](quality/UI-RESULTS.md) · [Candidate notes](desktop/UI-DESIGNER.md)
+
 ## Minecraft Live Sync · Windows Beta 1 r5
 
 Save your project, open **Projects → Link to Minecraft** and choose Bedrock or Preview. Check the pack UUIDs and file changes before selecting **Back up and sync**. You can then enable **Synchronize on Save**. Use **Ctrl+Alt+M** to open the panel and **Ctrl+Alt+Y** to preview changes. [Guide](quality/LIVE-SYNC.md) · [Checks and limits](quality/LIVE-RESULTS.md).

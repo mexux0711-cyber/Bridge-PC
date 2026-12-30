@@ -14,6 +14,15 @@ EXERCISE=r"""async ()=>{
  const events=[];
  const listen=LiveCompiler.onChange(reason=>events.push(reason));
  await CreationFiles.quick(app,{name:'Compiler Proof',namespace:'sync',author:'IMe',scripts:true});
+ // Project creation can resolve before the background start-up build has
+ // finished reading source files. Wait for its real readiness events before
+ // deliberately overwriting, renaming and deleting the fixtures.
+ const ready=async()=>{
+  await app.projectManager.projectReady.fired;
+  const service=app.project.compilerService;
+  if(!app.project.isVirtualProject)await (await service.completedStartUp).fired;
+ };
+ await ready();
  const project=app.project,fs=project.fileSystem;
  const ensure=(test,why)=>{if(!test)throw Error('Failed '+why)};
  const text=(files,key)=>new TextDecoder().decode(files.get(key));
@@ -103,8 +112,10 @@ EXERCISE=r"""async ()=>{
  };
  if(!project.baseDirectory.isVirtual)await watch();
  await CreationFiles.quick(app,{name:'Other Project',namespace:'other',author:'IMe',scripts:false});
+ await ready();
  ensure(LiveCompiler.project()!==oldKey,'separate key');
  await app.projectManager.selectProject(project.name);
+ await ready();
  ensure(LiveCompiler.project()===oldKey,'same key');
  listen();
  return {files:output.size,events,hot:true,rename:true,isolated:true,blockedInvalid:true,legacy:true};

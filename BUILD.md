@@ -1,6 +1,6 @@
 # Build and test Superior Bridge for Windows
 
-**Windows Beta 1 r5 · pre-release** · Windows x64. See [Live Sync notes](quality/LIVE-SYNC.md) and [shared editor verification](#shared-editor-verification).
+**Windows Beta 1 r6 · review** · Windows x64. See [Live Sync notes](quality/LIVE-SYNC.md) and [shared editor verification](#shared-editor-verification).
 
 [Project home](README.md) · [Spanish quick start](README.es.md) · [Installer details](desktop/installer/README.md)
 
@@ -15,14 +15,14 @@ python desktop/build.py --check --package
 The first build downloads missing inputs. The builder verifies the editor assets from [dependencies.json](dependencies.json), the [Script API declarations](script-update/sources.json) and the pinned [Microsoft WebView2 SDK](desktop/build.py). It skips Android build tools. It rebuilds the shared editor, applies desktop changes in a staging folder and compiles the x64 shell and setup program. Use `--offline` to require cached inputs. A mismatch stops the build. Do not change pins to work around a failed download.
 
 - `build/desktop/BridgePC/BridgePC.exe` launches the unpacked app. Keep this build folder disposable. Copy your work outside it.
-- `build/desktop/SuperiorBridge-0.1.0-beta.1-win-x64-r5-portable.zip` contains the full app folder.
-- `build/desktop/SuperiorBridge-0.1.0-beta.1-win-x64-r5-setup.exe` installs per user and includes a separate uninstaller.
+- `build/desktop/SuperiorBridge-0.1.0-beta.1-win-x64-r6-portable.zip` contains the full app folder.
+- `build/desktop/SuperiorBridge-0.1.0-beta.1-win-x64-r6-setup.exe` installs per user and includes a separate uninstaller.
 
 Omit `--package` for a development build. The packages are unsigned. The portable and installed copies use the same persistent per-user profile. Distribution files exclude profiles, test fixtures and the test executable.
 
 ### Windows identity and updates
 
-The [Windows Beta 1 release](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) offers the r5 installer and portable ZIP. Both downloads were built from commit [`cd2d504f29d51d6c52bad5559505f21a862a4af7`](https://github.com/mexux0711-cyber/Bridge-PC/commit/cd2d504f29d51d6c52bad5559505f21a862a4af7). Both packages use the shared Superior Bridge artwork. The Windows host, installer and uninstaller embed one ICO containing the prepared 16, 32, 192 and 256 px PNGs under `app/assets/img/icons`. The toolbar loads the 512 px `img/superior.png` from the local editor.
+This review keeps the public r5 downloads in place until approval. The [Windows Beta 1 release](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) offers the r5 installer and portable ZIP. Both downloads were built from commit [`cd2d504f29d51d6c52bad5559505f21a862a4af7`](https://github.com/mexux0711-cyber/Bridge-PC/commit/cd2d504f29d51d6c52bad5559505f21a862a4af7). Both packages use the shared Superior Bridge artwork. The Windows host, installer and uninstaller embed one ICO containing the prepared 16, 32, 192 and 256 px PNGs under `app/assets/img/icons`. The toolbar loads the 512 px `img/superior.png` from the local editor.
 
 Keep the executable name `BridgePC.exe`, WebView2 origin `https://bridgepc.example/`, profile directory, installer inventory and registry key stable across revisions. The physical workspace remains `Bridge PC/projects`. The installer migrates unchanged shortcuts and leaves customized files in place. The isolated installer checks cover legacy inventories, conflicts and rollback.
 
@@ -34,13 +34,13 @@ See the [visual identity checks](brand/README.md).
 
 `--package` runs the component and manifest tests against the staged editor. Combining it with `--check` also exercises setup, update and removal in a disposable directory under TEMP with simulated registration. The [installer tests](desktop/installer/test-setup.ps1) use real files and shortcut targets.
 
-For the separate compatibility suite, install Playwright for Python, set CHROME to a local Chromium-based executable and pass the local Android Beta 14 APK to the transfer test. Keep a [Beta 10 APK](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta10) for the older migration case. The commands below use Edge in PowerShell.
+For the separate compatibility suite, install Playwright for Python, set CHROME to a local Chromium-based executable and pass the local Android Beta 16 APK to the transfer test. Keep a [Beta 10 APK](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta10) for the older migration case. The commands below use Edge in PowerShell.
 
 ```powershell
 $env:CHROME = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
 $env:PYTHONUTF8 = '1'
 python desktop/workspace_test.py build/desktop/BridgePC/assets
-python desktop/transfer_test.py ..\Bridge-Movile\SuperiorBridge-beta14.apk build/desktop/BridgePC/assets
+python desktop/transfer_test.py ..\Bridge-Movile\SuperiorBridge-beta16.apk build/desktop/BridgePC/assets
 node validator/test.cjs
 node checks3.cjs
 Get-ChildItem v3 -Filter *.cjs | ForEach-Object { node $_.FullName; if ($LASTEXITCODE) { throw $_.Name } }
@@ -65,7 +65,7 @@ node quality/definitions-test.cjs
 With both local builds available, substitute their actual paths in the following command. This checks the code and editor package inside each archive and runs the real JSON worker and diagnostics suites against the extracted resources.
 
 ```powershell
-python changes/test-packaged.py ../Bridge-Movile/SuperiorBridge-beta14.apk build/desktop/SuperiorBridge-0.1.0-beta.1-win-x64-r5-portable.zip
+python changes/test-packaged.py ../Bridge-Movile/SuperiorBridge-beta16.apk build/desktop/SuperiorBridge-0.1.0-beta.1-win-x64-r6-portable.zip
 ```
 
 See [release results](quality/LIVE-RESULTS.md), the [schema audit](bedrock/AUDIT.md) and [how to review definition updates](quality/UPDATES.md). Keep signed definition data separate from application signing material. Never commit credentials or private keys.
@@ -103,7 +103,7 @@ bash build.sh
 
 Beta 9 starts a separate installation under `app.ime.bridgemobile`. Its public signing certificate has SHA-256 fingerprint `2260a257037a121715295a7964a1ec986c4c5f9a0858c5d70dbba3b488ba9a4b`. Android requires a matching signature to update an installed copy. A local build signed with a new key cannot update a release signed by IMe. Before uninstalling the existing app, [back up your projects](GUIDE.md#projects-and-backups) and export any private templates you want to keep.
 
-The build writes **`SuperiorBridge-beta14.apk`** and verifies it with `apksigner`. The [Android manifest](https://github.com/mexux0711-cyber/Bridge-Movile/blob/v2.7.54-beta14/app/AndroidManifest.xml) sets `versionName` to `2.7.54-beta14` and `versionCode` to `15`. Different signing keys or timestamps can produce different APK hashes.
+The build writes **`SuperiorBridge-beta16.apk`** and verifies it with `apksigner`. The [Android manifest](https://github.com/mexux0711-cyber/Bridge-Movile/blob/v2.7.54-beta14/app/AndroidManifest.xml) sets `versionName` to `2.7.54-beta14` and `versionCode` to `15`. Different signing keys or timestamps can produce different APK hashes.
 
 For unsigned checks run `bash build.sh --unsigned`. This creates `build/aligned.apk`, which Android cannot install until signed. For a public update, use `BRIDGE_KEYSTORE=/private/path/to/release.p12 bash build.sh --release`. The release path requires an existing keystore and compares the APK's signing certificate against the public release fingerprint. Keep an encrypted backup under the maintainer's control and verify restoration before publishing. Never put passwords or private keys in source control, release assets or chat.
 
@@ -252,3 +252,7 @@ python quality/live-browser.py ANDROID.apk WINDOWS.zip
 ```
 
 The browser checks use real packaged editor code with isolated fixture storage. Keep credentials, signing material, target paths and test worlds outside version control.
+
+## UI Designer verification
+
+Run the shared [test commands](quality/UI-RESULTS.md#reproduce-the-checks) after preparing editor assets. The review pair is Android Beta 16 and Windows Beta 1 r6. The two builds are independent. The peer checkout and both final packages are needed for the cross-platform checks only.

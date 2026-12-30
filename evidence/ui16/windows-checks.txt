@@ -1,0 +1,38 @@
+WebView2 159.0.4402.78
+Origin, secure context, native picker, integration, locale ["https://bridgepc.example",true,true,true,"pt"]
+Editor OK
+Superior Bridge identity OK
+Live Sync GDK, Preview, UWP, custom selection and world inventory OK
+Live Sync hashes, atomic replacement, conflicts, deletion and path boundaries OK
+Live Sync native preview, retry, incremental update and restore OK
+Create a local project OK
+Download Luna.brproject
+Live Sync toolbar OK
+Close Live Sync panel OK
+Open workshop OK
+Protect workshop drafts OK
+Export Bedrock pack OK
+Permission MultipleAutomaticDownloads
+Download Luna.mcaddon
+Origin, secure context, native picker, integration, locale ["https://bridgepc.example",true,true,true,"pt"]
+Editor OK
+Superior Bridge identity OK
+Reopen and read OK
+Dialog Usar esta pasta exclusiva para novos projetos? Os projetos locais continuarão onde estão.
+
+Chosen/Bridge PC/projects
+Dialog Pasta conectada. Novos projetos serão salvos em Bridge PC/projects.
+Connect Windows folder OK
+Create on disk OK
+Open UI Designer on the disposable project OK
+Select the HUD template OK
+Inspect the HUD surface OK
+Review the HUD files OK
+Save the HUD OK
+Open the shop graph OK
+Preview purchase OK
+Review generated files OK
+Save to the test folder OK
+Close UI Designer OK
+External requests blocked 0
+PASS
