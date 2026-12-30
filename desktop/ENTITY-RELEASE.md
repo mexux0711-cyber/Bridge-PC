@@ -1,6 +1,8 @@
 # Superior Bridge for Windows · Beta 1 r9
 
-Windows x64 · IMe and Hirxs · Revision prepared for the existing Beta 1 pre-release
+**Pre-release** · Windows x64 · File version 0.1.0.9 · IMe and Hirxs
+
+This revision pairs with Android Beta 18. Use the [r9 build source](https://github.com/mexux0711-cyber/Bridge-PC/commit/c9ea7e49cee716d5f46960e4d89144a5e64e3e60) to inspect the editor. GitHub generates the automatic source archives from the original Beta 1 tag.
 
 ## Entity Designer
 
@@ -15,11 +17,11 @@ Start with **Create → Entity** or open a saved behavior or client entity from 
 
 New visual behaviors start at target 1.20.80. Complex expressions, external resources and custom controllers can require the code editor and a test in Minecraft. Check the **Increment Version** setting when switching devices. The export history stays on each device.
 
-## Downloads for review
+## Files and checksums
 
 | File | Bytes | SHA-256 |
 | --- | ---: | --- |
 | SuperiorBridge-0.1.0-beta.1-win-x64-r9-setup.exe | 17,097,728 | `c6c32fdf2d3ae708426fd666d0659886a3988d1620806b204953aa534a547424` |
 | SuperiorBridge-0.1.0-beta.1-win-x64-r9-portable.zip | 16,910,729 | `d38c8554296d70ec8dcbc0c346ced8ed9f063a122df2866aa982e8e9252aa137` |
 
-Both packages use the existing Windows identity. The setup and editor executables are unsigned. Verify the file digest before running. The setup updates an existing installation. Extract the entire portable ZIP to a separate folder for a portable copy. Microsoft Edge WebView2 is required.
+Windows 10 or 11 x64 and .NET Framework 4.8 are required. Close the editor and save a separate .brproject backup before updating. Both packages use the existing Windows identity. The setup and editor executables are unsigned. Verify the file digest before running. The setup updates an existing installation. Extract the entire portable ZIP to a separate folder for a portable copy. Microsoft Edge WebView2 is required.

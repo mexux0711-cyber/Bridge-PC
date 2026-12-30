@@ -2,7 +2,7 @@
 
 [Build Brisa visually](ENTITY-DESIGNER.md) · [Project](../examples/Brisa.brproject) · [Add-on](../examples/Brisa.mcaddon) · [Exchange results](../evidence/entity18/exchange.json) · [Runtime observations](../evidence/entity18/runtime.json)
 
-The review builds use the [Android source](https://github.com/mexux0711-cyber/Bridge-Movile/commit/e177fef4f82e74e17c177d265c1eb54c693bde5b) and [Windows source](https://github.com/mexux0711-cyber/Bridge-PC/commit/c9ea7e49cee716d5f46960e4d89144a5e64e3e60). The shared input lock covers 240 files. No private signing material, game binaries or original vanilla packs are included.
+The release builds use the [Android source](https://github.com/mexux0711-cyber/Bridge-Movile/commit/e177fef4f82e74e17c177d265c1eb54c693bde5b) and [Windows source](https://github.com/mexux0711-cyber/Bridge-PC/commit/c9ea7e49cee716d5f46960e4d89144a5e64e3e60). The shared input lock covers 240 files. No private signing material, game binaries or original vanilla packs are included.
 
 | Artifact | Bytes | SHA-256 |
 | --- | ---: | --- |
@@ -25,7 +25,7 @@ Playwright drove the workshop controls using the APK and ZIP in six isolated Mic
 
 ## Native checks
 
-The [Android emulator test](https://github.com/mexux0711-cyber/Bridge-Movile/actions/runs/52683675119) drove the signed app on the API 37 image. It created BrisaTrial, chose the peaceful template, named Brisa and checked the save screen and the suggested summon command. The [Windows WebView2 test](https://github.com/mexux0711-cyber/Bridge-PC/blob/review/entity-beta18/desktop/checks/entity-webview.py) used the original ZIP assets with a test host and a temporary NTFS project. It opened the studio through its API, exercised the preview and controls, saved nine files, reloaded WebView2, reopened the project and checked that the 3D image signature matched. A simulated chooser supplied a real directory handle.
+The [Android emulator test](https://github.com/mexux0711-cyber/Bridge-Movile/actions/runs/52683675119) drove the signed app on the API 37 image. It created BrisaTrial, chose the peaceful template, named Brisa and checked the save screen and the suggested summon command. The [Windows WebView2 test](https://github.com/mexux0711-cyber/Bridge-PC/blob/c9ea7e49cee716d5f46960e4d89144a5e64e3e60/desktop/checks/entity-webview.py) used the original ZIP assets with a test host and a temporary NTFS project. It opened the studio through its API, exercised the preview and controls, saved nine files, reloaded WebView2, reopened the project and checked that the 3D image signature matched. A simulated chooser supplied a real directory handle.
 
 These two native checks use a different, shorter project, `brisatrial:brisa`, with the default health. The full tutorial uses `brisa:brisa`. The transfer tests simulate file handoff. No physical phone, USB transfer or personal game session was used.
 
@@ -77,7 +77,7 @@ In the Windows repository run `python desktop/checks/entity-webview.py --portabl
 
 [Package Manager matrix](https://github.com/mexux0711-cyber/Bridge-Movile/actions/runs/52683675193) · [Project retention](https://github.com/mexux0711-cyber/Bridge-Movile/actions/runs/52683675204) · [UI Designer](https://github.com/mexux0711-cyber/Bridge-Movile/actions/runs/52683675233) · [Android 16 memory](https://github.com/mexux0711-cyber/Bridge-Movile/actions/runs/52683675113)
 
-All 16 images accepted the signed APK and all 11 public upgrade inputs, for 176 verified replacements. Ten images opened the editor both after a clean installation and after updating. Six images entered native recovery because WebView was missing or too old. These are x86 and x86_64 emulator results. The 16 KB configurations simulate user-space page size. See the [per-image report](https://github.com/mexux0711-cyber/Bridge-Movile/blob/review/entity-beta18/installation/BETA18-MATRIX.md).
+All 16 images accepted the signed APK and all 11 public upgrade inputs, for 176 verified replacements. Ten images opened the editor both after a clean installation and after updating. Six images entered native recovery because WebView was missing or too old. These are x86 and x86_64 emulator results. The 16 KB configurations simulate user-space page size. See the [per-image report](https://github.com/mexux0711-cyber/Bridge-Movile/blob/41e8895455160ec5a5d7a4db9311ba697890da84/installation/BETA18-MATRIX.md).
 
 The API 28 guest timed out during ADB installation of the historical version code 14. A separate project-retention run exited during the UI Automator dump of version code 19. Both passed on repetition. One local browser run of the incremental compiler also reported a file-read error after the compiled-output assertions. The repeat against both packages passed, including a bad source, rename, refresh and project switch. The origin of the transient file read is unconfirmed.
 
