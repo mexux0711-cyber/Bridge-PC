@@ -83,6 +83,38 @@ def exercise(page,pc,out,locale):
         }""")
         assert not check['errors'] and check['blocks']==1 and check['doc']==comparisons[0],check
         assert check['manifest']==check['original']
+        # Use the real compiled files and export review. Canceling must not
+        # advance the local version history or mutate the on-disk manifests.
+        page.evaluate("""async()=>{btest.raw=Object.fromEntries(await LiveCompiler.build(true))}""")
+        versions=[]
+        for cancel in [True,False,False]:
+            page.evaluate("""()=>{
+              const tx=btest.tx={storage:localStorage}
+              btest.pending=SBBlockAssist.packageReview(btest.pr,btest.raw,null,tx)
+            }""")
+            review.locator('dialog').wait_for()
+            assert not review.locator('.warning').count(),review.locator('dialog').inner_text()
+            buttons=review.locator('button')
+            (buttons.first if cancel else buttons.last).click()
+            value=page.evaluate("""async()=>{
+              const result=await btest.pending
+              if(result===null)return null
+              const docs=Object.entries(result).filter(([p])=>p.endsWith('/manifest.json'))
+                .map(([,b])=>JSON.parse(new TextDecoder().decode(b)))
+              const lookup=Object.fromEntries(docs.map(d=>[d.header.uuid,d.header.version]))
+              for(const doc of docs)for(const dep of doc.dependencies||[])
+                if(lookup[dep.uuid]&&String(dep.version)!==String(lookup[dep.uuid]))throw Error('version mismatch')
+              btest.tx.commit()
+              return lookup[btest.original.header.uuid]
+            }""")
+            if cancel:
+                assert value is None
+            else:
+                versions.append(value)
+        major,minor,patch=check['original']['header']['version']
+        assert versions==[[major,minor,patch+1],[major,minor,patch+2]],versions
+        assert page.evaluate("btest.fs.readJSON('BP/manifest.json')")==check['original']
+        print(name,'Repeated BP/RP export, dependency versions and cancellation verified')
         print(name,'Dash block review, cancellation, backup, .mcaddon, two .mcpack files, Live Sync and Quick Deploy payload verified')
         return comparisons
     except Exception:

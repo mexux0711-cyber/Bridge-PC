@@ -258,6 +258,37 @@ namespace BridgePC {
                !File.Exists(Path.Combine(path,@"BP\manifest.json"))||
                !File.Exists(Path.Combine(path,@"RP\manifest.json")))throw new IOException("Missing project on disk");
             await CheckDesigner(path);
+            await Step("Open custom block on the disposable project", @"
+              await window.openWorkshop('Crear');
+              window.blockPanel=document.querySelector('[data-script-workshop]').shadowRoot;
+              blockPanel.querySelector('.option').click();
+            ");
+            await Until("blockPanel.querySelector('.block-scene')?.offsetWidth>0");
+            await Step("Name a block and inspect the interactive preview", @"
+              const input=blockPanel.querySelector('.block-workbench section input');
+              input.value='LunaTest';
+              input.dispatchEvent(new Event('input',{bubbles:true}));
+              const canvas=blockPanel.querySelector('.block-scene');
+              if(canvas.width<64||canvas.height<64)throw Error('Preview did not initialize');
+              canvas.focus();
+              canvas.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}));
+            ");
+            await Task.Delay(400);
+            await Snap("block-preview");
+            await Step("Review generated block", "blockPanel.querySelector('.bottom button').click()");
+            await Until("!blockPanel.querySelector('.block-scene')&&blockPanel.querySelector('.bottom button')");
+            await Snap("block-review");
+            await Step("Write block to the isolated workspace", "blockPanel.querySelector('.bottom button').click()");
+            await Until("blockPanel.querySelector('.signal')?.textContent==='LunaTest'");
+            await Step("Check saved block format and materials", @"
+              const doc=await editor.project.fileSystem.readJSON('BP/blocks/lunatest.json');
+              const body=doc['minecraft:block'], c=body.components;
+              if(doc.format_version!=='1.26.70'||!body.description.identifier.endsWith(':lunatest')||
+                 !c['minecraft:geometry']||!c['minecraft:material_instances']['*'].texture)
+                throw Error('Missing target, ID or block materials');
+            ");
+            if(!File.Exists(Path.Combine(path,@"BP\blocks\lunatest.json")))throw new IOException("Missing BP block on disk");
+            await Snap("block-saved");
             await NoErrors();
             Log("External requests blocked "+blocked);
             if(blocked>0)throw new Exception("Unexpected network requests");

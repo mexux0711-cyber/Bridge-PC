@@ -122,6 +122,15 @@ def save(p):
 def export(p, label, extension):
     p.evaluate("window.transfer = null")
     tap(p, label)
+    if extension == '.mcaddon':
+        # Previous APKs hand off directly. Current builds review a saved block
+        # before packaging. Never accept the override for a broken test project.
+        p.wait_for_function("""window.transfer?.complete ||
+            document.querySelector('[data-block-review]')?.shadowRoot?.querySelector('dialog[open]')""", timeout=35000)
+        review = p.locator('[data-block-review] dialog[open]')
+        if review.count():
+            assert not review.locator('.warning').count(), review.inner_text()
+            review.locator('button').last.click()
     p.wait_for_function('window.transfer?.complete', timeout=35000)
     data = p.evaluate("transfer")
     assert data["name"].endswith(extension)
