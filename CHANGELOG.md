@@ -1,12 +1,14 @@
 # Superior Bridge for Windows changelog
 
-## Windows Beta 1 r14 · Animation editor · File version 0.1.0.14 · In review
+## Windows Beta 1 r14 · Animation editor · File version 0.1.0.14 · 30 December 2026
 
 - Create a [one-second head turn](v3/ANIMATION.md) in Entity Designer or edit a project clip. Select a bone in the model or tree and adjust local rotation, translation and scale at the cursor.
 - Resize the timeline, drag keys, step through frames and copy a selection. Turn off **Auto key** to test a pose before committing it. Shortcuts stay out of text fields.
 - Save clips in the resource pack's `animations` folder and assign them separately. Review file differences, use an independent copy when references are shared and preserve unsupported channels. Preset edits create project copies.
 - Keep the [Brisa project](examples/Brisa-Look.brproject) editable across Windows and Android Beta 20. The isolated preview cannot reproduce all Molang, controller and game conditions.
 - Follow early exits and nested `await` expressions in block registration checks. An uncertain path now requests review and stays out of the verified list without blocking export.
+
+[Release notes and checksums](desktop/ANIMATION-RELEASE.md) · [Download Windows r14](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) · [Android Beta 20](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta20)
 
 ## Windows Beta 1 r13 · Custom block components · 30 December 2026
 
@@ -15,7 +17,7 @@
 - Inspect the compiled behavior pack entry and script bytes during export and deployment. Stop delivery on confirmed loss and preserve the last delivered version.
 - Diagnose a missing block by stage. Use its identifier for commands and copy a limited support summary. [Guide and reproducible checks](quality/CUSTOM-BLOCKS.md).
 
-[Release notes and checksums](desktop/BLOCK-COMPONENTS-RELEASE.md) · [Download Windows r13](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) · [Android Beta 19.1](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta19.1)
+Superseded by r14. [Original release notes and checksums](desktop/BLOCK-COMPONENTS-RELEASE.md) · [Android Beta 19.1](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta19.1)
 
 ## Windows Beta 1 r12 · Visual behavior · 30 December 2026
 

@@ -4,7 +4,7 @@ Run the [packaged library checks](v3/LIBRARY.md#packaged-acceptance) and the [di
 
 Run the [import and cancellation checks](quality/IMPORT-RESULTS.md#repeat-the-checks) with the final APK, ZIP and installer. Playwright verifies the packaged editor. The separate Android emulator job checks actual URI grants and the external chooser.
 
-**Windows Beta 1 r14 · Animation editor in review** · Windows x64 · File version 0.1.0.14. See [Published r13 checksums](desktop/BLOCK-COMPONENTS-RELEASE.md), [Live Sync notes](quality/LIVE-SYNC.md) and [shared editor verification](#shared-editor-verification).
+**Windows Beta 1 r14 · Animation editor** · Windows x64 · File version 0.1.0.14. See [Published r14 checksums](desktop/ANIMATION-RELEASE.md), [Live Sync notes](quality/LIVE-SYNC.md) and [shared editor verification](#shared-editor-verification).
 
 Run the [stability checks](quality/STABILITY.md) against the final APK, portable ZIP and setup executable after packaging.
 
@@ -12,7 +12,7 @@ Run the [stability checks](quality/STABILITY.md) against the final APK, portable
 
 ## Animation editor verification
 
-Use Python 3.10+, Playwright for Python and Node.js 22 or newer. Run from this repository root after preparing the assets. Set `CHROME` to a local Chromium executable. Place the published Beta 19.1 and r13 files alongside the review builds for the baseline check. Adapt the paths to your copies. Run with Python assertions enabled.
+Use Python 3.10+, Playwright for Python and Node.js 22 or newer. Run from this repository root after preparing the assets. Set `CHROME` to a local Chromium executable. The historical baseline uses the Beta 19.1 APK and a retained r13 portable ZIP. Check that ZIP against its [archived digest](desktop/BLOCK-COMPONENTS-RELEASE.md). Only the `--baseline` command requires these older packages. Adapt the paths to your copies. Run with Python assertions enabled.
 
 ```powershell
 $env:CHROME = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
@@ -47,7 +47,7 @@ python -B desktop/checks/entity-webview.py --portable $zip --sha256 $sha
 
 ## Custom block verification
 
-Use the [custom component checks](quality/CUSTOM-BLOCKS.md#reproduce-the-checks) to compare the signed Android APK and Windows portable ZIP. Set `CHROME` and install Playwright for Python as described below. From the Windows repository root, run these checks on the review files.
+Use the [custom component checks](quality/CUSTOM-BLOCKS.md#reproduce-the-checks) to compare the signed Android APK and Windows portable ZIP. Set `CHROME` and install Playwright for Python as described below. From the Windows repository root, run these checks on the released packages.
 
 ```powershell
 $apk = '../Bridge-Movile/build/SuperiorBridge-2.7.54-beta20.apk'
@@ -83,7 +83,7 @@ Omit `--package` for a development build. The packages are unsigned. The portabl
 
 ### Windows identity and updates
 
-The [Windows Beta 1 release](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) includes the r13 [installer](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r13-setup.exe) and [portable ZIP](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r13-portable.zip). Both packages use [source revision `7bbb64a1e395532d22c8696e6a6d5ce18932c371`](https://github.com/mexux0711-cyber/Bridge-PC/commit/7bbb64a1e395532d22c8696e6a6d5ce18932c371). GitHub generates the automatic source archives from the original Beta 1 tag. Use the linked commit to reproduce r13. Both packages share the Superior Bridge artwork. The Windows host, installer and uninstaller embed one ICO containing the prepared 16, 32, 192 and 256 px PNGs under `app/assets/img/icons`. The toolbar loads the 512 px `img/superior.png` from the local editor.
+The [Windows Beta 1 release](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) includes the r14 [installer](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r14-setup.exe) and [portable ZIP](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r14-portable.zip). Both packages use [source revision `cd0836936411c65d183491c920a4198ccf884e70`](https://github.com/mexux0711-cyber/Bridge-PC/commit/cd0836936411c65d183491c920a4198ccf884e70). GitHub generates the automatic source archives from the original Beta 1 tag. Use the linked commit to reproduce r14. Both packages share the Superior Bridge artwork. The Windows host, installer and uninstaller embed one ICO containing the prepared 16, 32, 192 and 256 px PNGs under `app/assets/img/icons`. The toolbar loads the 512 px `img/superior.png` from the local editor.
 
 Keep the executable name `BridgePC.exe`, WebView2 origin `https://bridgepc.example/`, profile directory, installer inventory and registry key stable across revisions. The physical workspace remains `Bridge PC/projects`. The installer migrates unchanged shortcuts and leaves customized files in place. The isolated installer checks cover legacy inventories, conflicts and rollback.
 
@@ -156,7 +156,7 @@ See [release results](quality/STABILITY-RESULTS.md), the [schema audit](bedrock/
 
 ## Inherited Android build
 
-For the Beta 20 review, follow `BUILD.md` in the matching Android checkout. To reproduce the previous public APK, run the following Android steps in [Bridge-Movile at the Beta 19.1 build revision](https://github.com/mexux0711-cyber/Bridge-Movile/tree/6776efd2597bed0cce1bb642b0726adc6e6ee40c). The Android files inherited by this Windows checkout describe the older Beta 12 build.
+To reproduce the Android package, use [the Beta 20 source](https://github.com/mexux0711-cyber/Bridge-Movile/tree/0765322639ab6bc87f60ca7d2236d49ee7b5b6cb) and its [build instructions](https://github.com/mexux0711-cyber/Bridge-Movile/blob/0765322639ab6bc87f60ca7d2236d49ee7b5b6cb/BUILD.md). Run the following Android commands in that checkout. The Android files inherited by the Windows repository describe the older Beta 12 build.
 
 [Project home](README.md) · [Creator guide](GUIDE.md) · [Contributing](CONTRIBUTING.md) · [Script API completions](script-update/SCRIPT-API.md)
 
@@ -177,17 +177,17 @@ bash build.sh
 
 [bootstrap.py](bootstrap.py) downloads the tools and editor assets listed in [dependencies.json](dependencies.json). It verifies each input against its SHA-256 digest and reuses verified local files on subsequent runs. It also checks the Script API declarations against [script-update/sources.json](script-update/sources.json) and fetches them from npm if needed. Run Python with assertions enabled. If a download fails verification, check the source before changing a recorded hash.
 
-In the Android checkout, [build.sh](https://github.com/mexux0711-cyber/Bridge-Movile/blob/6776efd2597bed0cce1bb642b0726adc6e6ee40c/build.sh) defaults to `--local`. It creates a separate development build (`build/SuperiorBridge-dev.apk`, package `app.ime.bridgemobile.dev`) with a local key under `build/dev/`. Keep that key to update the development installation.
+In the Android checkout, [build.sh](https://github.com/mexux0711-cyber/Bridge-Movile/blob/0765322639ab6bc87f60ca7d2236d49ee7b5b6cb/build.sh) defaults to `--local`. It creates a separate development build (`build/SuperiorBridge-dev.apk`, package `app.ime.bridgemobile.dev`) with a local key under `build/dev/`. Keep that key to update the development installation.
 
 Android releases since Beta 9 use `app.ime.bridgemobile`. The public signing certificate has SHA-256 fingerprint `2260a257037a121715295a7964a1ec986c4c5f9a0858c5d70dbba3b488ba9a4b`. An update needs the same signing identity. Keep the installed release and [back up your projects](GUIDE.md#projects-and-backups) and private templates before updating.
 
-The published Android package is **`SuperiorBridge-2.7.54-beta19.1.apk`**. The [Android manifest](https://github.com/mexux0711-cyber/Bridge-Movile/blob/6776efd2597bed0cce1bb642b0726adc6e6ee40c/app/AndroidManifest.xml) sets `versionName` to `2.7.54-beta19.1` and `versionCode` to `24`. Run the verifier in the Android checkout.
+The published Android package is **`SuperiorBridge-2.7.54-beta20.apk`**. The [Android manifest](https://github.com/mexux0711-cyber/Bridge-Movile/blob/0765322639ab6bc87f60ca7d2236d49ee7b5b6cb/app/AndroidManifest.xml) sets `versionName` to `2.7.54-beta20` and `versionCode` to `25`. Run the verifier in the Android checkout.
 
 For unsigned checks run `bash build.sh --unsigned`. This creates `build/aligned.apk`, which Android cannot install until signed. For a public update, use `BRIDGE_KEYSTORE=/private/path/to/release.p12 bash build.sh --release`. The release path requires an existing keystore and compares the APK's signing certificate against the public release fingerprint. Keep an encrypted backup under the maintainer's control and verify restoration before publishing. Never put passwords or private keys in source control, release assets or chat.
 
 ## Windows checks
 
-From Git Bash on Windows, set JAVA_HOME to JDK 21 and put Python 3.10+, Node.js 20+, curl.exe and tar.exe on PATH. Use `bash build.sh --unsigned` to prepare and verify the inputs and build the APK. [The Windows helper](https://github.com/mexux0711-cyber/Bridge-Movile/blob/6776efd2597bed0cce1bb642b0726adc6e6ee40c/build-windows.py) downloads Google's Windows Build Tools 35.0.0 and checks its pinned digest. The helper accepts `--local`, `--unsigned` and `--release`. The release mode uses the original external keystore with alias mobile and verifies the expected signer, v2 and v3 signatures, alignment, package name and version.
+From Git Bash on Windows, set JAVA_HOME to JDK 21 and put Python 3.10+, Node.js 20+, curl.exe and tar.exe on PATH. Use `bash build.sh --unsigned` to prepare and verify the inputs and build the APK. [The Windows helper](https://github.com/mexux0711-cyber/Bridge-Movile/blob/0765322639ab6bc87f60ca7d2236d49ee7b5b6cb/build-windows.py) downloads Google's Windows Build Tools 35.0.0 and checks its pinned digest. The helper accepts `--local`, `--unsigned` and `--release`. The release mode uses the original external keystore with alias mobile and verifies the expected signer, v2 and v3 signatures, alignment, package name and version.
 
 ## Source map
 

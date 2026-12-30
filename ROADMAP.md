@@ -1,13 +1,14 @@
 # Superior Bridge for Windows roadmap
 
-## Windows Beta 1 r14 · Animation editor in review
+## Windows Beta 1 r14 · Animation editor released
 
 - [x] Edit the [Brisa example](examples/Brisa-Look.brproject) using a searchable bone tree, a shared 3D view, numeric controls and a resizable timeline.
 - [x] Support numeric keys, group selection, copy and paste, undo and reviewed changes to resource pack clips. Keep [clip assignment](v3/ANIMATION.md) optional.
 - [x] Exercise the guided and imported animations in fresh Windows and Android browser profiles. Compare the project, add-on and resource pack payloads in both directions.
 - [x] Check early returns and suspension before custom block registrations in source and deployment diagnostics.
-- [ ] Confirm the transition from idle to walking and back with only Brisa's packs active in a Bedrock client.
-- [ ] Complete the [release checks](BUILD.md#animation-editor-verification) and obtain approval before replacing the Windows Beta 1 downloads alongside Android Beta 20.
+- [x] Confirm idle, walking toward an apple and the return to idle in Minecraft for Windows 26.71 with only Brisa's packs in the test world.
+- [x] Complete the [release checks](BUILD.md#animation-editor-verification) and update the [Windows Beta 1 downloads](desktop/ANIMATION-RELEASE.md) alongside [Android Beta 20](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta20).
+- [ ] Check multi-touch gestures, pause and resume on a physical Android device and replay the exported animation in Minecraft for Android.
 
 ## Windows Beta 1 r13 · Custom block components
 
