@@ -2,6 +2,7 @@
 
 ## Windows Beta 1 r10 · File selection and import reliability
 
+- [x] Release [Windows r10](desktop/IMPORT-RELEASE.md) alongside Android Beta 18.1.
 - [x] Use Explorer or drop multiple files in Entity Designer. Choose geometry, animation or PNG filters when importing individual resources.
 - [x] Keep animation choices across import orders, report bone mismatches and handle cancelled file inputs.
 - [x] Exercise the packaged Brisa scenarios and compare both editor builds with [repeatable tests](quality/IMPORT-RESULTS.md).

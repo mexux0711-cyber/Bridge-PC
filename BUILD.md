@@ -30,7 +30,7 @@ Omit `--package` for a development build. The packages are unsigned. The portabl
 
 ### Windows identity and updates
 
-The [Windows Beta 1 release](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) includes the r9 [installer](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r9-setup.exe) and [portable ZIP](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r9-portable.zip). Both packages use [source revision `c9ea7e49cee716d5f46960e4d89144a5e64e3e60`](https://github.com/mexux0711-cyber/Bridge-PC/commit/c9ea7e49cee716d5f46960e4d89144a5e64e3e60). GitHub generates the automatic source archives from the original Beta 1 tag. Use the linked commit to reproduce r9. Both packages share the Superior Bridge artwork. The Windows host, installer and uninstaller embed one ICO containing the prepared 16, 32, 192 and 256 px PNGs under `app/assets/img/icons`. The toolbar loads the 512 px `img/superior.png` from the local editor.
+The [Windows Beta 1 release](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) includes the r10 [installer](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r10-setup.exe) and [portable ZIP](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r10-portable.zip). Both packages use [source revision `d8196a5f3a757b2da43f8b45aceedd57b502e8b1`](https://github.com/mexux0711-cyber/Bridge-PC/commit/d8196a5f3a757b2da43f8b45aceedd57b502e8b1). GitHub generates the automatic source archives from the original Beta 1 tag. Use the linked commit to reproduce r10. Both packages share the Superior Bridge artwork. The Windows host, installer and uninstaller embed one ICO containing the prepared 16, 32, 192 and 256 px PNGs under `app/assets/img/icons`. The toolbar loads the 512 px `img/superior.png` from the local editor.
 
 Keep the executable name `BridgePC.exe`, WebView2 origin `https://bridgepc.example/`, profile directory, installer inventory and registry key stable across revisions. The physical workspace remains `Bridge PC/projects`. The installer migrates unchanged shortcuts and leaves customized files in place. The isolated installer checks cover legacy inventories, conflicts and rollback.
 
@@ -86,7 +86,7 @@ See [release results](quality/STABILITY-RESULTS.md), the [schema audit](bedrock/
 
 ## Inherited Android build
 
-Run the following Android steps in [Bridge-Movile at the Beta 18.1 candidate](https://github.com/mexux0711-cyber/Bridge-Movile/tree/ec430d46a724c46d7f6aac6d28b6460ed4a85456). The Android files inherited by this Windows checkout describe the older Beta 12 build.
+Run the following Android steps in [Bridge-Movile at the Beta 18.1 build revision](https://github.com/mexux0711-cyber/Bridge-Movile/tree/ec430d46a724c46d7f6aac6d28b6460ed4a85456). The Android files inherited by this Windows checkout describe the older Beta 12 build.
 
 [Project home](README.md) · [Creator guide](GUIDE.md) · [Contributing](CONTRIBUTING.md) · [Script API completions](script-update/SCRIPT-API.md)
 
@@ -263,4 +263,4 @@ The browser checks use real packaged editor code with isolated fixture storage. 
 
 ## UI Designer verification
 
-Run the shared [test commands](quality/BLOCK-RESULTS.md#reproduce-the-checks) after preparing editor assets. The [original workshop checks](quality/BLOCK-RESULTS.md) cover Android Beta 17 and Windows Beta 1 r7. See the [stability checks](quality/STABILITY-RESULTS.md) for Android Beta 17.1 and Windows Beta 1 r8. Run the [Entity Designer checks](quality/ENTITY-RESULTS.md#repeat-the-checks) for r9. The two builds are independent. The peer checkout and both final packages are needed for the cross-platform checks only.
+Run the shared [test commands](quality/BLOCK-RESULTS.md#reproduce-the-checks) after preparing editor assets. The [original workshop checks](quality/BLOCK-RESULTS.md) cover Android Beta 17 and Windows Beta 1 r7. See the [stability checks](quality/STABILITY-RESULTS.md) for Android Beta 17.1 and Windows Beta 1 r8. Run the [Entity Designer checks](quality/ENTITY-RESULTS.md#repeat-the-checks) for r9 and the [file selection tests](quality/IMPORT-RESULTS.md#repeat-the-checks) for r10. The two builds are independent. The peer checkout and both final packages are needed for the cross-platform checks only.

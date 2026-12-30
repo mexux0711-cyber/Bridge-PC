@@ -1,12 +1,13 @@
 # Superior Bridge for Windows changelog
 
-## Windows Beta 1 r10 · file version 0.1.0.10 · Review candidate
+## Windows Beta 1 r10 · File selection and import reliability · 30 December 2026
 
 - Use Explorer or drop multiple files in Entity Designer. Choose geometry, animation or PNG filters when importing individual resources.
-- Keep manually assigned animations and empty slots when switching geometry. Name missing bones and resolve competing matches before saving.
+- Keep manually assigned animations and empty slots when switching geometry. Check the list of missing bones and resolve competing matches before saving.
 - Stage imports before changing the pending resources. Preserve compound filenames and keep portable texture paths. Reuse identical resources and check for conflicting identifiers.
-- Keep the editor open when a child file picker is cancelled. On devices reporting enough memory, accept larger PNGs without raising the JSON editing ceiling.
-- [Guide](quality/IMPORTS.md) · [Checksums](desktop/IMPORT-RELEASE.md) · [Verification](quality/IMPORT-RESULTS.md)
+- Keep the editor open when you cancel a file selection. On devices reporting enough memory, accept larger PNGs without raising the JSON editing ceiling.
+
+[Download Windows r10](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) · [Guide](quality/IMPORTS.md) · [Checksums](desktop/IMPORT-RELEASE.md) · [Verification](quality/IMPORT-RESULTS.md) · [Android Beta 18.1](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta18.1)
 
 ## Windows Beta 1 r9 · Entity Designer · 30 December 2026
 
@@ -17,7 +18,7 @@
 
 [Create Brisa and transfer the project](quality/ENTITY-DESIGNER.md). The preview shows one clip at a time. Test behavior and animation transitions in Minecraft.
 
-[Download Windows r9](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) · [Release notes and checksums](desktop/ENTITY-RELEASE.md) · [Test results and limits](quality/ENTITY-RESULTS.md)
+Superseded by r10. [Original release notes and checksums](desktop/ENTITY-RELEASE.md) · [Test results and limits](quality/ENTITY-RESULTS.md)
 
 ## 0.1.0-beta.1 r8 · Windows x64 · 30 December 2026
 
