@@ -41,26 +41,209 @@ const tr=globalThis.BridgeLocale?.text||(s=>s);
       throw Error(tr('Escribe un nombre visible en una sola línea.'));
     if (!choices.some(t => t.id === o.texture)) throw Error(tr('Elige una apariencia de la lista.'));
   }
+  // A card without an explicit version must reproduce the exact old BP bytes.
+  // New cards get their version from the project at the workshop entry point.
+  const full = 'minecraft:geometry.full_block';
+  const directions = ['north','east','south','west','up','down'];
+  const angles = [0,90,180,270];
+  const sounds = ['stone','wood','metal','glass','grass','sand','gravel','cloth','snow'];
+  const methods = ['opaque','alpha_test','blend','double_sided'];
+  const categories = ['construction','nature','equipment','items','none'];
+  const tools = ['pickaxe','axe','shovel','hoe'];
+  const own = (obj,k) => Object.prototype.hasOwnProperty.call(obj,k);
+  const fail = k => {throw Error((globalThis.BlockVisual?.label('Check settings')||tr('Revisa estos identificadores'))+' · '+k)};
+  const resource = (s,custom=false) => typeof s==='string'&&/^[a-z0-9_][a-z0-9_.-]*:[a-z0-9_][a-z0-9_.-]*$/.test(s)&&
+    s.length<=256&&!s.includes('..')&&(!custom||!s.startsWith('minecraft:'));
+  const alias = s => typeof s==='string'&&/^[a-zA-Z0-9_][a-zA-Z0-9_.:-]{0,255}$/.test(s)&&!s.includes('..')&&
+    !['constructor','__proto__','prototype'].includes(s);
+  const record = (value,keys,label) => {
+    if(!value||typeof value!=='object'||Array.isArray(value)||
+      (keys&&Object.keys(value).some(k=>!keys.includes(k))))fail(label);
+  };
+  const list = (value,key,n=32) => {
+    if(value===undefined)return [];
+    if(!Array.isArray(value)||value.length>n)fail(key);
+    return value;
+  };
+  const range = (n,min,max) => Number.isFinite(n)&&n>=min&&n<=max;
+  function values(s) {
+    if(typeof s!=='string')fail('states');
+    const a=s.split(',').map(v=>v.trim()).map(v=>{
+      if(v==='true'||v==='false')return v==='true';
+      if(/^-?\d+$/.test(v)&&range(Number(v),-2147483648,2147483647))return Number(v);
+      if(!/^[a-z_][a-z0-9_.-]{0,63}$/.test(v))fail('states · '+v);
+      return v;
+    });
+    if(a.length>16||new Set(a).size!==a.length||a.some(v=>typeof v!==typeof a[0]))fail('states · '+s);
+    return a;
+  }
+  function rules(version) {
+    if(typeof version!=='string'||!/^1\.(?:0|[1-9]\d{0,3})\.(?:0|[1-9]\d{0,3})$/.test(version))fail('format_version');
+    const api=globalThis.SuperiorBedrock;
+    if(api?.blockRules){
+      const result=api.blockRules(version);
+      if(!result.visuals)fail('format_version');
+      return result;
+    }
+    if(version!==format)fail('bedrock-rules.js');
+    return {ao:{types:['boolean'],min:0,max:10},miningField:'seconds_to_destroy'};
+  }
+  function adapt(source,version){
+    const o=JSON.parse(JSON.stringify(source)), r=rules(version);
+    for(const m of Object.values(o.visual?.faces||{})){
+      if(!own(m,'ambient_occlusion'))continue;
+      const a=m.ambient_occlusion;
+      if(r.numericAO&&a===true)m.ambient_occlusion=r.ao.default;
+      if(!r.numericAO&&!r.mixedAO&&a===1)m.ambient_occlusion=true;
+    }
+    o.format_version=version;
+    block({...o,id:o.id||'taller:plantilla'});
+    return o;
+  }
   function block(o) {
     validate(o, blocks);
     if (!Number.isInteger(o.light) || o.light < 0 || o.light > 15)
       throw Error(tr('Elige un nivel de luz de 0 a 15.'));
     if (!Number.isFinite(o.seconds) || o.seconds <= 0)
       throw Error(tr('El tiempo de rotura debe ser mayor que cero.'));
-    return {
-      format_version: format,
-      'minecraft:block': {
-        description: {identifier: o.id, menu_category: {category: 'construction'}},
-        components: {
-          'minecraft:display_name': o.name.trim(),
-          'minecraft:geometry': 'minecraft:geometry.full_block',
-          'minecraft:material_instances': {'*': {texture: o.texture, render_method: 'opaque'}},
-          'minecraft:light_emission': o.light,
-          // Keep seconds_to_destroy for this format. 1.26.70+ uses a different property.
-          'minecraft:destructible_by_mining': {seconds_to_destroy: o.seconds}
-        }
+    const version=o.format_version===undefined?format:o.format_version,r=rules(version);
+    const v=o.visual===undefined?{}:o.visual;
+    record(v,['category','geometry','sound','texture','render_method','faces','culling','culling_shape','explosion',
+      'flammable','tool','collision','selection','states','permutations','orientation','rotation','redstone','stepDown',
+      'tags','speeds','custom','dampening'],'minecraft:block');
+    for(const [k,allowed] of Object.entries({category:categories,render_method:methods,sound:['',...sounds],
+      tool:['',...tools],rotation:angles}))if(own(v,k)&&!allowed.includes(v[k]))fail(k);
+    for(const k of ['orientation','flammable','redstone','stepDown'])if(own(v,k)&&typeof v[k]!=='boolean')fail(k);
+    const description={identifier:o.id,menu_category:{category:v.category||'construction'}};
+    const identifier=v.geometry||full;
+    if(identifier!==full&&!(alias(identifier)&&identifier.startsWith('geometry.')))fail('minecraft:geometry');
+    const geo={identifier};
+    if(v.culling){
+      if(!r.culling||!resource(v.culling))fail('culling');
+      geo.culling=v.culling;
+    }
+    if(v.culling_shape){
+      if(!r.cullingShape||!resource(v.culling_shape))fail('culling_shape');
+      geo.culling_shape=v.culling_shape;
+    }
+    const geometry=Object.keys(geo).length>1?geo:identifier;
+    const materials={},method=v.render_method||'opaque';
+    if(own(v,'faces')){
+      record(v.faces,null,'material_instances');
+      if(Object.keys(v.faces).filter(k=>k!=='*').length>=SuperiorBedrock.contract.materialLimit)fail('material_instances');
+    }
+    function material(row,key){
+      record(row,['texture','ambient_occlusion','face_dimming'],'material_instances');
+      const texture=row.texture||v.texture||o.texture;
+      if(!alias(texture))fail(key+' · texture');
+      const m={texture,render_method:method};
+      if(own(row,'ambient_occlusion')){
+        const a=row.ambient_occlusion;
+        if(!r.ao.types.includes(typeof a)||typeof a==='number'&&!range(a,r.ao.min,r.ao.max))fail(key+' · ambient_occlusion');
+        m.ambient_occlusion=a;
       }
+      if(own(row,'face_dimming')){
+        if(typeof row.face_dimming!=='boolean')fail(key+' · face_dimming');
+        m.face_dimming=row.face_dimming;
+      }
+      return m;
+    }
+    materials['*']=material(v.faces?.['*']||{},'*');
+    for(const [face,row] of Object.entries(v.faces||{})){
+      if(face==='*')continue;
+      if(!alias(face))fail('material_instances · '+face);
+      materials[face]=material(row,face);
+    }
+    const mining={[r.miningField]:r.miningTicks?Math.round(o.seconds*20):o.seconds};
+    const c={
+      'minecraft:display_name':o.name.trim(),
+      'minecraft:geometry':geometry,
+      'minecraft:material_instances':materials,
+      'minecraft:light_emission':o.light,
+      'minecraft:destructible_by_mining':mining
     };
+    const body={description,components:c};
+    if(own(v,'dampening')){
+      if(!Number.isInteger(v.dampening)||!range(v.dampening,0,15))fail('light_dampening');
+      c['minecraft:light_dampening']=v.dampening;
+    }
+    if(own(v,'explosion')){
+      if(!range(v.explosion,0,3600000))fail('explosion_resistance');
+      c['minecraft:destructible_by_explosion']={explosion_resistance:v.explosion};
+    }
+    if(own(v,'flammable'))c['minecraft:flammable']=v.flammable;
+    if(own(v,'redstone')||own(v,'stepDown')){
+      if(!r.redstone)fail('redstone_conductivity');
+      c['minecraft:redstone_conductivity']={allows_wire_to_step_down:!!v.stepDown,redstone_conductor:!!v.redstone};
+    }
+    const tags=new Set(list(v.tags,'tags'));
+    if(v.tool)tags.add('minecraft:is_'+v.tool+'_item_destructible');
+    for(const id of tags){
+      if(!resource(id))fail('tags · '+id);
+      if(!r.blockTags)c['tag:'+id]={};
+    }
+    if(tags.size&&r.blockTags)c['minecraft:tags']=[...tags];
+    for(const id of list(v.custom,'custom_components')){
+      if(!r.customV2||!resource(id,true)||id.startsWith('tag:')||own(c,id))fail('custom_components · '+id);
+      c[id]={};
+    }
+    const speeds=list(v.speeds,'item_specific_speeds');
+    if(speeds.length)mining.item_specific_speeds=speeds.map(row=>{
+      record(row,['item','destroy_speed'],'item_specific_speeds');
+      if(!r.itemSpeeds||!resource(row.item)||!range(row.destroy_speed,0,1000000))fail('item_specific_speeds');
+      return {...row};
+    });
+    for(const key of ['selection','collision'])if(own(v,key)){
+      const box=v[key],id='minecraft:'+key+'_box';
+      if(typeof box==='boolean'){c[id]=box;continue}
+      record(box,['origin','size'],id);
+      if(![box.origin,box.size].every(a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite)))fail(id);
+      const min=box.origin.map((x,i)=>x+(i===1?0:8)),max=min.map((x,i)=>x+box.size[i]);
+      if(min.some((x,i)=>x<0||max[i]>16||max[i]<=x))fail(id+' · 0–16');
+      c[id]=key==='collision'&&r.cornerBoxes
+        ?[{min,max}]:{origin:box.origin.slice(),size:box.size.slice()};
+    }
+    const rotation=y=>({'minecraft:transformation':{rotation:[0,y,0]}});
+    if(v.rotation)Object.assign(c,rotation(v.rotation));
+    const permutations=[];
+    if(v.orientation){
+      description.traits={'minecraft:placement_direction':{enabled_states:['minecraft:cardinal_direction'],y_rotation_offset:180}};
+      for(const [i,dir] of directions.slice(0,4).entries())permutations.push({
+        condition:"q.block_state('minecraft:cardinal_direction') == '"+dir+"'",
+        components:rotation(((v.rotation||0)+360-90*i)%360)
+      });
+    }
+    let count=v.orientation?4:1;
+    for(const row of list(v.states,'states',16)){
+      record(row,['id','values'],'states');
+      if(!resource(row.id,true)||own(description.states||{},row.id))fail('states · '+row.id);
+      const options=values(row.values);
+      count*=options.length;
+      if(count>65536)fail('states · 65536');
+      (description.states??={})[row.id]=options;
+    }
+    for(const row of list(v.permutations,'permutations')){
+      record(row,['state','value','texture','light','rotation'],'permutations');
+      const value=description.states?.[row.state]?.find(x=>String(x)===row.value);
+      if(value===undefined)fail('permutations · '+row.state);
+      const components={};
+      if(row.texture){
+        components['minecraft:geometry']=geometry;
+        components['minecraft:material_instances']={'*':material({texture:row.texture},'*')};
+      }
+      if(own(row,'light')){
+        if(!Number.isInteger(row.light)||!range(row.light,0,15))fail('light_emission');
+        components['minecraft:light_emission']=row.light;
+      }
+      if(own(row,'rotation')){
+        if(!angles.includes(row.rotation))fail('rotation');
+        Object.assign(components,rotation(row.rotation));
+      }
+      if(!Object.keys(components).length)fail('permutations · components');
+      permutations.push({condition:"q.block_state('"+row.state+"') == "+(typeof value==='string'?"'"+value+"'":value),components});
+    }
+    if(permutations.length)body.permutations=permutations;
+    return {format_version:version,'minecraft:block':body};
   }
   function item(o) {
     validate(o, items);
@@ -79,5 +262,6 @@ const tr=globalThis.BridgeLocale?.text||(s=>s);
       }
     };
   }
-  globalThis.BedrockBasics = {block:{textures:blocks, build:block}, item:{textures:items, build:item}};
+  globalThis.BedrockBasics = {block:{textures:blocks,build:block,adapt,values,rules,full,directions,sounds,
+    angles,methods,categories,tools,legacy:format},item:{textures:items,build:item}};
 })();

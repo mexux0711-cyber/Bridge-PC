@@ -60,20 +60,21 @@ const templates={
  ]
 };
 
-// Store RGBA hex in row order. Only opaque or fully transparent pixels are
-// produced, so the canvas round-trip doesn't alter partial-alpha colors.
+// Keep the original opaque block and binary-alpha item constraints. Only
+// blend blocks can opt into partially transparent RGBA pixels.
+const transparent=o=>['blend','alpha_test'].includes(o.visual?.render_method);
 function pixels(o,k){
  if(typeof o?.art!=='string'||o.art.length!==SIZE*SIZE*8||!/^[0-9a-f]+$/.test(o.art)){
   throw Error(tr('No se pudo leer el dibujo. Elige una plantilla o vuelve a importar tu PNG.'));
  }
  const a=o.art.match(/.{8}/g);
- if(a.some(p=>!p.endsWith('ff')&&p!==CLEAR))throw Error(tr('La textura tiene colores inválidos. Vuelve a importar tu PNG.'));
- if(k==='block'&&a.includes(CLEAR))throw Error(tr('Pinta los huecos del bloque. Debe cubrir toda la cara.'));
+ if((k==='item'||o.visual?.render_method!=='blend')&&a.some(p=>!p.endsWith('ff')&&p!==CLEAR))throw Error(tr('La textura tiene colores inválidos. Vuelve a importar tu PNG.'));
+ if(k==='block'&&!transparent(o)&&a.includes(CLEAR))throw Error(tr('Pinta los huecos del bloque. Debe cubrir toda la cara.'));
  return a;
 }
 function validate(o,k){
  const a=pixels(o,k);
- if(a.every(p=>p===CLEAR))throw Error(tr('Tu dibujo está vacío. Pinta algún píxel o elige una plantilla.'));
+ if(a.every(p=>p.endsWith('00')))throw Error(tr('Tu dibujo está vacío. Pinta algún píxel o elige una plantilla.'));
  return true;
 }
 function paint(canvas,art){
@@ -81,7 +82,7 @@ function paint(canvas,art){
  ctx.clearRect(0,0,SIZE,SIZE);
  for(let i=0;i<SIZE*SIZE;i++){
   const color=art.slice(i*8,i*8+8);
-  if(color!==CLEAR){ctx.fillStyle='#'+color.slice(0,6);ctx.fillRect(i%SIZE,Math.floor(i/SIZE),1,1)}
+  if(color!==CLEAR){ctx.fillStyle='#'+color;ctx.fillRect(i%SIZE,Math.floor(i/SIZE),1,1)}
  }
 }
 function canvasFor(art){
@@ -104,7 +105,7 @@ function png(o,k){
 
 // Check the PNG signature and dimensions before asking the system decoder to
 // allocate a bitmap. Never process a remote image or persist a file URL.
-async function importPNG(file,block,ink){
+async function importPNG(file,block,ink,blend){
  if(!file||file.size<33||file.size>4*1024*1024)throw Error(tr('Elige una imagen PNG de hasta 4 MB.'));
  const header=new DataView(await file.slice(0,33).arrayBuffer());
  if(header.getUint32(0)!==0x89504e47||header.getUint32(4)!==0x0d0a1a0a||
@@ -123,8 +124,9 @@ async function importPNG(file,block,ink){
   const data=ctx.getImageData(0,0,SIZE,SIZE).data;
   let art='',holes=0;
   for(let i=0;i<data.length;i+=4){
-   if(data[i+3]<128){art+=block?ink:CLEAR;holes++}
-   else art+=solid(((data[i]<<16)|(data[i+1]<<8)|data[i+2]).toString(16).padStart(6,'0'));
+   if(data[i+3]<(blend?1:128)){art+=block?ink:CLEAR;holes++}
+   else art+=((data[i]<<16)|(data[i+1]<<8)|data[i+2]).toString(16).padStart(6,'0')+
+    (blend?data[i+3].toString(16).padStart(2,'0'):'ff');
   }
   if(holes===256)throw Error();
   return {art,holes};
@@ -173,6 +175,7 @@ const css=`
 function render({main,el,button,o,k,redraw}){
  if(!templates[k])return;
  const block=k==='block', presets=templates[k];
+ const opaque=()=>block&&!transparent(o), blend=()=>block&&o.visual?.render_method==='blend';
  const box=el(main,'div',''), toggle=el(box,'label','','check');
  const enabled=el(toggle,'input','');enabled.type='checkbox';enabled.checked=!!o.art;
  el(toggle,'span',tr('Dibujar textura'));
@@ -181,14 +184,14 @@ function render({main,el,button,o,k,redraw}){
  let art=presets[0].art, mode='Pincel', ink=solid(block?'ffea86':'ffffff');
  let revision=0, active=null, cursor=0;
  const past=[],future=[];
- if(o.art)try{pixels(o,k);art=o.art}catch{delete o.art;enabled.checked=false;panel.hidden=true}
+ if(o.art)try{pixels({art:o.art,visual:{render_method:'blend'}},k);art=o.art}catch{delete o.art;enabled.checked=false;panel.hidden=true}
  function action(parent,name,fn){
   // The workshop's async helper would always re-enable history buttons.
   const b=el(parent,'button',name);b.type='button';b.onclick=fn;return b;
  }
  const note=t=>el(panel,'p',t,'art-note');
  const heading=el(panel,'div','','art-heading');
- el(heading,'b',block?tr('Una imagen para las seis caras'):tr('Tu objeto en el inventario'));
+ el(heading,'b',block?(globalThis.BlockVisual?.label('Base texture')||tr('Una imagen para las seis caras')):tr('Tu objeto en el inventario'));
  const mini=el(heading,'span','','art-miniature');
  mini.setAttribute('aria-hidden','true');
  const small=canvasFor(art);mini.append(small);
@@ -206,6 +209,9 @@ function render({main,el,button,o,k,redraw}){
  }
  const mix=el(panel,'div','','art-mix');
  const chooser=el(mix,'input','');chooser.type='color';chooser.setAttribute('aria-label',tr('Elegir otro color'));
+ const alpha=el(panel,'label','','field');
+ const alphaText=el(alpha,'span',''),opacity=el(alpha,'input','');opacity.type='range';opacity.min='1';opacity.max='255';opacity.value='255';
+ opacity.oninput=()=>selectColor(ink);
  chooser.oninput=()=>selectColor(solid(chooser.value.slice(1)));
  action(mix,tr('Otro color'),()=>chooser.click());
  action(mix,tr('Tomar color'),()=>setMode('Tomar color'));
@@ -226,7 +232,7 @@ function render({main,el,button,o,k,redraw}){
  action(actions,block?tr('Fondo liso'):tr('Vaciar'),()=>replace((block?ink:CLEAR).repeat(256), tr('Puedes recuperar el dibujo con Deshacer.')));
  const file=el(panel,'input','');file.type='file';file.accept='image/png,.png';file.hidden=true;
  const add=action(actions,tr('Importar PNG'),()=>file.click());
- note(tr('PNG cuadrado de hasta 4 MB y 1024 × 1024. Se ajusta a 16 × 16. ')+(block?tr('Las zonas transparentes se pintan con tu color actual.'):tr('Los cuadros del fondo indican transparencia.')));
+ const pngTip=note('');
  const feedback=note('');feedback.setAttribute('role','status');
  const tips={
   'Pincel':tr('Toca o arrastra para pintar.'),
@@ -236,13 +242,20 @@ function render({main,el,button,o,k,redraw}){
  };
  let base=art;
  function updateTools(){
+  alpha.hidden=!blend();
+  alphaText.textContent=(globalThis.BlockVisual?.label('Opacity')||'Alpha')+' · '+Math.round(opacity.value/2.55)+'%';
+  tips['Borrar']=opaque()?tr('Toca o arrastra para restaurar la base.'):tr('Toca o arrastra para dejar huecos transparentes.');
+  pngTip.textContent=tr('PNG cuadrado de hasta 4 MB y 1024 × 1024. Se ajusta a 16 × 16. ')+(opaque()?tr('Las zonas transparentes se pintan con tu color actual.'):tr('Los cuadros del fondo indican transparencia.'));
   for(const [b,tool] of choices)b.setAttribute('aria-pressed',String(mode===tool));
   for(const [b,color] of brushes)b.setAttribute('aria-pressed',String(ink===color&&mode!=='Borrar'));
   chooser.value='#'+ink.slice(0,6);
   tip.textContent=tips[mode];
  }
  function setMode(next){finish();mode=next;updateTools()}
- function selectColor(next){ink=next;setMode(mode==='Rellenar'?'Rellenar':'Pincel')}
+ function selectColor(next){
+  ink=next.slice(0,6)+(blend()?Number(opacity.value).toString(16).padStart(2,'0'):'ff');
+  setMode(mode==='Rellenar'?'Rellenar':'Pincel');
+ }
  function sync(){
   revision++;
   if(enabled.checked)o.art=art;else delete o.art;
@@ -267,24 +280,26 @@ function render({main,el,button,o,k,redraw}){
   feedback.textContent='';
  }
  enabled.onchange=()=>{finish();panel.hidden=!enabled.checked;sync()};
- file.onchange=async()=>{
-  const chosen=file.files?.[0];file.value='';
+ async function load(chosen){
   if(!chosen)return;
   finish();const before=revision;
   add.disabled=true;feedback.textContent=tr('Preparando la imagen…');
   try{
-   const result=await importPNG(chosen,block,ink);
+   const result=await importPNG(chosen,opaque(),ink,blend());
    if(before!==revision||!panel.isConnected||panel.hidden||enabled.disabled){
     feedback.textContent=tr('Conservamos tu último cambio. Vuelve a importar si lo deseas.');return;
    }
-   replace(result.art,block&&result.holes?tr('PNG listo. Se rellenaron las zonas transparentes.'):tr('PNG listo para editar.'));
+   replace(result.art,opaque()&&result.holes?tr('PNG listo. Se rellenaron las zonas transparentes.'):tr('PNG listo para editar.'));
   }catch(e){feedback.textContent=e.message}
   finally{add.disabled=false}
  };
+ file.onchange=()=>{const chosen=file.files?.[0];file.value='';return load(chosen)};
+ panel.ondragover=e=>{if(!enabled.disabled)e.preventDefault()};
+ panel.ondrop=e=>{e.preventDefault();if(!enabled.disabled)load(e.dataTransfer.files[0])};
  function apply(i,last){
   if(mode==='Tomar color'){
    const picked=art.slice(i*8,i*8+8);
-   if(picked===CLEAR)setMode('Borrar');else selectColor(picked);
+   if(picked===CLEAR)setMode('Borrar');else{opacity.value=parseInt(picked.slice(6),16);selectColor(picked)}
    return;
   }
   const a=art.match(/.{8}/g);
@@ -304,7 +319,7 @@ function render({main,el,button,o,k,redraw}){
    const count=Math.max(1,Math.abs(dx),Math.abs(dy));
    for(let n=0;n<=count;n++){
     const j=Math.round(x+dx*n/count)+16*Math.round(y+dy*n/count);
-    a[j]=mode==='Borrar'?(block?base.slice(j*8,j*8+8):CLEAR):ink;
+    a[j]=mode==='Borrar'?(opaque()?base.slice(j*8,j*8+8):CLEAR):ink;
    }
   }
   const next=a.join('');
@@ -355,6 +370,7 @@ function render({main,el,button,o,k,redraw}){
   e.preventDefault();e.stopPropagation();indicate();
  };
  updateTools();undo.disabled=redo.disabled=true;
+ return {refresh(){revision++;selectColor(ink)}};
 }
-globalThis.MobileArt={render,preview,validate,png};
+globalThis.MobileArt={render,preview,validate,png,canvasFor};
 })();

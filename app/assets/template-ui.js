@@ -18,7 +18,7 @@ globalThis.installTemplates=({main,dialog,el,button,field,combo,check,catalog,pr
  function reason(t,pr){
   if(!pr)return tr('Crea o abre un proyecto para usar esta plantilla.');
   if(!F.root(pr,'BP')&&!(t.kind==='settings'&&F.root(pr,'RP')))return tr('El proyecto necesita un paquete de comportamiento.');
-  if(!F.target(pr)||!S.supports(pr.config.get().targetVersion,t.minVersion))return tr('El proyecto necesita Bedrock ')+t.minVersion+tr(' o posterior.');
+  if(!(t.kind==='block'&&F.blockTarget?.(pr)||F.target(pr))||!S.supports(pr.config.get().targetVersion,t.minVersion))return tr('El proyecto necesita Bedrock ')+t.minVersion+tr(' o posterior.');
   if((t.kind==='entity'||t.options.art)&&!F.root(pr,'RP'))return tr('El proyecto necesita también un paquete de recursos.');
   return '';
  }
@@ -239,8 +239,18 @@ globalThis.installTemplates=({main,dialog,el,button,field,combo,check,catalog,pr
   }
   const box=el(main,'div','','hint tpl-summary');
   box.setAttribute('aria-live','polite');
+  const target=pr?.config.get()?.targetVersion
+  const adapted=t.kind==='block'&&target&&t.options.format_version&&target!==t.options.format_version
+  function inspectBlock(o){
+   if(t.kind!=='block'||!target||problem)return ''
+   const version=o.format_version||target
+   const block=BedrockBasics.block.build({...o,id:o.namespace+':'+o.slug,format_version:version})
+   const issues=SuperiorBedrock.inspect(block,{target,experiments:pr.config.get().experimentalGameplay})
+   if(issues.some(i=>i.severity==='error'))throw Error(issues.find(i=>i.severity==='error').message)
+   return ' · '+version+(adapted?' → '+target:'')+' '+issues.map(i=>i.message).join(' ')
+  }
   function refresh(){
-   try{box.textContent=summary(t,read(false),pr);box.classList.remove('warning')}
+   try{const o=read(false);box.textContent=summary(t,o,pr)+inspectBlock(o);box.classList.remove('warning')}
    catch(e){box.textContent=e.message;box.classList.add('warning')}
   }
   refresh();
@@ -257,8 +267,14 @@ globalThis.installTemplates=({main,dialog,el,button,field,combo,check,catalog,pr
    return;
   }
   text(tr('Se abrirá una copia en el editor de ')+pr.displayName+tr('. Podrás revisar los archivos antes de guardar.'));
+  if(adapted)button(main,SBBlockText('adapt')+' · '+target,()=>{
+   const copy=BedrockBasics.block.adapt(read(true),target)
+   inspectBlock(copy)
+   if(active(banner)&&project()===pr)openEditor('block',pr,copy,again)
+  },'block')
   action(tr('Usar plantilla'),async()=>{
    const o=read(true);
+   inspectBlock(o)
    if(t.kind==='script')await F.entryPoint(pr);
    if(active(banner)&&project()===pr)openEditor(t.kind,pr,o,again);
   });

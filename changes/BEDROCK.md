@@ -10,6 +10,11 @@ The file's own `format_version` controls parsing. A 1.26.10 file in a 1.26.70 pr
 
 | Boundary | Location | Reviewed behavior |
 | --- | --- | --- |
+| 1.21.50 / 1.21.60 | Block materials | Number input for `ambient_occlusion` was experimental under Upcoming Creator Features in 1.21.50. The mixed numeric and boolean format is stable from 1.21.60. |
+| 1.21.80 | Base block visuals | If either `minecraft:geometry` or `minecraft:material_instances` is declared, include the other. A permutation can inherit the other component. |
+| 1.26.0 | Geometry | Offer `minecraft:geometry.full_block_v1` for the original down-face orientation. |
+| 1.26.20 | Block materials | Shadow intensity accepts numbers from 0 through 10 and defaults to 1.0. Face dimming remains boolean. The same material schema serves named instances, faces, item visuals and embedded visuals. |
+| 1.26.20 | Block description and permutations | Require a category in a declared menu category. Omit empty groups. Declare flower pottability in the base only. |
 | 1.21.130 | Block `minecraft:connection_rule.enabled_directions` | A list of cardinal directions. Upcoming Creator Features is relevant before 1.26.0. |
 | 1.21.130 | Entity movement | Suggest `minecraft:vertical_movement_action` with the correct namespace in the four affected source indexes. Review any project using the misspelled namespace before renaming it. |
 | 1.26.20 | Block components and permutations | `"minecraft:tags": ["dr:wood"]`. Each entry has a namespace. The old standalone `tag:` keys no longer declare tags here. Block entities belong only in the base components. |
@@ -32,6 +37,16 @@ The file's own `format_version` controls parsing. A 1.26.10 file in a 1.26.70 pr
 
 The workshop checks generated behavior pack JSON before offering a write. Reopening an older card keeps its declared format and output. Visual flows generate JavaScript and use the Script API checks. They do not translate player tags into block component data.
 
+## Classic block presets and completions
+
+The original pinned `dev.zip` had no separate Basic Block preset. Blank and Ore used a fixed 1.20.80 format for every newer project and assigned textures through the resource pack's `blocks.json`. Custom Geometry already had the pair. The simple explorer file had empty format and identifier strings. The original Monaco worker offered true and false at the material shadow value even in 1.26.50. The component index led back to the 1.26.0 union schema. The archive contained no separate snippet defining that value.
+
+[block_presets.py](block_presets.py) adapts the verified input during preparation. Blank, Basic, Ore and Custom Geometry use the selected project format from 1.20.80 onward and write a matching atlas key and material. Basic adds category, sound and render choices. Ore keeps its world generation file versions and converts its one-second mining time to 20 ticks from 1.26.70. The simple explorer file remains a behavior-only starter with a namespaced identifier and no texture dependency. Earlier version-specific presets still have their own formats. Future targets use the current reviewed fallback for new files. No existing files are rewritten on launch.
+
+The editor reads preset directory entries in archive order. Create every parent before its files. [block-editor.js](block-editor.js) supplies the inherited template substitutions and offers the missing visual component in the text and tree editors. The suggestion shows the texture name and render method before insertion. It uses a verified opaque alias when available. Otherwise it labels the example with vanilla cobblestone. A suggestion never silently edits the block. Resource strings are inserted as JSON data.
+
+The [material reference](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/blockreference/examples/blockcomponents/minecraftblock_material_instances?view=minecraft-bedrock-stable) and [26.20 notes](https://learn.microsoft.com/en-us/minecraft/creator/documents/update1.26.20?view=minecraft-bedrock-stable) establish the dependency and numeric boundary. The [geometry reference](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/blockreference/examples/blockcomponents/minecraftblock_geometry?view=minecraft-bedrock-stable) describes face orientation. Check the [26.70 changelog](https://www.minecraft.net/en-us/article/minecraft--bedrock-edition-26-70-changelog) when reviewing the mining field.
+
 ## Evidence and conflicts
 
 - The [1.26.20 format notes](https://learn.microsoft.com/en-us/minecraft/creator/documents/update1.26.20?view=minecraft-bedrock-stable) and [vanilla block files](https://github.com/Mojang/bedrock-samples/tree/v1.26.70.3/behavior_pack/blocks) agree about tag arrays. The [generated block schema](https://github.com/Mojang/bedrock-schemas/blob/v1.26.70.3/schemas/bp/blocks/block_components.schema.json) describes the array but models the field as an object. The editor follows the versioned rules. [1.26.30 notes](https://learn.microsoft.com/en-us/minecraft/creator/documents/update1.26.30?view=minecraft-bedrock-stable) explain the restrictions on block entities.
@@ -48,8 +63,9 @@ Run after preparing the editor assets. For the last command, substitute both loc
 python changes/test_routing.py
 node beta9.cjs
 node changes/bedrock-test.cjs
+node changes/block-worker.cjs
 python beta9.py --manifest
 python changes/test-packaged.py path/to/Android.apk path/to/Windows-portable.zip
 ```
 
-The packaged test checks embedded code against the prepared project, compares every decompressed editor-package entry and runs the real Monaco worker, manifest tests and generator diagnostics against each archive separately. It does not execute the APK, install Windows software or prove game-engine behavior. The tree test uses Chromium in a touch viewport. Android WebView, the installed Windows host and a Minecraft world require separate runtime verification.
+The packaged test checks embedded code against the prepared project, compares every decompressed editor-package entry and runs the real Monaco worker, manifest tests and generator diagnostics against each archive separately. The block suite also exercises the packaged tree schema classes with a minimal path adapter and preset scripts with in-memory file handlers. These tests do not execute the APK, install Windows software or prove game-engine behavior. The separate browser tree test uses Chromium in a touch viewport. Android WebView, the installed Windows host and a Minecraft world require separate runtime verification.

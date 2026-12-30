@@ -18,10 +18,12 @@ async function measure(f){
 for(const count of [20,250,2000]){
  const files=new Map();
  for(let i=0;i<count;i++){
-  const components={'minecraft:tags':['demo:wood','demo:oak'],'minecraft:geometry':'geometry.full_block','minecraft:destructible_by_mining':{base_time_to_destroy:30}};
+  const components={'minecraft:tags':['demo:wood','demo:oak'],'minecraft:geometry':'minecraft:geometry.full_block','minecraft:material_instances':{'*':{texture:'stone',render_method:'opaque'}},'minecraft:destructible_by_mining':{base_time_to_destroy:30}};
   files.set('BP/blocks/'+i+'.json',JSON.stringify({format_version:'1.26.70','minecraft:block':{description:{identifier:'demo:block_'+i},components}}));
  }
- const ctx={files,bp:'BP',roots:[],config:{targetVersion:'1.26.70'}};
+ // Resolve the same alias in older builds that lack the vanilla allowlist.
+ const resources=[['RP/textures/terrain_texture.json','{"texture_data":{"stone":{"textures":"textures/blocks/stone"}}}'],['RP/textures/blocks/stone.png',null]]
+ const ctx={files,rp:'RP',bp:'BP',roots:[],config:{targetVersion:'1.26.70'}};
  const cache=new Map();
  const baseline=await measure(()=>{
   for(const source of files.values())MobileChecks.inspect(JSON.parse(source),'block');
@@ -36,6 +38,7 @@ for(const count of [20,250,2000]){
   const prior=await MobileChecks.scan({fileSystem:fs},()=>true,()=>{});
   assert.equal(prior.total,count);assert.equal(prior.findings.length,0);
  });
+ for(const [path,s] of resources)files.set(path,s);
  const cold=await measure(()=>scan(new Map()));
  const repeat=await measure(()=>scan(cache));
  const reuse=await scan(cache);

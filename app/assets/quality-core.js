@@ -4,11 +4,19 @@ import {visit} from './assets/jsoncParser-9d3282e2.js';
 const obj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const entries=x=>obj(x)?Object.entries(x):[];
 const list=x=>Array.isArray(x)?x:[];
-const label=(en,es)=>globalThis.BridgeLocale?.code==='es'?es:en;
+const block='minecraft:block',geom='minecraft:geometry',mat='minecraft:material_instances',cube='minecraft:geometry.full_block';
+const docs='https://learn.microsoft.com/en-us/minecraft/creator/reference/content/blockreference/examples/';
+const blocksURL=docs+'blocksjsonfilestructure',geometryURL=docs+'blockcomponents/minecraftblock_geometry';
+const imageExt=/\.(png|tga|jpg|jpeg)$/i;
+const faces=['north','south','east','west','up','down'];
+const label=(en,es)=>globalThis.SuperiorBedrock?.translate?.(en,es)??(globalThis.BridgeLocale?.code==='es'?es:en);
 const key=p=>JSON.stringify(p), wait=()=>new Promise(r=>setTimeout(r,0));
 const limit=2*1024*1024;
 const number=v=>String(v).split('.').reduce((n,x)=>n*1000+Number(x),0);
 const version=v=>typeof v==='string'&&/^[1-9]\d{0,2}\.(?:0|[1-9]\d{0,2})\.(?:0|[1-9]\d{0,2})$/.test(v);
+// Retain only bounded, document-local work for the lifetime of the cached AST.
+// References, duplicate IDs and proposed edits are resolved against each fresh scan.
+const localChecks=new WeakMap();
 export function parse(text){
  const spans=new Map(),stack=[],errors=[],comments=[];
  let doc;
@@ -42,7 +50,7 @@ function editFor(text,parsed,fix){
  const loc=parsed.spans.get(key(fix.path));
  if(!loc)return;
  const {start,end}=loc,old=text.slice(start,end);
- let after=JSON.stringify(fix.value);
+ let after=fix.path.at(-1)==='ambient_occlusion'&&fix.value===1?'1.0':JSON.stringify(fix.value);
  const inner=parsed.spans.get(key([...fix.path,'tags']));
  const hit=parsed.comments.filter(([x])=>x>=start&&x<end);
  if(inner&&Array.isArray(fix.value)){
@@ -54,7 +62,23 @@ function editFor(text,parsed,fix){
   after='{'+text.slice(start+1,a.start)+'"min": '+text.slice(a.start,b.start)+'"max": '+text.slice(b.start,end-1)+'}';
  }else if(hit.length)return;
  if(!after||old===after)return;
- return {start,end,old,after,path:fix.path};
+ return {start,end,old,after,path:fix.path,source:text};
+}
+// Insert at the opening brace so trailing commas and comments on the existing
+// members can remain byte-for-byte intact. Refuse to shadow existing fields.
+function insert(text,parsed,path,fields){
+ const value=path.reduce((v,k)=>v?.[k],parsed.doc),loc=parsed.spans.get(key(path));
+ if(!obj(value)||!loc||parsed.errors.length||!Object.keys(fields).length||
+    Object.keys(fields).some(k=>Object.hasOwn(value,k)))return;
+ const start=loc.start+1,nonempty=Object.keys(value).length>0;
+ const line=text.includes('\r\n')?'\r\n':'\n';
+ const pretty=text.includes('\n'),indent=/\n([ \t]+)"/.exec(text)?.[1]||'  ';
+ const parent=/^[ \t]*/.exec(text.slice(text.lastIndexOf('\n',loc.start)+1,loc.start))[0];
+ const prefix=pretty?line+parent+indent:'';
+ const additions=Object.entries(fields).map(([k,v])=>JSON.stringify(k)+': '+
+  JSON.stringify(v,null,pretty?indent:0).replaceAll('\n',()=>line+parent+indent));
+ const after=prefix+additions.join(','+prefix)+(nonempty?',':pretty&&!text.slice(start,loc.end-1).includes('\n')?line+parent:'');
+ return {start,end:start,old:'',after,path,source:text};
 }
 export function plan(files,selected){
  const out=new Map();
@@ -64,9 +88,10 @@ export function plan(files,selected){
   out.get(item.path).push(item.edit);
  }
  return [...out].map(([path,edits])=>{
-  let text=files.get(path),last=text.length;
+  const source=files.get(path);
+  let text=source,last=text.length;
   for(const e of edits.sort((a,b)=>b.start-a.start)){
-   if(e.end>last||text.slice(e.start,e.end)!==e.old)throw Error('changed');
+   if((e.source!==undefined&&e.source!==source)||e.end>last||e.start===last||text.slice(e.start,e.end)!==e.old)throw Error('changed');
    text=text.slice(0,e.start)+e.after+text.slice(e.end);last=e.start;
   }
   if(parse(text).errors.length)throw Error('invalid');
@@ -103,7 +128,111 @@ export async function snapshot(pr,{signal,progress=()=>{}}={}){
  }
  for(const root of roots)await scan(root);
  const config=pr.config.get();
- return {roots,files,dirs,skipped,bp,rp,config};
+ return {roots,files,dirs,skipped,bp,rp,config,opacity:new Map(),readImage:path=>fs.readFile(path)};
+}
+// Only decode candidates for a pending repair. A filename alone is insufficient
+// evidence that an image is opaque. Never infer opacity from an unsupported file.
+async function readOpacity(ctx,path,signal){
+ abort(signal);
+ if(!path||!ctx.files.has(path))return;
+ const cached=ctx.opacity?.get(path);
+ if(['opaque','alpha_test','blend'].includes(cached))return cached;
+ if(!ctx.readImage||!path.endsWith('.png')||!globalThis.document)return;
+ let bitmap,url,canvas;
+ try{
+  const file=await ctx.readImage(path);
+  if(!file?.size||file.size>limit*2)return;
+  const header=new DataView(await file.slice(0,24).arrayBuffer());
+  if(header.byteLength!==24||header.getUint32(0)!==0x89504e47||header.getUint32(4)!==0x0d0a1a0a||
+     header.getUint32(12)!==0x49484452)return;
+  const w=header.getUint32(16),h=header.getUint32(20);
+  if(!w||!h||w>4096||h>4096||w*h>4194304)return;
+  abort(signal);
+  if(globalThis.createImageBitmap)bitmap=await createImageBitmap(file);
+  else{
+   url=URL.createObjectURL(file);bitmap=new Image();bitmap.src=url;await bitmap.decode();
+  }
+  abort(signal);
+  if(bitmap.width!==w||bitmap.height!==h)return;
+  canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+  const painter=canvas.getContext('2d',{willReadFrequently:true});
+  painter.drawImage(bitmap,0,0);
+  const bytes=painter.getImageData(0,0,w,h).data;
+  let mode='opaque';
+  for(let i=3;i<bytes.length;i+=4)if(bytes[i]!==255){
+   if(bytes[i]!==0){mode='blend';break}
+   mode='alpha_test';
+  }
+  ctx.opacity?.set(path,mode);return mode;
+ }catch{abort(signal)}
+ finally{
+  bitmap?.close?.();
+  if(url)URL.revokeObjectURL(url);
+  if(canvas)canvas.width=canvas.height=0;
+ }
+}
+function texturePath(path){
+ return typeof path==='string'&&path.startsWith('textures/')&&ScriptFiles.valid(path);
+}
+function localImages(ctx){
+ const images=new Map(),seen=new Map();
+ for(const path of ctx.files.keys())if(ctx.rp&&path.startsWith(ctx.rp+'/textures/')&&imageExt.test(path)){
+  const id=path.slice(ctx.rp.length+1).replace(imageExt,''),folded=ScriptFiles.key(id);
+  if(seen.has(folded)){images.delete(seen.get(folded));continue}
+  seen.set(folded,id);
+  if(texturePath(id)&&path.endsWith('.png'))images.set(id,path);
+ }
+ return images;
+}
+function faceTextures(textures){
+ if(typeof textures==='string'&&textures)return {'*':textures};
+ if(!obj(textures)||Object.keys(textures).some(k=>!['*','side',...faces].includes(k)||typeof textures[k]!=='string'||!textures[k]))return;
+ const out={};
+ if(textures['*'])out['*']=textures['*'];
+ for(const face of faces){
+  const id=textures[face]||(!['up','down'].includes(face)&&textures.side);
+  if(id)out[face]=id;
+  else if(!out['*'])return;
+ }
+ return out;
+}
+async function materialEdit(ctx,result,item,aliases,signal,parsed){
+ if(!item.chooseTexture||!aliases)return;
+ const source=ctx.files.get(item.path);
+ parsed??=parse(source);
+ const group=item.container.reduce((v,k)=>v?.[k],parsed.doc);
+ if(!obj(group)||parsed.errors.length||Object.hasOwn(group,mat))return;
+ const fields={},instances={},ids=new Set();
+ if(item.code==='migration.materials'){
+  if(Object.hasOwn(group,geom))return;
+  fields[geom]=cube;
+ }else if(item.code!=='block.pair'||!Object.hasOwn(group,geom))return;
+ for(const [face,id] of Object.entries(aliases)){
+  const method=await readOpacity(ctx,result.textures.get(id),signal);
+  if(!method)return;
+  instances[face]={texture:id,render_method:method};
+  if(item.isotropic!==undefined)instances[face].isotropic=item.isotropic;
+  ids.add(id);
+ }
+ fields[mat]=instances;
+ const edit=insert(source,parsed,item.container,fields);
+ if(edit)return {...item,edit,solution:label('Use the verified terrain texture','Usar la textura de terreno verificada')+' · '+[...ids].join(', ')};
+}
+export async function chooseTexture(ctx,result,item,alias,signal){
+ if(!result.textures.has(alias))return;
+ return materialEdit(ctx,result,item,{'*':alias},signal);
+}
+export async function registerTexture(ctx,alias,texture,signal){
+ const path=ctx.rp+'/textures/terrain_texture.json',source=ctx.files.get(path);
+ if(typeof source!=='string'||typeof alias!=='string'||!/^[\w.-]+(?::[\w.-]+)?$/.test(alias)||
+    ['__proto__','prototype','constructor'].includes(alias)||!texturePath(texture))return;
+ const parsed=parse(source);
+ if(parsed.errors.length||!obj(parsed.doc?.texture_data)||
+    Object.keys(parsed.doc.texture_data).some(k=>ScriptFiles.key(k)===ScriptFiles.key(alias)))return;
+ if(!await readOpacity(ctx,localImages(ctx).get(texture),signal))return;
+ const edit=insert(source,parsed,['texture_data'],{[alias]:{textures:texture}});
+ if(edit)return {code:'atlas.register',path,line:parsed.spans.get(key(['texture_data'])).line,column:1,edit,component:alias,
+  severity:'suggestion',solution:label('Register the local image','Registrar la imagen local')+' · '+alias+' → '+texture};
 }
 const help='https://learn.microsoft.com/minecraft/creator/';
 function advice(type){
@@ -146,12 +275,20 @@ function inspectRefs(path,doc,report,queue){
  for(const [kind,table] of [['texture',desc?.textures],['geometry',desc?.geometry],['animation',desc?.animations]]){
   for(const [,v] of entries(table))if(typeof v==='string'&&/^(textures\/|geometry\.|animation\.|controller\.animation\.)/.test(v))queue(kind,v);
  }
- const checkBlock=c=>{
+ const checkBlock=(c,prefix)=>{
   const g=c?.['minecraft:geometry'],id=typeof g==='string'?g:g?.identifier;
-  if(typeof id==='string'&&id.startsWith('geometry.')&&!['geometry.full_block','geometry.cross','geometry.plane'].includes(id))queue('geometry',id);
-  for(const [,m] of entries(c?.['minecraft:material_instances']))if(typeof m?.texture==='string')queue('atlas',m.texture);
+  if(typeof id==='string'&&!['minecraft:geometry.full_block','minecraft:geometry.full_block_v1','minecraft:geometry.cross',
+   'geometry.full_block','geometry.cross','geometry.plane'].includes(id))
+   queue('geometry',id,prefix.concat(geom,...(obj(g)?['identifier']:[])));
+  if(typeof g?.culling==='string')queue('culling',g.culling,prefix.concat(geom,'culling'));
+  if(typeof g?.culling_shape==='string'&&!['minecraft:empty','minecraft:unit_cube'].includes(g.culling_shape))
+   queue('culling_shape',g.culling_shape,prefix.concat(geom,'culling_shape'));
+  for(const [face,m] of entries(c?.[mat]))if(typeof m?.texture==='string')queue('atlas',m.texture,prefix.concat(mat,face,'texture'));
  };
- if(b){checkBlock(b.components);for(const x of list(b.permutations))checkBlock(x?.components)}
+ if(b){
+  checkBlock(b.components,[block,'components']);
+  for(const [i,x] of list(b.permutations).entries())checkBlock(x?.components,[block,'permutations',i,'components']);
+ }
  if(e){
   const groups=e.component_groups||{},events=e.events||{};
   const event=(id,p)=>{
@@ -182,11 +319,32 @@ function inspectRefs(path,doc,report,queue){
   }
  }
 }
+function atlasPaths(value,path,visit){
+ if(typeof value==='string')visit(value,path);
+ else if(Array.isArray(value))value.forEach((item,i)=>atlasPaths(item,path.concat(i),visit));
+ else if(obj(value))for(const k of ['path','variations'])if(Object.hasOwn(value,k))atlasPaths(value[k],path.concat(k),visit);
+}
+function indexBlockResources(doc,resources){
+ const b=doc[block];
+ for(const c of [b?.components,...list(b?.permutations).map(p=>p?.components)]){
+  for(const id of list(c?.['minecraft:tags']))if(typeof id==='string')resources.add('tag:'+id);
+  for(const [id] of entries(c)){
+   if(id.startsWith('tag:'))resources.add(id);
+   else if(!id.startsWith('minecraft:')&&id.includes(':'))resources.add('custom:'+id);
+  }
+ }
+ for(const k of [block,'minecraft:entity','minecraft:item'])for(const [id] of entries(doc[k]?.events))resources.add('event:'+id);
+ for(const [id] of entries(doc.sound_definitions))resources.add('sound:'+id);
+}
 export async function analyze(ctx,{signal,progress=()=>{},target='',cache=new Map(),scripts=true}={}){
  const {files,roots,bp,rp,config={},skipped=new Set()}=ctx;
- const results=[],ids=new Map(),allPaths=new Map(),resources=new Set(),refs=[],packs=[];
+ const results=[],ids=new Map(),allPaths=new Map(),resources=new Set(ctx.resources),refs=[],packs=[];
+ const textures=new Map(),images=localImages(ctx),clientPath=rp+'/blocks.json',atlasPath=rp+'/textures/terrain_texture.json';
+ const vanilla=new Set(['stone','dirt','grass_top','grass_side','sand','gravel','glass','oak_planks','oak_log_side',
+   'oak_log_top','bedrock','water_still','lava_still','bookshelf','stonebrick','netherrack','soul_sand','ice','clay','sandstone_normal',
+   ...(globalThis.BedrockBasics?.block?.textures||[]).map(t=>t.id)]);
  const high=globalThis.SuperiorDefinitions?.current?.target||'1.26.70';
- let count=0,reused=0,tick=performance.now();
+ let count=0,reused=0,reusedChecks=0,tick=performance.now();
  // Bound retained ASTs by both count and estimated cost. Avoid FIFO thrashing
  // when the current project exceeds the budget.
  let weight=0;
@@ -208,7 +366,27 @@ export async function analyze(ctx,{signal,progress=()=>{},target='',cache=new Ma
   const [cause,consequence,solution]=advice(type);
   if(typeof issue.version==='object')issue.version='';
   results.push({version:target||config.targetVersion||'-',line:1,column:1,cause,consequence,solution,url:help,...issue,path});
+  return results.at(-1);
  };
+ // Resolve client metadata before scanning BP files. The file map is unordered
+ // and item_texture.json must never satisfy a terrain alias.
+ function clientFile(path){
+  if(rp&&typeof files.get(path)==='string')try{
+   const {doc,errors}=get(path);
+   if(obj(doc)&&!errors.length)return doc;
+  }catch{} // A normal diagnostic is emitted in the file pass.
+ }
+ const clients=clientFile(clientPath),terrain=clientFile(atlasPath)?.texture_data;
+ const aliases=new Map();
+ for(const [id,entry] of entries(terrain)){
+  const name=ScriptFiles.key(id),texture=entry?.textures;
+  resources.add('atlas:'+id);
+  if(aliases.has(name)){textures.delete(aliases.get(name));continue}
+  aliases.set(name,id);
+  if(!texturePath(texture))continue;
+  const file=images.get(texture.replace(imageExt,''));
+  if(file&&(!imageExt.test(texture)||file===rp+'/'+texture))textures.set(id,file);
+ }
  for(const root of roots){
   const path=root+'/manifest.json',s=files.get(path);
   if(!files.has(path))add(path,{code:'manifest.missing',severity:'error',message:label('Missing pack manifest.','Falta el manifiesto del paquete.')});
@@ -221,6 +399,13 @@ export async function analyze(ctx,{signal,progress=()=>{},target='',cache=new Ma
  const info={target:config.targetVersion,minEngine:manifest?.header?.min_engine_version,
   experiments:config.experimentalGameplay||{},dependencies:manifest?.dependencies,platform:globalThis.BridgePC?'Windows':'Android'};
  const min=Array.isArray(info.minEngine)&&info.minEngine.every(Number.isSafeInteger)?info.minEngine.join('.'):info.minEngine;
+ const generation=JSON.stringify([target,high,info,globalThis.BridgeLocale?.code]);
+ const definitions=globalThis.SuperiorDefinitions?.current,checks=globalThis.MobileChecks;
+ const versions=new Map();
+ function visualRules(v){
+  if(!versions.has(v))versions.set(v,SuperiorBedrock.blockRules(v,info.experiments));
+  return versions.get(v);
+ }
  for(const [path,text] of files){
   abort(signal);
   if(++count%16===0&&performance.now()-tick>9){progress(count);await wait();tick=performance.now()}
@@ -231,6 +416,10 @@ export async function analyze(ctx,{signal,progress=()=>{},target='',cache=new Ma
   if(skipped.has(path))add(path,{code:'skipped',severity:'warning',message:label('Not scanned. Check size, UTF-8 and access.','Sin analizar. Revisa tamaño, UTF-8 y acceso.')});
   if(rp&&path.startsWith(rp+'/')&&/\.(png|tga|jpg|jpeg)$/i.test(path))resources.add('texture:'+path.slice(rp.length+1).replace(/\.[^.]+$/,''));
   if(typeof text!=='string')continue;
+  if(/\.[jt]s$/i.test(path)&&bp&&path.startsWith(bp+'/scripts/')){
+   for(const hit of text.matchAll(/\bregisterCustomComponent\s*\(\s*["']([a-z0-9._-]+:[a-z0-9._-]+)["']/gi))
+    resources.add('custom:'+hit[1]);
+  }
   if(/\.lang$/i.test(path)){
    const keys=new Set();
    text.replace(/^\uFEFF/,'').split(/\r?\n/).forEach((line,i)=>{
@@ -255,8 +444,40 @@ export async function analyze(ctx,{signal,progress=()=>{},target='',cache=new Ma
   const migration=!!target&&version(current)&&number(target)>number(current)&&['block','entity','item'].some(k=>doc['minecraft:'+k]);
   const v=migration?target:current;
   function report(code,severity,keys,component,message,type,extra={}){
+   const loc=spans.get(key(keys))||spans.get(key(keys.slice(0,-1)))||spans.get('[]');
+   return add(path,{code,severity,keys,line:loc?.line,column:loc?.column,component,message,version:v||config.targetVersion,...extra},type);
+  }
+  function queue(kind,id,keys=[]){
    const loc=spans.get(key(keys))||spans.get('[]');
-   add(path,{code,severity,line:loc?.line,column:loc?.column,component,message,version:v||config.targetVersion,...extra},type);
+   refs.push({path,kind,id,keys,line:loc?.line||1,column:loc?.column||1,version:v||config.targetVersion});
+  }
+  const body=doc[block],blockId=body?.description?.identifier;
+  const client=typeof blockId==='string'&&obj(clients)&&Object.hasOwn(clients,blockId)?clients[blockId]:null;
+  const visual=body&&visualRules(v);
+  const safe=visual?.pair&&!visual.provisional&&version(current)&&(!target||version(target)&&number(target)<=number(high));
+  async function complete(item,container){
+   const group=container.reduce((val,k)=>val?.[k],doc);
+   if(!safe||!obj(group)||Object.hasOwn(group,'minecraft:unit_cube'))return;
+   item.container=container;
+   if(item.component===geom){
+    const values=group[mat];
+    if(obj(values)&&(Object.hasOwn(values,'*')||faces.every(k=>Object.hasOwn(values,k)))){
+     item.edit=insert(text,parsed,container,{[geom]:cube});
+     item.solution=label('Review the full cube geometry. Choose a custom model manually if needed.',
+       'Revisa la geometría de cubo completo. Elige un modelo personalizado a mano si lo necesitas.');
+    }
+    return;
+   }
+   const g=group[geom];
+   if(item.code==='block.pair'&&!(typeof g==='string'?g.trim():typeof g?.identifier==='string'&&g.identifier.trim()))return;
+   item.chooseTexture=true;
+   if(typeof client?.isotropic==='boolean')item.isotropic=client.isotropic;
+   if(client?.carried_textures!==undefined||client?.isotropic!==undefined&&item.isotropic===undefined)return;
+   const mapping=faceTextures(client?.textures);
+   if(!mapping)return;
+   const proposal=await materialEdit(ctx,{textures},item,mapping,signal,parsed);
+   if(proposal)Object.assign(item,proposal);
+   else item.details=label('Check terrain_texture.json and the local PNG for ','Comprueba terrain_texture.json y el PNG local de ')+[...new Set(Object.values(mapping))].join(', ');
   }
   if(migration){
    const edit=number(target)<=number(high)?editFor(text,parsed,{path:['format_version'],value:target}):null;
@@ -266,11 +487,49 @@ export async function analyze(ctx,{signal,progress=()=>{},target='',cache=new Ma
    report('provisional','compatibility',['format_version'],'format_version',label('Provisional support. Test in game.','Compatibilidad provisional. Prueba en el juego.'));
   if(version(min)&&version(v)&&number(v)>number(min)&&['block','entity','item'].some(k=>doc['minecraft:'+k]))
    report('engine','compatibility',['format_version'],'min_engine_version',label('This file targets a newer version than the pack minimum.','Este archivo usa una versión posterior al mínimo del paquete.'));
-  for(const issue of SuperiorBedrock.inspect(doc,{...info,...(migration?{formatVersion:target}:{})})){
-   const {path:keys,fix,...fields}=issue;
-   report(issue.code,issue.severity,keys,issue.component,issue.message,null,{...fields,edit:(!migration||number(target)<=number(high))&&editFor(text,parsed,fix),requiresFormat:migration});
+  let local=localChecks.get(parsed);
+  if(local&&local.generation===generation&&local.definitions===definitions&&local.checks===checks){
+   reusedChecks++;
+  }else{
+   const issues=SuperiorBedrock.inspect(doc,migration?{...info,formatVersion:target}:info);
+   const schema=definitions?SuperiorDefinitions.inspect(doc,v):[];
+   const notes=[],tokens=new Set(),links=[],reports=[];
+   if(checks)for(const k of ['block','entity','item'])if(doc['minecraft:'+k]){
+    for(const m of checks.inspect(v===doc.format_version?doc:{...doc,format_version:v},k))if(m.startsWith('minecraft:'))
+     notes.push([k,m]);
+   }
+   indexBlockResources(doc,tokens);
+   inspectRefs(path,doc,(...args)=>reports.push(args),(...args)=>links.push(args));
+   local={generation,definitions,checks,issues,schema,notes,tokens,links,reports};
+   if(cache.has(path)&&generation.length<65536&&issues.length+schema.length+notes.length+tokens.size+links.length+reports.length<=16)
+    localChecks.set(parsed,local);
   }
-  if(globalThis.SuperiorDefinitions?.current)for(const x of SuperiorDefinitions.inspect(doc,v))
+  for(const issue of local.issues){
+   const {path:keys,fix,...fields}=issue;
+   const item=report(issue.code,issue.severity,keys,issue.component,issue.message,null,{...fields,edit:(!target||version(target)&&number(target)<=number(high))&&editFor(text,parsed,fix),requiresFormat:migration});
+   if(issue.code==='block.pair')await complete(item,keys.slice(0,-1));
+  }
+  if(body&&migration&&!visualRules(current).fullBlockRotation&&visual.fullBlockRotation){
+   for(const [keys,c] of [[[block,'components'],body.components],...list(body.permutations).map((p,i)=>[[block,'permutations',i,'components'],p?.components])]){
+    if((c?.[geom]?.identifier||c?.[geom])===cube)report('migration.rotation','compatibility',keys.concat(geom),geom,
+     label('The lower face rotates by 180° from 1.26.0. Review full_block_v1 to preserve the original orientation.',
+       'Desde 1.26.0 la cara inferior gira 180°. Revisa full_block_v1 para conservar la orientación original.'),'migration',{url:geometryURL});
+   }
+  }
+  if(obj(body?.components)&&client?.textures!==undefined){
+   const c=body.components;
+   if(c[geom]&&c[mat])report('block.client.override','suggestion',[block,'components',mat],mat,
+    label('These materials override the textures in blocks.json. Sound settings still apply.',
+      'Estos materiales sustituyen las texturas de blocks.json. Los sonidos se conservan.'),'migration',{url:blocksURL});
+   else if(!Object.hasOwn(c,geom)&&!Object.hasOwn(c,mat)&&visual.pair){
+    const row=report('migration.materials','suggestion',[block,'components'],mat,
+     label('This block uses legacy textures from blocks.json. Review a copy with materials and geometry.',
+      'Este bloque usa texturas antiguas de blocks.json. Revisa una copia con materiales y geometría.'),'migration',
+     {requiresFormat:migration,url:blocksURL});
+    if(target)await complete(row,[block,'components']);
+   }
+  }
+  for(const x of local.schema)
    report('data.schema',number(v)>number(high)?'compatibility':'error',x.path,x.component,label('Check this component against the installed definitions.','Comprueba el componente con las definiciones instaladas.'));
   for(const [type,body] of entries(doc)){
    const id=body?.description?.identifier;
@@ -283,25 +542,47 @@ export async function analyze(ctx,{signal,progress=()=>{},target='',cache=new Ma
    if(['minecraft:block','minecraft:item','minecraft:entity'].includes(type)&&!id)
     report('identifier','error',[type,'description'],'identifier',label('Missing identifier.','Falta el identificador.'));
   }
-  for(const item of list(doc['minecraft:geometry']))resources.add('geometry:'+item?.description?.identifier);
-  for(const id of Object.keys(doc).filter(k=>k.startsWith('geometry.')))resources.add('geometry:'+id);
+  for(const token of local.tokens)resources.add(token);
+  if(rp&&path.startsWith(rp+'/')){
+   const register=(kind,id,keys)=>{
+    if(typeof id!=='string')return;
+    const k=kind+':'+id;
+    if(resources.has(k)&&kind==='geometry'&&!ctx.resources?.has?.(k))
+     report('duplicate.geometry','warning',keys,id,label('Geometry is defined more than once.', 'La geometría está definida varias veces.'),'reference');
+    resources.add(k);
+   };
+   for(const [i,item] of list(doc[geom]).entries())register('geometry',item?.description?.identifier,[geom,i,'description','identifier']);
+   for(const id of Object.keys(doc).filter(k=>k.startsWith('geometry.')))register('geometry',id,[id]);
+   for(const [type,kind] of [['minecraft:block_culling_rules','culling'],['minecraft:voxel_shape','culling_shape']])
+    register(kind,doc[type]?.description?.identifier,[type,'description','identifier']);
+  }
   for(const k of ['animations','animation_controllers'])for(const [id] of entries(doc[k]))resources.add('animation:'+id);
   for(const [id,entry] of entries(doc.texture_data)){
-   resources.add('atlas:'+id);
-   for(const t of [entry?.textures].flat())if(typeof t==='string'&&t.startsWith('textures/'))refs.push({path,kind:'texture',id:t});
+   const keys=['texture_data',id,'textures'];
+   atlasPaths(entry?.textures,keys,(t,k)=>{
+    if(texturePath(t))queue('texture',t,k);
+    else if(path===atlasPath)report('texture.path','warning',k,t,label('Use a relative path inside textures/.','Usa una ruta relativa dentro de textures/.'),'path');
+   });
+   if(path===atlasPath&&entry?.textures===undefined)report('texture.entry','warning',keys,id,
+    label('Set the image path under textures.', 'Indica la ruta de la imagen en textures.'),'reference');
   }
-  inspectRefs(path,doc,report,(kind,id)=>refs.push({path,kind,id}));
-  if(globalThis.MobileChecks)for(const k of ['block','entity','item'])if(doc['minecraft:'+k]){
-   for(const m of MobileChecks.inspect({...doc,format_version:v},k))if(m.startsWith('minecraft:'))
-    report('legacy','deprecated',['minecraft:'+k,'components'],m.split(' ')[0],m);
+  if(path===clientPath)for(const [id,entry] of entries(doc))for(const name of ['textures','carried_textures']){
+   const value=entry?.[name];
+   if(typeof value==='string')queue('atlas',value,[id,name]);
+   else for(const [k,alias] of entries(value))if(typeof alias==='string')queue('atlas',alias,[id,name,k]);
   }
+  for(const args of local.reports)report(...args);
+  for(const args of local.links)queue(...args);
+  for(const [k,m] of local.notes)report('legacy','deprecated',['minecraft:'+k,'components'],m.split(' ')[0],m);
  }
  const folded=new Map([...resources].map(x=>[x.toLowerCase(),x]));
- for(const {path,kind,id} of refs){
+ for(const {path,kind,id,keys,line,column,version} of refs){
   const ref=kind+':'+(kind==='texture'?id.replace(/\.(png|tga|jpg|jpeg)$/i,''):id);
-  if(resources.has(ref))continue;
+  if(resources.has(ref)||kind==='atlas'&&vanilla.has(id))continue;
   const mismatch=folded.get(ref.toLowerCase());
-  add(path,{code:kind+'.missing',component:id,severity:'warning',message:mismatch?label('Check letter case. ','Revisa las mayúsculas. ')+mismatch:
+  const reference=kind==='atlas'||kind==='texture'?blocksURL:['geometry','culling','culling_shape'].includes(kind)?geometryURL:help;
+  add(path,{code:kind+'.missing',component:id,keys,line,column,version,url:reference,severity:mismatch?'warning':'reference',
+   message:mismatch?label('Check letter case. ','Revisa las mayúsculas. ')+mismatch:
    label('No local match. This may come from another pack or vanilla.','Sin coincidencia local. Puede proceder de otro paquete o del juego base.')},'reference');
  }
  try{
@@ -316,5 +597,5 @@ export async function analyze(ctx,{signal,progress=()=>{},target='',cache=new Ma
   }catch(e){abort(signal);add(bp+'/manifest.json',{code:'scripts.unavailable',severity:'warning',message:label('Script checks could not finish.','El análisis de scripts no pudo terminar.')})}
  }
  abort(signal);
- return {results,count,reused,manifest,info,ids};
+ return {results,count,reused,reusedChecks,manifest,info,ids,resources,textures};
 }

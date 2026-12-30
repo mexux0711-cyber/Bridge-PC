@@ -5,7 +5,8 @@ import json
 from pathlib import Path
 import re
 
-from inventory import DEFAULT_PACKAGE, KINDS, Package, delta, fields, snapshots, summarize
+from inventory import (DEFAULT_PACKAGE, KINDS, Package, canonical, delta, fields, material_fields,
+                       snapshots, summarize, version)
 from upstream import CACHE, Sources
 from review import REVIEW, diff_keys, refresh
 
@@ -23,10 +24,39 @@ ROOTS = {
 }
 
 
+def material_routes(package):
+    """Verify archived schema defaults and types independently of the patch code."""
+    path = Path(__file__).resolve().parents[1] / 'app/assets/bedrock-rules.js'
+    policy, _ = json.JSONDecoder().raw_decode(
+        path.read_text(encoding='utf-8').split('  const contract = ', 1)[1])
+    result = {}
+    targets = {'1.20.80', policy['experimentalAO'], policy['mixedAO'], policy['pair'], '1.26.10',
+               policy['numericAO'], '1.26.50', package.stable}
+    for target in sorted(targets, key=version):
+        numeric = version(target) >= version(policy['numericAO'])
+        numbers = version(target) >= version(policy['experimentalAO'])
+        expected = {'type': {'"number"'} if numeric else {'"boolean"'},
+                    'default': {canonical(policy['ao']['default'] if numeric else True)}}
+        if numbers:
+            expected['type'].add('"number"')
+            expected['minimum'] = {canonical(policy['ao']['min'])}
+            expected['maximum'] = {canonical(policy['ao']['max'])}
+        for permutation in (False, True):
+            pairs = package.components('block', target, permutation)['minecraft:material_instances']
+            props = material_fields(package.documents, pairs)
+            found = props.get('ambient_occlusion')
+            if found != expected or props.get('face_dimming', {}).get('type') != {'"boolean"'}:
+                location = 'permutation' if permutation else 'base'
+                raise ValueError(f'Review material rules for {target} {location}. Found {found}')
+        result[target] = {key: sorted(values) for key, values in found.items()}
+    return result
+
+
 def checks(package):
     counts, issues = package.inventory()
     if issues:
         raise ValueError(f'{len(issues)} unresolved references. First: {issues[0]}')
+    material_routes(package)
     for kind, expected in (('block', 'array'), ('item', 'object'), ('biome', 'object')):
         rules = summarize(package.documents, package.components(kind)['minecraft:tags'])[0]
         if rules['type'] != {json.dumps(expected)}:
@@ -76,6 +106,7 @@ def report(package, records, counts, offline):
     rows = {
         'stable': records['stable'], 'preview': records['preview'],
         'package': package.content_id, 'counts': counts, 'componentReview': {},
+        'materialRoutes': material_routes(package),
         'rootReview': root_analysis(package, official), 'sampleFiles': official.examples,
         'skippedExamples': official.unreadable, 'declarations': sorted(package.types),
         'vanillaShapes': {k: [[fmt, shape, count] for (fmt, shape), count in sorted(v.items())]
@@ -118,10 +149,19 @@ def report(package, records, counts, offline):
                        '- Numbered metadata only — ' + code_list(base['added']),
                        '- Extra names in the stable archive’s beta registry — ' + code_list(stable_beta),
                        '- Extra names in the Preview archive’s numbered registry — ' + code_list(preview_only), ''])
-    lines += ['', '¹ Presence includes component names and first-level fields. A missing type annotation is inconclusive. '
+    lines += ['', '¹ Presence includes component names, first-level fields and nested material properties. A missing type annotation is inconclusive. '
               'Bounds combine numeric minimum/maximum and array minItems/maxItems. Defaults and bounds can be implicit. '
               'Full paths and value-set differences are in the local `build/bedrock/findings.json` output.', '', *detail]
-    lines += ['## Root schema comparisons', '',
+    lines += ['## Block material routes', '',
+              'The base and permutation routes match at each checked file format. '
+              'The 1.21.50 row includes the Upcoming Creator Features branch. '
+              'Numeric bounds apply only to numbers. The JSON worker test checks completion values with experiments disabled.', '',
+              '| Format | Ambient occlusion types | Default | Minimum | Maximum |',
+              '| --- | --- | --- | --- | --- |']
+    for fmt, values in rows['materialRoutes'].items():
+        lines.append('| ' + fmt + ' | ' + ' | '.join(', '.join(values.get(key, ['—'])).replace('"', '')
+                     for key in ('type', 'default', 'minimum', 'maximum')) + ' |')
+    lines += ['', '## Root schema comparisons', '',
               'These comparisons cover root keys and one further level of fields where Mojang publishes a corresponding index. Partial indexes can describe only one variant, such as a single recipe. Alternate versions, wildcard properties and non-JSON semantics require review.', '',
               '| Editor family | Mojang index | Explicit editor keys | Explicit upstream keys | Rule deltas |',
               '| --- | --- | ---: | ---: | ---: |']

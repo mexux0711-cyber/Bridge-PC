@@ -22,6 +22,10 @@ function root(pr,kind){
  return rel;
 }
 function target(pr){const v=String(pr.config.get().targetVersion||'').split('.').map(Number);return v[0]===1&&(v[1]>21||v[1]===21&&v[2]>=130)}
+function blockTarget(pr){
+ const version=String(pr.config.get().targetVersion||'');
+ return !!globalThis.SuperiorBedrock?.blockRules?.(version).visuals&&SuperiorBedrock.compare(version,'1.20.80')>=0;
+}
 async function read(fs,path,binary=false){
  if(!await fs.fileExists(path))return null;
  const file=await fs.readFile(path);
@@ -176,10 +180,13 @@ async function references(pr,flow,inventory){
  return [...unknown];
 }
 async function plan(pr,kind,o,old,inventory){
- if(!target(pr))fail(tr('Se necesita un proyecto con objetivo 1.21.130 o posterior. Elige Inicio rápido para crear uno compatible.'));
+ if(!target(pr)&&!(kind==='block'&&blockTarget(pr)))fail(tr('Se necesita un proyecto con objetivo 1.21.130 o posterior. Elige Inicio rápido para crear uno compatible.'));
  const fs=pr.fileSystem, paths={BP:root(pr,'BP'),RP:root(pr,'RP')};
  const bp=await getManifest(pr,'BP');
- if(kind==='entity'||o.art||old?.art)await getManifest(pr,'RP');
+ const sound=kind==='block'&&(o.visual?.sound||old?.visual?.sound);
+ if(kind==='entity'||o.art||old?.art||sound)await getManifest(pr,'RP');
+ if(kind==='block'&&o.format_version&&globalThis.SuperiorBedrock?.compare&&SuperiorBedrock.compare(o.format_version,pr.config.get().targetVersion)>0)
+  fail(tr('Objetivo ')+pr.config.get().targetVersion+' · format_version '+o.format_version);
  if(kind==='recipe')await MobileRecipes.validateProject(pr,o);
  if(old&&(old.slug!==o.slug||old.namespace!==o.namespace))fail(tr('El ID se conserva al editar una creación.'));
  const next=output(kind,o), prior=old?output(kind,old):{};
@@ -214,6 +221,7 @@ async function plan(pr,kind,o,old,inventory){
   if(expected!==after)ops.push({path,before,after});
  }
  if((kind==='block'||kind==='item')&&(o.art||old?.art))await ArtFiles.plan({pr,kind,o,old,ops,paths,read});
+ if(sound)await ArtFiles.sound({pr,o,old,ops,paths,read});
  if(kind==='entity'){
   const path=paths.RP+'/texts/en_US.lang';
   const before=await read(fs,path);
@@ -333,7 +341,7 @@ async function recover(pr,freshImport=false){
      typeof o.slug!=='string'||typeof o.namespace!=='string'||!valid(o.slug)||!valid(o.namespace))continue;
    if(o.art&&(typeof o.art!=='string'||!['item','block'].includes(kind)))continue;
    if(kind==='recipe'&&(!Array.isArray(o.grid)||o.grid.length!==9))continue;
-   if(JSON.stringify(o).length>(kind==='script'?60000:8000))continue;
+   if(JSON.stringify(o).length>(kind==='script'||kind==='block'?60000:8000))continue;
    const [path,expected]=Object.entries(output(kind,o))[0];
    const actual=await read(pr.fileSystem,path.replace(/^BP\//,root(pr,'BP')+'/'));
    if(!matchesGenerated(kind,o,actual,expected))continue;
@@ -343,5 +351,5 @@ async function recover(pr,freshImport=false){
  restore(pr,rows);
  return rows.length;
 }
-globalThis.CreationFiles={backupCards,cardsName,recover,target,root,slug,valid,quick,restore,entryPoint,settings,settingIssues,plan,commit,records,remember};
+globalThis.CreationFiles={backupCards,cardsName,recover,target,blockTarget,root,slug,valid,quick,restore,entryPoint,settings,settingIssues,plan,commit,records,remember};
 })();

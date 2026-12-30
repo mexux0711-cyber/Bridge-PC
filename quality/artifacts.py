@@ -31,7 +31,7 @@ def check_desktop(setup,portable):
         print(len(files),'Windows files match, installer adds Uninstall.exe')
 
 def verify(archive,prefix):
-    common=['live-sync','live-state','live-ui','live-compile','bedrock-rules','definitions','content-log','quality-core','quality-ui','script-diagnostics',
+    common=['block-visual','block-preview','blocks','block-review','block-assist','template-ui','template-model','creator-ui','creation-files','art-files','pixel-art','workshop','live-sync','live-state','live-ui','live-compile','bedrock-rules','definitions','content-log','quality-core','quality-ui','script-diagnostics',
             'script-worker','script-journal','script-files','pack-rules','validate','compat','assets/jsoncParser-9d3282e2']
     result=[]
     with TemporaryDirectory() as temp, ZipFile(archive) as pkg:
@@ -53,7 +53,7 @@ def verify(archive,prefix):
         with ZipFile(root/'packages.zip') as z:
             require(z.read('packages/common/packIcon.png')==(root/'img/superior.png').read_bytes(),'Incorrect template icon')
         subprocess.run(['node','quality/live-test.cjs',temp],check=True,timeout=60)
-        for test in ['quality/test.mjs','quality/definitions-test.cjs']:
+        for test in ['quality/block-review.mjs','quality/block-rules.mjs','quality/test.mjs','quality/definitions-test.cjs']:
             result.append(subprocess.check_output(['node',test,temp],timeout=60))
     return result
 

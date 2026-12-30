@@ -277,3 +277,20 @@ test('only one batch at a time',async()=>{
  await j.undo(pr);
  restored();
 });
+
+test('diagnostics can redo a reviewed repair after restart but cannot overwrite a later save',async()=>{
+ const {pr,initial,data}=fixture();
+ const j=globalThis.DiagnosticsJournal;
+ await j.commit(pr,initial,[{path:entry,text:'edited'}],[entry]);
+ await j.undo(pr);
+ assert.deepEqual(data.get(entry),encode('original'));
+ restart();
+ const restored=globalThis.DiagnosticsJournal;
+ assert.equal((await restored.history(pr))?.redo,true);
+ await restored.redo(pr);
+ assert.deepEqual(data.get(entry),encode('edited'));
+ await restored.undo(pr);
+ data.set(entry,encode('external'));
+ await assert.rejects(restored.redo(pr),{code:'changed'});
+ assert.deepEqual(data.get(entry),encode('external'));
+});

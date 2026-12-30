@@ -26,7 +26,13 @@ CATALOG = 'metadata/vanilladata_modules/'
 SCRIPTS = 'metadata/script_modules/'
 MOLANG = 'metadata/molang_modules/mojang-molang-queries.json'
 SCHEMA_TERMS = RULES | {'$ref', 'format', 'readOnly', 'x-underlying-type', 'x-version',
-                        'x-experimental', 'x-format-version', 'x-deprecated', 'x-removal-version'}
+                        'x-experimental', 'x-format-version', 'x-deprecated', 'x-removal-version',
+                        'dependentSchemas', 'minContains', 'maxContains', 'unevaluatedProperties',
+                        'unevaluatedItems', 'x-runtime-constraint-description', 'x-unique-values',
+                        'x-regex-flags', 'x-control-value-type'}
+FORM_TERMS = {'dataType', 'defaultValue', 'required', 'alternates', 'subFormId', 'minValue',
+              'maxValue', 'choices', 'isExperimental', 'requiredExperiment', 'isDeprecated',
+              'versionIntroduced', 'versionDeprecated', 'versionRemoved', 'requires', 'restrictions'}
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -157,23 +163,49 @@ def facets(obj):
     """Separate property presence, type, defaults, bounds and branch structure."""
     result = {}
     for pointer, node in walk(obj):
-        if any(k in pointer for k in ('/examples/', '/samples/')):
+        if any(k in pointer for k in ('/examples/', '/samples/', '/default/', '/enum/')):
             continue
-        rules = {k: node[k] for k in SCHEMA_TERMS.intersection(node)
-                 if not isinstance(node[k], dict)}
+        # A property *named* "default" or "minimum" is not a constraint on the parent.
+        if pointer.endswith(('/properties', '/patternProperties', '/definitions', '/$defs')):
+            continue
+        rules = {k: node[k] for k in SCHEMA_TERMS.intersection(node)}
         if 'properties' in node and isinstance(node['properties'], dict):
             rules['properties'] = sorted(node['properties'])
         for k in ('oneOf', 'anyOf', 'allOf'):
             if isinstance(node.get(k), list):
                 rules[k] = len(node[k])
-        for k in ('not', 'if', 'else', 'then', 'items', 'patternProperties'):
+        for k in ('not', 'if', 'else', 'then', 'items', 'patternProperties', 'contains', 'propertyNames'):
             if isinstance(node.get(k), dict):
                 rules[k] = True
+            elif type(node.get(k)) is bool:
+                rules[k] = {'enabled': node[k]}
         flag = markers(node)
         if flag:
             rules['notes'] = flag
+            # The experiment or version named in prose can change even if
+            # the same marker still appears. Keep only a fingerprint.
+            rules['noteDigest'] = digest(canonical(node['description']).encode())
         if rules:
             result[pointer] = rules
+    return result
+
+
+def form_facets(obj):
+    """Use field IDs so reordering a form cannot hide or manufacture changed defaults."""
+    result = {}
+    def visit(node, pointer):
+        if not isinstance(node, dict):
+            return
+        result[pointer] = {key: node[key] for key in FORM_TERMS.intersection(node)}
+        for index, sub in enumerate(node.get('fields') or []):
+            if not isinstance(sub, dict):
+                continue
+            key = str(sub.get('id', index)).replace('~', '~0').replace('/', '~1')
+            path = pointer + '/fields/' + key
+            if path in result:
+                path += '/' + str(index)
+            visit(sub, path)
+    visit(obj, '')
     return result
 
 

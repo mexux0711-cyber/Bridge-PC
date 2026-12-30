@@ -1,7 +1,21 @@
 // Local-only Content Log reader. No log retention outside the open panel.
 const marker=/\[(?:error|warning|info|[^\]\r\n]{1,42}:\s*(?:error|warning|info))\]/i;
 const identifier=/\b([a-z][a-z0-9_.-]{0,50}):([a-z0-9_.\/-]{1,128})\b/ig;
-const frame=/(?:^|[^a-z0-9._/-])([a-z0-9._/-]+\.(?:js|ts|jsonc?|lang|mcfunction))(?::(\d+)(?::(\d+))?)?/i;
+const frame=/(?:^|[^a-z0-9._/-])([a-z0-9._/-]+\.(?:js|ts|jsonc?|lang|mcfunction|material|png|tga|jpeg|jpg))\b(?::(\d+)(?::(\d+))?)?/i;
+function categoryFor(line){
+ const heading=line.match(/^\[([^\]:]+)(?::|\]\s*\[(?:error|warning|info)\])/i)?.[1];
+ if(heading)return heading.slice(0,40);
+ for(const [name,re] of [
+  ['Scripting',/\.js\b|\.ts\b|TypeError|ReferenceError|Script API/i],
+  ['Manifest',/manifest\.json/i],['Animation Controllers',/animation_controllers?[/ .]|controller\.animation\./i],
+  ['Animation',/animations?[/ .]/i],['JSON UI',/\bui\/|json ui/i],
+  ['Blocks',/\bblocks?[/ .]|minecraft:block\b|material_instances/i],['Items',/\bitems?[/ .]|minecraft:item\b/i],
+  ['Entities',/\bentit(?:y|ies)[/ .]|minecraft:entity\b/i],['Geometry',/geometry\.|\bmodels\//i],
+  ['Textures',/textures?[/ .]|\.png\b/i],['Materials',/materials?[/ .]/i],
+  ['Recipes',/recipes?[/ .]/i],['Resource Packs',/resource[_ ]packs?/i],['Behavior Packs',/behavior[_ ]packs?/i]
+ ])if(re.test(line))return name;
+ return 'General';
+}
 const canon=s=>s.replaceAll('\\','/').toLowerCase();
 export function analyzer(ctx,ids=new Map()){
  const indexed=new Map(),groups=new Map(),primary=new Map(),own=new Map(),namespaces=new Set();
@@ -23,8 +37,10 @@ export function analyzer(ctx,ids=new Map()){
   const m=line.match(frame);if(!m)return;
   const [,name,l,c]=m,parts=canon(name).split('/');
   let file;
-  for(let i=0;i<parts.length;i++)if(indexed.has(parts.slice(i).join('/'))){file=indexed.get(parts.slice(i).join('/'));break}
-  if(file){
+  // A foreign pack can contain the same basename. Do not progressively strip
+  // directories from a reported path looking for a more convenient local hit.
+  file=indexed.get(parts.join('/').replace(/^\.\//,''));
+  if(file&&row.origin!=='external'&&(!row.path||row.path===file)){
    row.path=file;row.line=Number(l)||1;row.column=Number(c)||1;
    row.origin='local';
   }
@@ -33,9 +49,9 @@ export function analyzer(ctx,ids=new Map()){
  function add(input){
   let line=input.trim().replaceAll('\\','/');
   if(!line)return;
-  if(previous&&!marker.test(line)&&/^(at\s+|(?:[\w./-]+\.([jt]s|json)):\d+)/i.test(line)){
+  if(previous&&!marker.test(line)&&/^(at\s+|(?:file\s*:\s*)?[\w./-]+\.(?:[jt]s|jsonc?|material|lang|mcfunction)(?::\d+(?::\d+)?)?$)/i.test(line)){
    if(!frameSeen){
-    const temp={path:'',origin:'unknown'};locate(temp,line);
+    const temp={path:previous.id?own.get(previous.id)||'':'',origin:previous.origin==='external'?'external':'unknown'};locate(temp,line);
     if(temp.location){
      frameSeen=true;
      if(previous.count>1&&previous.location!==temp.location){
@@ -51,18 +67,24 @@ export function analyzer(ctx,ids=new Map()){
   }
   frameSeen=false;
   const m=marker.exec(line);
-  if(m)line=line.slice(m.index);
+  if(m){
+   const prefix=line.slice(0,m.index).match(/\[([^\]\r\n]{1,42})\]\s*$/)?.[0];
+   line=(prefix&&!m[0].includes(':')&&!/^\[\d/.test(prefix)?prefix:'')+line.slice(m.index);
+  }
   else line=line.replace(/^\[?\d\d:\d\d:\d\d(?:\.\d+)?\]?\s*/,'');
   const level=/error|exception|failed/i.test(m?.[0]||line)?'error':/warning/i.test(m?.[0]||line)?'warning':'info';
-  const category=(line.match(/^\[([^\]:]+):/)?.[1]||(/\.js|TypeError|ReferenceError/.test(line)?'Scripting':'General')).slice(0,40);
+  const category=categoryFor(line);
   if(groups.has(line)){previous=groups.get(line);previous.count++;return}
   if(groups.size>=2500){limited=true;previous=null;return}
-  const identifiers=[...line.replace(/^(?:\[[^\]]+\]\s*)+/,'').matchAll(identifier)].map(x=>x[0]).filter(x=>!x.startsWith('minecraft:')&&!/^(https?|file):/.test(x)&&!/\.[jt]s:/.test(x));
-  const id=identifiers.find(x=>own.has(x))||identifiers[0]||'';
+  const identifiers=[...line.replace(/^(?:\[[^\]]+\]\s*)+/,'').matchAll(identifier)].map(x=>x[0])
+   .filter(x=>!x.startsWith('minecraft:')&&!/^(?:https?|file|[a-z]):\//i.test(x)&&!/\.(?:[jt]s|jsonc?|material|lang):/i.test(x));
+  const id=identifiers[0]||'';
   const ns=id.split(':')[0],path=own.get(id)||'';
-  const hint=/minecraft:timer\b/i.test(line)?'timer':/minecraft:tags\b/.test(line)?'tags':/subscribe.*undefined|undefined.*subscribe/i.test(line)?'subscribe':'';
-  const origin=path?'local':/format.version|engine.version|unsupported version/i.test(line)?'version':
-   ns&&!namespaces.has(ns)?'external':/\b(?:dash compiler|superior bridge)\b/i.test(line)?'editor':'unknown';
+  const hint=/\bambient_occlusion\b/i.test(line)?'ao':
+   /\bgeometry\b/i.test(line)&&/\bmaterial_instances\b/i.test(line)&&/needs?|both|required|missing/i.test(line)?'pair':
+   /minecraft:timer\b/i.test(line)?'timer':/minecraft:tags\b/.test(line)?'tags':/subscribe.*undefined|undefined.*subscribe/i.test(line)?'subscribe':'';
+  const origin=path?'local':ns&&!namespaces.has(ns)?'external':
+   /format.version|engine.version|unsupported version/i.test(line)?'version':/\b(?:dash compiler|superior bridge)\b/i.test(line)?'editor':'unknown';
   const row={line:1,column:1,category,level,origin,hint,ns,id,path,count:1,message:line};
   locate(row,line);
   if(id&&level==='error'){

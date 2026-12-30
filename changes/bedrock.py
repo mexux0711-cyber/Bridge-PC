@@ -54,6 +54,20 @@ def tree_support(js, patterns):
       getCompletionItems(){return []}
       validate(value){return typeof value==="string" && new RegExp(this.value).test(value)
         ? [] : [{severity:"warning",message:"Expected a newer Bedrock format"}]}
+    }:e.startsWith("file:///data/packages/minecraftBedrock/schema/block/")&&
+      ["minimum","maximum","maxProperties","minProperties","minLength"].includes(r)?class extends de{
+      get types(){return []}
+      getSchemasFor(){return []}
+      getCompletionItems(){return []}
+      validate(value){
+        const check=this.key.endsWith("Properties")
+          ? value&&typeof value==="object"&&!Array.isArray(value)?Object.keys(value).length:undefined
+          : this.key==="minLength"?typeof value==="string"?value.length:undefined
+          : typeof value==="number"?value:undefined;
+        const min=this.key.startsWith("min");
+        return (min?check<this.value:check>this.value)
+          ? [{severity:"warning",message:this.key+" · "+(min?"≥ ":"≤ ")+this.value}]:[]
+      }
     }:Vs.get(r);if(l===void 0){if(sp.has(r))''' % json.dumps(sorted(patterns))
     return js.replace(anchor, patch)
 
@@ -151,6 +165,110 @@ def reviewed_shapes(kind, fmt, index, clone):
         'minLength': 1}
 
 
+def block_materials(schemas, fmt, props, path, fork):
+    """Fork all material consumers, including both branches of visual components."""
+    if fmt < version(RULES['numericAO']):
+        return
+    material_path, material = fork(path, props['minecraft:material_instances'])
+    fields = material['definitions']['material_instance']['properties']
+    old = fields['ambient_occlusion']
+    assert old['default'] is True and 'anyOf' in old
+    bounds = RULES['ao']
+    fields['ambient_occlusion'] = {
+        'title': old['title'], 'type': 'number', 'default': bounds['default'],
+        'minimum': bounds['min'], 'maximum': bounds['max'],
+        'description': 'Shadow intensity from 0 to 10. Omit for the default of 1.0.',
+        # At top level Monaco treats multiple examples as competing defaults
+        # and inserts only a blank tab stop. Keep choices in a child schema.
+        'allOf': [{'examples': [0, 0.5, 2, 5, 10]}]}
+    fields['face_dimming']['description'] = 'Dim faces based on their direction.'
+    material['maxProperties'] = RULES['materialLimit']
+    assert fields['face_dimming']['type'] == 'boolean'
+    for name in ('minecraft:item_visual', 'minecraft:embedded_visual'):
+        ref = props[name]
+        if fmt >= version(RULES['cullingShape']):
+            ref = props[name] = ref['then']
+        for choice in ([ref['then'], ref['else']] if 'then' in ref else [ref]):
+            location, visual = fork(path, choice)
+            link = visual['properties']['material_instances']
+            directory = posixpath.dirname(location)
+            assert ROOT + posixpath.normpath(posixpath.join(directory, link['$ref'])) in schemas
+            link['$ref'] = posixpath.relpath(material_path, directory)
+            if fmt >= version(RULES['cullingShape']):
+                geo = props['minecraft:geometry']['$ref']
+                visual['properties']['geometry']['$ref'] = posixpath.relpath(
+                    posixpath.join(posixpath.dirname(path), geo), directory)
+
+
+def block_routes(schemas, cases, root):
+    """Attach dependencies to base components only. Permutations can inherit them."""
+    for key, threshold in [('minecraft:flammable', 'lavaFlammable'),
+                           ('minecraft:geometry', 'cullingShape'),
+                           ('minecraft:destructible_by_mining', 'miningTicks')]:
+        assert next(iter(DATA['block']['fields'][key].values()))['since'] == RULES[threshold]
+    for schema in root['allOf']:
+        if 'if' in schema:
+            schema['if']['required'] = ['format_version']
+    fmt = root['allOf'][0]['properties']['format_version']
+    # Preserve dynamic project suggestions without rejecting valid hotfix and future triples.
+    fmt.update(type='string', anyOf=[{'$ref': fmt.pop('$ref')}, {
+        'type': 'string', 'pattern': r'^(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}$'}])
+    for suffix in ('1.21.60/components/', '1.21.80/components/',
+                   '1.21.130/components/experimental/', '1.26.0/components/'):
+        material = schemas[ROOT + 'block/v' + suffix + 'material_instances.json']
+        ao = material['definitions']['material_instance']['properties']['ambient_occlusion']
+        number, = [x for x in ao['anyOf'] if x['type'] == 'number']
+        number.update(minimum=RULES['ao']['min'], maximum=RULES['ao']['max'])
+    exp = schemas[ROOT + 'block/v' + RULES['experimentalAO'] + '/components/_main.json']
+    fields = exp['allOf'][0]['properties']
+    fields['minecraft:material_instances'] = {
+        '$ref': '../../../project/experimentalGameplay/upcomingCreatorFeatures.json',
+        'then': {'$ref': '../../v' + RULES['mixedAO'] + '/components/material_instances.json'},
+        'else': fields['minecraft:material_instances']}
+    # The 26.0 down-face orientation change added a separate legacy identifier.
+    # Do not add it to the 1.21.100 source still used by older formats.
+    geom = 'block/v1.21.100/components/'
+    legacy = 'mobile-' + RULES['fullBlockRotation'] + '-geometry.json'
+    schemas[ROOT + geom + legacy] = deepcopy(schemas[ROOT + geom + 'geometry.json'])
+    for path in (geom + legacy, 'block/v1.26.10/components/experimental/geometry.json',
+                 'block/v1.26.20/components/experimental/geometry.json'):
+        add_geometry_alias(schemas[ROOT + path])
+    for uri, data in schemas.items():
+        if not uri.startswith(ROOT + 'block/v1.26.') or '/components/' not in uri:
+            continue
+        partial = uri.split('/components/')[-1]
+        if partial.endswith('_main.json'):
+            prop = data['allOf'][0]['properties']['minecraft:geometry']
+            if 'then' in prop:
+                # The pinned worker cannot enumerate constants inside a branch
+                # until there is a value. Both branches accept these identifiers.
+                prop['examples'] = list(schemas[ROOT + geom + legacy]['anyOf'][1]['enum'])
+            ref = prop.get('else', prop)
+        elif partial.endswith(('item_visual.json', 'embedded_visual.json')):
+            ref = data['properties']['geometry']
+        else:
+            continue
+        if ref['$ref'] == '../../v1.21.100/components/geometry.json':
+            ref['$ref'] = '../../v1.21.100/components/' + legacy
+    visited = set()
+    for text, route in cases.items():
+        link = route['$ref']
+        if version(text) < version(RULES['pair']) or link in visited:
+            continue
+        visited.add(link)
+        main = schemas[ROOT + posixpath.normpath(posixpath.join('block', link))]
+        components = main['properties']['minecraft:block']['properties']['components']
+        a, b = 'minecraft:geometry', 'minecraft:material_instances'
+        for first, second in ((a, b), (b, a)):
+            components['allOf'].append({'if': {'required': [first]}, 'then': {'required': [second]}})
+
+
+def add_geometry_alias(component):
+    options = component['anyOf']
+    for option in (options[1], options[-1]['properties']['identifier']['anyOf'][1]):
+        option['enum'].append('minecraft:geometry.full_block_v1')
+
+
 def edit_object(doc, fields):
     options = doc.get('oneOf', doc.get('anyOf', [doc]))
     obj, = [option for option in options if option.get('type') == 'object']
@@ -214,6 +332,10 @@ def snapshot(schemas, kind, source, text):
     if kind == 'block':
         desc_path, desc = fork(main, body['description'])
         indexes['traits'] = fork(desc_path, desc['properties']['traits'])
+        if fmt >= version(RULES['strictBlocks']):
+            menu = desc['properties']['menu_category']
+            menu['required'] = ['category']
+            menu['properties']['group']['minLength'] = 1
 
     for group, (path, index) in indexes.items():
         props = (index['allOf'][0] if 'allOf' in index else index)['properties']
@@ -244,13 +366,13 @@ def snapshot(schemas, kind, source, text):
                 component = fork(path, item)[1] if '$ref' in item else item
                 edit_object(component, fields)
                 if key == 'minecraft:geometry':
-                    options = component['anyOf']
-                    for option in (options[1], options[-1]['properties']['identifier']['anyOf'][1]):
-                        option['enum'].append('minecraft:geometry.full_block_v1')
+                    add_geometry_alias(component)
                 if key == 'minecraft:destructible_by_mining':
                     obj = {k: component.pop(k) for k in ('type', 'properties', 'required')}
                     component['oneOf'] = [obj, {'type': 'boolean'}]
         if group == 'components':
+            if kind == 'block':
+                block_materials(schemas, fmt, props, path, fork)
             reviewed_shapes(kind, fmt, index,
                             lambda name: fork(path, props['minecraft:' + name])[1])
             for name, entry in additions.get('variants', {}).items():
@@ -267,6 +389,9 @@ def snapshot(schemas, kind, source, text):
         refs = deepcopy(body['components']['allOf'])
         ref, = [r for r in refs if r['$ref'].startswith('./components/')]
         _, perm = fork(main, ref, 'permutation-')
+        if fmt >= version(RULES['strictBlocks']):
+            del perm['allOf'][0]['properties']['minecraft:flower_pottable']
+            perm['allOf'].append({'not': {'required': ['minecraft:flower_pottable']}})
         for name, entry in additions['components'].items():
             if entry.get('baseOnly'):
                 perm['allOf'][0]['properties'].pop(name, None)
@@ -334,12 +459,14 @@ def patch(schemas, config):
             cases[text] = {'$ref': dest}
             root['allOf'].append({'if': {'required': ['format_version'], 'properties': {
                 'format_version': {'enum': [text]}}}, 'then': cases[text]})
+        if kind == 'block':
+            block_routes(schemas, cases, root)
         # Some packs use a hotfix number between two release targets.
         # Route those to the preceding snapshot without listing them as targets.
         ordered = sorted(cases, key=version)
         for left, right in zip(ordered, ordered[1:]):
             a, b = version(left), version(right)
-            if a < (1, 26, 0):
+            if a < ((1, 20, 60) if kind == 'block' else (1, 26, 0)):
                 continue
             if a[:2] == b[:2] and b[2] - a[2] <= 100:
                 if b[2] == a[2] + 1:

@@ -8,12 +8,12 @@ import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from audit import checks
+from audit import checks, material_routes
 from inventory import (DEFAULT_PACKAGE, KINDS, Package, ROOT, canonical, fields, resolve,
                        snapshots, delta, version)
 from probe import changed
 from review import (REVIEW, candidate, compare_rules, proposal, refresh, simple_schema)
-from upstream import checked_zip, discover, named_metadata, read_registry
+from upstream import checked_zip, discover, form_facets, named_metadata, read_registry
 
 
 class RegistryTests(unittest.TestCase):
@@ -43,6 +43,54 @@ class RegistryTests(unittest.TestCase):
         self.assertNotEqual(named_metadata(one)[name], named_metadata(two)[name])
         rules = list(compare_rules({'enum': [1, 2], 'default': False}, {'enum': [1], 'default': True}))
         self.assertEqual({k for _, k, _, _ in rules}, {'enum', 'default'})
+
+    def test_block_gate_changes_are_typed(self):
+        before = {'properties': {'ambient_occlusion': {'default': True, 'type': 'boolean'},
+                                 'offset': {'default': {'y': False}}},
+                  'dependentRequired': {'minecraft:geometry': []},
+                  'x-runtime-constraint-description': 'Requires an experiment before version 1.21.60.'}
+        after = {'properties': {'ambient_occlusion': {'default': 1, 'type': 'number',
+                                                       'minimum': 0, 'maximum': 10},
+                                'offset': {'default': {'y': 0}}},
+                 'dependentRequired': {'minecraft:geometry': ['minecraft:material_instances']},
+                 'x-runtime-constraint-description': 'This rule changed.'}
+        diff = list(compare_rules(before, after))
+        self.assertIn(['/properties/ambient_occlusion', 'default', True, 1], diff)
+        self.assertIn(['/properties/offset', 'default', {'y': False}, {'y': 0}], diff)
+        self.assertIn(['', 'dependentRequired', before['dependentRequired'], after['dependentRequired']], diff)
+        self.assertEqual({row[1] for row in diff}, {'type', 'default', 'minimum', 'maximum',
+                                                    'dependentRequired', 'x-runtime-constraint-description'})
+
+    def test_inconsistent_default_not_proposed(self):
+        for rule in ({'type': 'number', 'default': True},
+                     {'type': 'integer', 'default': 0.5},
+                     {'type': 'string', 'default': 'alpha', 'enum': ['beta']},
+                     {'type': 'number', 'maximum': 10, 'default': 10.5},
+                     {'type': 'number', 'minimum': 2, 'maximum': 1},
+                     {'type': 'object', 'properties': {'x': {'type': 'boolean',
+                          'description': 'Requires an experiment.'}}}):
+            self.assertIsNone(simple_schema(rule), rule)
+        self.assertEqual(simple_schema({'type': 'boolean', 'default': False})['default'], False)
+
+    def test_form_restrictions(self):
+        a = {'requiredExperiment': 'First', 'fields': [{'id': 'a/b', 'defaultValue': True}, {'id': 'b'}]}
+        b = {'requiredExperiment': 'Second', 'versionIntroduced': '1.26.20', 'restrictions': ['base'],
+             'fields': [{'id': 'b'}, {'id': 'a/b', 'defaultValue': 1}]}
+        changed = list(compare_rules(a, b, form_facets))
+        self.assertIn(['/fields/a~1b', 'defaultValue', True, 1], changed)
+        self.assertEqual({row[1] for row in changed},
+                         {'requiredExperiment', 'versionIntroduced', 'restrictions', 'defaultValue'})
+
+    def test_versioned_material_reference(self):
+        def material(filename, fields):
+            mapping = {'minecraft:material_instances': [('component.json', {
+                'additionalProperties': {'oneOf': [{'type': 'string'}, {'$ref': filename}]}})]}
+            return snapshots({filename: {'properties': {'ambient_occlusion': fields}}}, mapping)
+        before = material('1.26.10/material.json', {'type': 'boolean', 'default': True})
+        after = material('1.26.20/material.json', {'type': 'number', 'default': 1, 'minimum': 0, 'maximum': 10})
+        diff = delta(before, after)
+        self.assertIn(['minecraft:material_instances/*/ambient_occlusion', 'default', ['true'], ['1']], diff)
+        self.assertEqual({row[1] for row in diff}, {'default', 'type', 'minimum', 'maximum'})
 
     def test_numeric_order_and_beta_separation(self):
         self.assertGreater(version('v1.26.100.1'), version('v1.26.90.22-preview'))
@@ -109,6 +157,10 @@ class RegistryTests(unittest.TestCase):
         node['description'] = 'Requires an experiment.'
         self.assertIsNone(proposal({}, matches, identifier, 'entity', '1.26.80'))
         del node['description']
+        new.metadata = {'forms/entity/example.form.json': {
+            'id': identifier, 'fields': [{'id': 'max', 'requiredExperiment': 'Upcoming Creator Features'}]}}
+        self.assertFalse(candidate(editor, old, new, 4)['components'])
+        new.metadata = {}
         new.records['schemas']['tag'] += '-preview'
         self.assertFalse(candidate(editor, old, new, 4)['components'])
 
@@ -142,6 +194,11 @@ class RegistryTests(unittest.TestCase):
     def test_editor_package(self):
         package = Package()
         self.assertGreaterEqual(len(checks(package)), 65)
+        key = 'block/v1.26.0/components/mobile-1.26.50-material_instances.json'
+        material = package.documents[key]['definitions']['material_instance']['properties']['ambient_occlusion']
+        material['default'] = True
+        with self.assertRaisesRegex(ValueError, '1.26.50'):
+            material_routes(package)
         path = 'general/reference/identifiers.json'
         package.documents[path]['definitions']['voxel_shape_identifiers']['anyOf'][0]['$ref'] = 'typo.json'
         with self.assertRaisesRegex(ValueError, 'unresolved'):

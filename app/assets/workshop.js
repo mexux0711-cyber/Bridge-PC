@@ -35,6 +35,19 @@ function button(parent,text,fn,cls='block'){
  return b;
 }
 function close(){dialog.close()}
+globalThis.SBEndWorkshop=()=>{if(dialog.open&&!creator.locked())close()}
+async function exportPack(pr,kind){
+ await creator.protect(async()=>{
+  const {mobileCompile}=await import('/assets/main-eeb31a7b.js')
+  const bytes=await mobileCompile(pr,true,kind)
+  if(!bytes||project()!==pr)return
+  const a=document.createElement('a')
+  a.download=pr.name+'-'+kind+'.mcpack'
+  a.href=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}))
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+ })
+}
 $('#close').onclick=()=>{if(!creator.locked())close()};
 function project(){return app.isNoProjectSelected?null:app.project}
 function requireSaved(){
@@ -83,6 +96,8 @@ function projects(){
   el(card,'div',tr('Objetivo ')+(active.config.get().targetVersion||tr('sin definir')),'meta');
   button(main,tr('Vincular con Minecraft'),()=>{close();LiveSyncUI.open()});
   button(main,tr('Exportar .mcaddon'),()=>creator.exportAddon(active));
+  for(const pack of ['BP','RP'])if(CreationFiles.root(active,pack))
+   button(main,pack+' · .mcpack',()=>exportPack(active,pack));
   button(main,tr('Guardar copia .brproject'),()=>creator.protect(backup));
   p(tr('Guarda primero los archivos abiertos. La copia incluye las fichas del taller y los dibujos guardados. El .mcaddon sirve para jugar.'));
  }

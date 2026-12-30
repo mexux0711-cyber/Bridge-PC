@@ -74,17 +74,21 @@ class Package:
         paths = self.hashes.keys() | other.hashes.keys()
         return sorted(k for k in paths if self.hashes.get(k) != other.hashes.get(k))
 
-    def components(self, kind):
+    def components(self, kind, format_version=None, permutation=False):
+        """Resolve an exact advertised route for a package audit."""
         path = kind + '/main.json'
+        target = format_version or self.stable
         choices = []
         for branch in self.documents[path]['allOf']:
             cond = branch.get('if', {}).get('properties', {}).get('format_version', {})
-            if self.stable in cond.get('enum', []) or cond.get('const') == self.stable:
+            if target in cond.get('enum', []) or cond.get('const') == target:
                 choices.append(branch['then'])
         if len(choices) != 1:
-            raise ValueError('Review missing or ambiguous format branch for ' + kind)
+            raise ValueError('Review missing or ambiguous format branch for ' + kind + ' ' + target)
         main, doc = resolve(self.documents, path, choices[0]['$ref'])
         body = doc['properties']['minecraft:' + kind]['properties']
+        if permutation:
+            body = body['permutations']['items']['properties']
         return fields(self.documents, main, body['components'])
 
     def inventory(self):
@@ -181,14 +185,31 @@ def summarize(docs, pairs):
     return rules, children
 
 
+def material_fields(docs, pairs):
+    """Normalize the editor's wildcard map and Mojang's additionalProperties union."""
+    detail = defaultdict(list)
+    for source, obj in pairs:
+        for path, node in variants(docs, source, obj):
+            children = [node.get('additionalProperties'), node.get('properties', {}).get('*')]
+            children.extend(node.get('patternProperties', {}).values())
+            for child in children:
+                if isinstance(child, dict):
+                    for name, entries in fields(docs, path, child).items():
+                        detail[name].extend(entries)
+    return {key: summarize(docs, sub)[0] for key, sub in detail.items()}
+
+
 def snapshots(docs, mapping):
-    """Normalize the first two levels for comparable editor/Mojang review rows."""
+    """Normalize first-level fields and nested block materials for review rows."""
     result = {}
     for name, pairs in sorted(mapping.items()):
         rules, children = summarize(docs, pairs)
         result[name] = rules
         for key, sub in children.items():
             result[name + '/' + key] = summarize(docs, sub)[0]
+        if name == 'minecraft:material_instances':
+            for key, values in material_fields(docs, pairs).items():
+                result[name + '/*/' + key] = values
     return result
 
 

@@ -1,10 +1,11 @@
 """Generate a review-only delta. This module has no publishing or signing path."""
 from pathlib import Path
 import json
+import math
 import re
 
 from inventory import KINDS, canonical, delta, digest, resolve, snapshots, version
-from upstream import CHANNELS, META, Sources, discover, facets, named_metadata, status
+from upstream import CHANNELS, META, Sources, discover, facets, form_facets, markers, named_metadata, status
 
 REVIEW = Path(__file__).parent / 'review'
 APPROVED_TYPES = {'string', 'number', 'integer', 'boolean', 'array', 'object'}
@@ -22,8 +23,21 @@ def simple_schema(node, level=0):
         return None
     if not isinstance(node.get('type'), str) or node.get('type') not in APPROVED_TYPES:
         return None
+    if markers(node):
+        return None
     out = {key: value for key, value in node.items() if key in TRACKED}
-    if any(key in out and type(out[key]) not in (int, float) for key in ('minimum', 'maximum')):
+    def numeric(value):
+        return type(value) in (int, float) and -2**53 < value < 2**53 and math.isfinite(value)
+    def accepts(value):
+        kind = out['type']
+        if kind in ('number', 'integer'):
+            return (numeric(value) and (kind != 'integer' or value == int(value))
+                    and out.get('minimum', value) <= value <= out.get('maximum', value))
+        return type(value) is {'boolean': bool, 'string': str}.get(kind)
+    if any(key in out and (out['type'] not in ('number', 'integer') or not numeric(out[key]))
+           for key in ('minimum', 'maximum')):
+        return None
+    if out.get('minimum', -math.inf) > out.get('maximum', math.inf):
         return None
     if 'additionalProperties' in out and type(out['additionalProperties']) is not bool:
         return None
@@ -31,9 +45,10 @@ def simple_schema(node, level=0):
         if key in out and (not isinstance(out[key], list) or len(out[key]) > 80 or
                            any(not isinstance(v, (str, float, int)) for v in out[key])):
             return None
-    if 'default' in out and not isinstance(out['default'], (str, int, float)):
+    if 'enum' in out and (not out['enum'] or not all(map(accepts, out['enum']))):
         return None
-    if 'enum' in out and not out['enum']:
+    if 'default' in out and (not accepts(out['default']) or
+                             'enum' in out and out['default'] not in out['enum']):
         return None
     if 'properties' in out:
         if out['type'] != 'object' or not isinstance(out['properties'], dict) or len(out['properties']) > 40:
@@ -89,16 +104,18 @@ def diff_keys(before, after):
 
 def changes(before, after):
     out = diff_keys(before, after)
-    out['changed'] = sorted(k for k in before.keys() & after.keys() if before[k] != after[k])
+    out['changed'] = sorted(k for k in before.keys() & after.keys()
+                            if canonical(before[k]) != canonical(after[k]))
     return out
 
 
-def compare_rules(a, b):
-    previous, current = facets(a), facets(b)
+def compare_rules(a, b, extract=facets):
+    previous, current = extract(a), extract(b)
     for pointer in sorted(previous.keys() | current.keys()):
         left, right = previous.get(pointer, {}), current.get(pointer, {})
         for term in sorted(left.keys() | right.keys()):
-            if term not in left or term not in right or left[term] != right[term]:
+            # Python equates True with 1 and False with 0. JSON does not.
+            if term not in left or term not in right or canonical(left[term]) != canonical(right[term]):
                 old = summary(left[term]) if term in left else {'absent': True}
                 new = summary(right[term]) if term in right else {'absent': True}
                 yield [pointer, term, old, new]
@@ -109,7 +126,7 @@ def diff_channel(old, new):
     changeset = {'files': changes(old.hashes, new.hashes), 'registries': {}, 'constraints': {},
                  'scriptVersions': diff_keys(old.versions, new.versions),
                  'molang': changes(named_metadata(old.molang), named_metadata(new.molang)),
-                 'scriptMembers': {}, 'identifiers': {}}
+                 'scriptMembers': {}, 'identifiers': {}, 'formRules': {}}
     previous_modules, next_modules = dict(old.modules()), dict(new.modules())
     for name in sorted(previous_modules.keys() | next_modules.keys()):
         change = changes(previous_modules.get(name, {}), next_modules.get(name, {}))
@@ -126,14 +143,11 @@ def diff_channel(old, new):
         elif name.startswith('schemas/'):
             review = list(compare_rules(old.metadata[name], new.metadata[name]))
         elif name.startswith('forms/'):
-            def form(ref):
-                return {x['id']: {k: v for k, v in x.items() if k in
-                        ('dataType', 'defaultValue', 'required', 'alternates', 'subFormId',
-                         'minValue', 'maxValue', 'choices', 'isExperimental')}
-                        for x in ref.metadata[name].get('fields', []) if 'id' in x}
-            review = changes(form(old), form(new))
+            a, b = old.metadata[name], new.metadata[name]
+            review = changes(form_facets(a), form_facets(b))
             if not any(review.values()):
                 continue
+            changeset['formRules'][name] = list(compare_rules(a, b, form_facets))
         else:
             continue
         if review:
@@ -177,6 +191,24 @@ def target_of(record):
     return '.'.join(map(str, version(record['samples']['tag'])[:3]))
 
 
+def restricted_forms(bundle, target):
+    """Withhold additions whose separate form declares an unrepresented restriction."""
+    restricted = set()
+    for path, doc in getattr(bundle, 'metadata', {}).items():
+        if not path.startswith('forms/') or not isinstance(doc, dict):
+            continue
+        kind = path.split('/')[1].removesuffix('_components')
+        if kind not in KINDS or not isinstance(doc.get('id'), str):
+            continue
+        for row in form_facets(doc).values():
+            if any(row.get(k) for k in ('requiredExperiment', 'isExperimental', 'isDeprecated',
+                                        'versionDeprecated', 'versionRemoved', 'requires', 'restrictions')):
+                restricted.add((kind, doc['id']))
+            if 'versionIntroduced' in row and row['versionIntroduced'] != target:
+                restricted.add((kind, doc['id']))
+    return restricted
+
+
 def candidate(package, old, new, revision):
     target = target_of(new.records)
     result = {'format': 1, 'revision': revision, 'target': target, 'components': []}
@@ -184,10 +216,13 @@ def candidate(package, old, new, revision):
     if (tag != new.records['schemas']['tag'] or tag.endswith('-preview') or
             version(target) <= version(package.stable) or max(version(target)) > 999):
         return result
+    withheld = restricted_forms(new, target)
     for kind in KINDS:
         existing = old.stable[kind][1].keys() | package.components(kind).keys()
         registry = new.stable[kind][1]
         for name in sorted(registry.keys() - existing):
+            if (kind, name) in withheld:
+                continue
             entry = proposal(new.docs, registry[name], name, kind, target)
             if entry:
                 result['components'].append(entry)
@@ -214,6 +249,7 @@ def make_notes(records, diffs, proposal_data):
         rows = diff['files']
         lines += [f"{len(rows['added'])} added, {len(rows['removed'])} removed and {len(rows['changed'])} changed source documents. "
                   f"{len(diff['constraints'])} changed documents contain rule or form differences. "
+                  f"{len(diff['formRules'])} forms have field or restriction changes. "
                   f"Script API module versions have {len(diff['scriptVersions']['added'])} additions and {len(diff['scriptVersions']['removed'])} removals.", '',
                   '| Registry | Added | Removed | Changed schemas | Possible graduations |',
                   '| --- | ---: | ---: | ---: | ---: |']

@@ -111,7 +111,7 @@ async function history(pr){
  if(entry)await verifyIdentity(pr,entry);
  return entry;
 }
-async function revert(pr,entry,touched=entry.ops){
+async function revert(pr,entry,touched=entry.ops,reverse=false){
  await verifyIdentity(pr,entry);
  const todo=[];
  for(const op of [...touched].reverse()){
@@ -133,7 +133,11 @@ async function revert(pr,entry,touched=entry.ops){
    await h.removeEntry(base(dir),{recursive:false});
   }catch{} // A new sibling or a missing directory must never be removed.
  }
- await store(pr,null);
+ // Only diagnostics edits to existing files can be reversed in both directions.
+ // Persist the inverse after all writes. The same identity/byte guards protect redo.
+ const inverse=reverse&&channel[0]==='quality'&&entry.ops.every(op=>op.before!=null&&op.after!=null)
+  ?{...entry,pending:false,redo:!entry.redo,ops:entry.ops.map(op=>({path:op.path,before:op.after,after:op.before}))}:null;
+ await store(pr,inverse);
  return refresh(pr,touched);
 }
 async function commit(pr,ctx,changes,authorized=[]){
@@ -189,7 +193,8 @@ async function exclusive(task){
 const api={
  history,current,same,get busy(){return locked},
  commit:(...args)=>exclusive(()=>commit(...args)),
- undo:pr=>exclusive(async()=>{const entry=await history(pr);if(!entry)fail('none');return revert(pr,entry)})
+ redo:pr=>exclusive(async()=>{const entry=await history(pr);if(!entry?.redo||entry.pending)fail('none');return revert(pr,entry,entry.ops,true)}),
+ undo:pr=>exclusive(async()=>{const entry=await history(pr);if(!entry||entry.redo&&!entry.pending)fail('none');return revert(pr,entry,entry.ops,true)})
 };
 return api;
 }

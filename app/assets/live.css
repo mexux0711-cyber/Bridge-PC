@@ -26,3 +26,6 @@ summary{padding:8px 0}
 progress{width:100%;accent-color:var(--brand)}
 @media(max-width:540px){main{padding:10px 14px 12px}button,select{min-height:44px}.row button{flex:auto}.footer{justify-content:space-between}code{font-size:12px}.row{gap:6px}input{height:42px}}
 @media(max-height:480px){:host(:not([data-desktop])) dialog{height:100dvh}.footer{position:static}}
+.block-check{padding:9px;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.block-check details{margin-top:6px}
+.block-check summary{cursor:pointer}

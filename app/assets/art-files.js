@@ -27,7 +27,10 @@ const tr=globalThis.BridgeLocale?.text||(s=>s);
     const {key} = descriptor(kind, o);
     MobileArt.validate(o, kind);
     const c = raw['minecraft:' + kind].components;
-    if (kind === 'block') c['minecraft:material_instances']['*'].texture = key;
+    if (kind === 'block') {
+      for (const [face,material] of Object.entries(c['minecraft:material_instances']))
+        if(face==='*'||!o.visual?.faces?.[face]?.texture)material.texture=key;
+    }
     else c['minecraft:icon'].textures.default = key;
     return raw;
   }
@@ -162,5 +165,35 @@ const tr=globalThis.BridgeLocale?.text||(s=>s);
     if (after !== before) ops.push({path, before, after});
     if (!png || !(await matches(bytes, png))) ops.push({path: image, before: bytes, after: png});
   }
-  globalThis.ArtFiles = {apply, plan};
+  // Share the atlas transaction and token scanner. Preserve all unrelated
+  // blocks.json bytes, including formatting, BOM and unrecognized properties.
+  async function sound({pr,o,old,ops,paths,read}){
+    const sound=o.visual?.sound, prior=old?.visual?.sound;
+    if(!sound&&!prior)return;
+    const key=o.namespace+':'+o.slug,path=paths.RP+'/blocks.json';
+    const before=await read(pr.fileSystem,path);
+    const source=before??'{\n  "format_version": [1, 1, 0]\n}\n';
+    let data,layout;
+    try{
+      data=JSON.parse(source.replace(/^\uFEFF/,''));
+      if(!object(data))throw Error();
+      layout=members(source,0);
+    }catch{throw Error(tr('No puedo actualizar ')+path+tr(' sin riesgo de perder datos. Conserva el archivo y elige una apariencia del juego.'))}
+    const entry=layout.keys.get(key);
+    if(prior?(!entry||!object(data[key])||Object.keys(data[key]).length!==1||data[key].sound!==prior):!!entry)
+      throw Error(tr('El archivo ')+path+tr(' cambió fuera del asistente. Se conserva intacto. Crea una copia con otro nombre.'));
+    if(sound===prior)return;
+    let after;
+    if(!sound)after=remove(source,layout,key);
+    else if(entry){
+      const s=members(source,entry.value).keys.get('sound');
+      after=source.slice(0,s.value)+source.slice(s.value).replace(/^\s*"([^"\\]|\\.)*"/,' '+JSON.stringify(sound));
+    }else{
+      const nl=source.includes('\r\n')?'\r\n':'\n';
+      after=source.slice(0,layout.first)+nl+'  '+JSON.stringify(key)+': '+JSON.stringify({sound})+
+        (layout.keys.size?',':nl)+source.slice(layout.first);
+    }
+    ops.push({path,before,after});
+  }
+  globalThis.ArtFiles = {apply, plan, sound};
 })();

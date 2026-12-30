@@ -68,3 +68,13 @@ nav{scrollbar-width:thin}
  .tools{gap:5px}
  .tools button,.tools input,.tools select{font-size:13px}
 }
+.results button img{vertical-align:middle;margin-inline-end:8px}
+.results article>small{margin-inline-start:8px}
+:host([data-block-review]) dialog{height:auto;max-height:85dvh;max-width:680px;bottom:0}
+:host([data-block-review]) header{font-size:16px;font-weight:500;padding:14px 15px 6px}
+:host([data-block-review]) .results{padding:9px 15px;flex:auto;overflow:auto;max-height:55dvh}
+:host([data-block-review]) .warning{color:var(--bad)}
+:host([data-block-review]) details{padding:8px 0;line-height:1.5;border-top:1px solid var(--line)}
+:host([data-block-review]) summary{overflow-wrap:anywhere;cursor:pointer}
+:host([data-block-review]) .tools{padding:12px 14px;justify-content:flex-end}
+@media(min-width:700px){:host([data-block-review]) dialog{inset:0;border-radius:10px}}

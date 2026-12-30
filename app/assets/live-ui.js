@@ -152,7 +152,12 @@ function packList(parent,plan){
  if(plan.external?.length)alertRow(parent,t('dependency')+' '+plan.external.join(', '));
 }
 function renderPreview(parent){
- const {plan,payload}=preview;
+ const {plan,payload,report}=preview;
+ if(report){
+  const box=create(parent,'section','','block-check')
+  SBBlockAssist.display(box,report)
+  if(report.findings.length)button(box,'reviewBlocks',()=>{setTimeout(()=>{if(close())QualityUI.open(project)},0)},false,SBBlockText('run'))
+ }
  create(parent,'h3',payload?'Quick Deploy':t('preview'));
  packList(parent,plan||payload);
  if(plan){
@@ -178,7 +183,7 @@ function renderPreview(parent){
  }
  const bar=create(parent,'div','','footer');
  button(bar,'back',back);
- button(bar,payload?'send':'apply',confirmPlan,true,payload&&!installed?'↓ .mcaddon':undefined);
+ button(bar,payload?'send':'apply',()=>confirmPlan(),true,report?.errors?SBBlockText('skip'):payload&&!installed?'↓ .mcaddon':undefined);
 }
 function renderHome(parent){
  if(service.legacy()){
@@ -303,16 +308,31 @@ async function planQuick(minimum){
  const ticket=serial;
  const compiled=await service.build(true);
  const payload=await store.prepareDeploy(compiled,minimum);
- check(ticket);preview={ticket,payload,rev:link.rev};
+ check(ticket);
+ const report=await verifyBlocks(payload.files,false)
+ check(ticket);preview={ticket,payload,report,rev:link.rev};
+}
+let checked
+async function verifyBlocks(files,auto){
+ // A hot build is only possible when the compiler compared all project inputs
+ // and found JS-only changes. All unchanged bytes in the map keep their identity.
+ if(auto&&service.incremental()&&checked?.project===project&&checked.files.size===files.size&&
+  [...files].every(([p,b])=>p.endsWith('.js')||b===checked.files.get(p)?.deref()))return checked.report
+ const pr=project,report=await SBBlockAssist.check(pr,files)
+ checked=typeof WeakRef==='function'?{project:pr,report,files:new Map([...files].map(([p,b])=>[p,new WeakRef(b)]))}:null
+ return report
 }
 async function planSync(full,auto=false){
  if(!link.root||link.pending)return;
  const ticket=serial;
  const compiled=await service.build(full);
  check(ticket);
+ const report=await verifyBlocks(compiled,auto)
+ check(ticket)
+ if(auto&&report.errors)throw Object.assign(Error('compile'),{path:SBBlockAssist.summary(report)})
  const plan=await LiveSync.preview(io(),link.root.id,compiled,link.prior);
  check(ticket);
- const candidate={ticket,plan,rev:link.rev};
+ const candidate={ticket,plan,report,rev:link.rev};
  if(auto){
   if(!link.prior||plan.worlds.length!==(link.worlds||0))throw Error('changed');
   if(plan.external.length)throw Error('dependency');
@@ -323,6 +343,7 @@ async function planSync(full,auto=false){
 async function confirmPlan(candidate=preview){
  const {ticket,payload,plan,rev}=candidate;
  check(ticket);
+ if(candidate.report?.errors&&!confirm(SBBlockText('risk')+' '+SBBlockText('skip')+'?'))return
  if(link.rev!==rev)throw Error('changed');
  const valid=()=>key===service.project()&&ticket===serial;
  if(payload){
@@ -340,7 +361,7 @@ async function select(){
  service.watch(false);
  if(session){session.dialog.close();session.host.remove();session=null}
  back();notice=null;problem=null;
- key=service.project();link=null;project=null;indicate();
+ checked=null;key=service.project();link=null;project=null;indicate();
  if(!key)return;
  const {A}=await import('/assets/main-eeb31a7b.js');
  const app=await A.getApp();

@@ -77,7 +77,8 @@ async function exportAddon(pr){
   status(tr('Compilando los archivos guardados…'));
   try{
    const {mobileCompile}=await import('/assets/main-eeb31a7b.js');
-   const bytes=await mobileCompile(pr);
+   const bytes=await mobileCompile(pr,true);
+   if(!bytes){status(tr('Cancelar'));return}
    if(!bytes?.length||bytes.length<25)throw Error();
    const a=document.createElement('a');a.download=pr.name+'.mcaddon';
    a.href=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));a.click();URL.revokeObjectURL(a.href);
@@ -150,7 +151,8 @@ function start(){
  const design=button(main,'',()=>{close();return SBDesigner.open(pr)},'block pack-link');
  design.setAttribute('aria-label','UI Designer');
  symbol(design,'ui','var(--active)');el(design,'b','UI Designer');el(design,'span','HUD · JSON UI · DDUI  ›','meta');
- if(!F.root(pr,'BP')||!F.target(pr)){
+ const blocksOnly=!F.target(pr)&&F.blockTarget?.(pr)&&globalThis.BlockVisual;
+ if(!F.root(pr,'BP')||!F.target(pr)&&!blocksOnly){
   if(F.root(pr,'BP')||F.root(pr,'RP'))settingsButton(main,pr);
   info(tr('Para usar las plantillas necesitas un paquete de comportamiento y un objetivo de 1.21.130 o posterior. Puedes seguir editando tu proyecto en Superior Bridge.'));
   button(main,tr('Inicio rápido'),quick,'primary block');button(main,tr('Plantillas'),()=>templates.open());return
@@ -166,6 +168,7 @@ function start(){
  head(tr('¿Qué quieres crear?'));
  const grid=el(main,'div','','options');
  for(const [k,[title,sub,,color]] of Object.entries(types)){
+  if(blocksOnly&&k!=='block')continue;
   const b=button(grid,'',async()=>{
    if(k==='entity'&&!F.root(pr,'RP')){status(tr('El gólem necesita un paquete de recursos. Inicio rápido incluye ambos paquetes.'));return}
    if(k==='script')await F.entryPoint(pr);
@@ -235,6 +238,20 @@ function configure(k,pr,old=null,draft=null,mode=null){
  const o=draft||(isScript?book(pr).find(old)?.o:drafts.get(key))||(old?JSON.parse(JSON.stringify(old)):{name:'',slug:'',namespace:F.slug(pr.config.get().namespace)||'taller',texture:textures[0]?.id,
   light:7,seconds:1.5,stack:64,shiny:false,health:20,speed:0.2,event:'spawn',action:'message',amount:1,message:tr('¡Bienvenido!'),...(isRecipe?MobileRecipes.defaults(pr):{})});
  if(!isScript)drafts.set(key,o);
+ if(k==='block'&&globalThis.BlockVisual){
+  if(!old&&!o.format_version)o.format_version=pr.config.get().targetVersion;
+  center(tr('1 DE 2   /   ')+(old?tr('Editar').toUpperCase()+' ':'')+title.toUpperCase());
+  editor=BlockVisual.open({main,dialog,pr,o,old,el,button,field,combo,check,status,catalog,autoId,
+   reopen:next=>configure(k,pr,old,next),
+   duplicate:()=>{const name=o.name.slice(0,41)+tr(' copia');configure(k,pr,null,{...JSON.parse(JSON.stringify(o)),name,slug:autoId(name)})}
+  });
+  cta(tr('Revisar cambios'),()=>protect(async()=>{
+   same(pr);editor.validate();status(tr('Comprobando los archivos…'));
+   const plan=await F.plan(pr,k,o,old);
+   confirmPlan(k,pr,o,old,plan,key);
+  }));
+  return;
+ }
  if(isScript){
   const slot=book(pr).begin(o,old);
   const exit=origin||(root.querySelector('nav .active')?.dataset.tab==='Nodos'?nodes:start);
@@ -311,6 +328,7 @@ function confirmPlan(k,pr,o,old,plan,key,slot){
  if(o.art){const pic=el(main,'div','','sample');MobileArt.preview(el(pic,'span','','thumb'),o);el(pic,'span',tr('Tu textura · 16 × 16 píxeles'))}
  info(k==='recipe'?MobileRecipes.summary(o):k==='script'?FlowModel.summary(o):
    k==='entity'?tr('Gólem de un bloque de altura. Incluye huevo de aparición y ')+(o.speed?tr('animación al caminar.'):tr('posición fija.')):
+   k==='block'&&globalThis.BlockVisual?BlockVisual.summary(o):
    k==='block'?tr('Bloque de construcción. Emite ')+o.light+tr(' de luz y tarda ')+o.seconds+tr(' s en romperse como base.'):
    tr('Objeto con pilas de ')+o.stack+(o.shiny?tr(' y brillo.'):tr(' sin brillo.')));
  if(k==='script'){

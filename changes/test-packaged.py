@@ -9,12 +9,14 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "app/assets"
 CODE = ("bedrock-rules.js", "definitions.js", "creation-files.js", "blocks.js",
-        "entity.js", "flow-model.js", "flow-engine.js", "assets/json.worker-f2d70086.js")
+        "entity.js", "flow-model.js", "flow-engine.js", "assets/json.worker-f2d70086.js",
+        "assets/jsoncParser-9d3282e2.js")
 DESIGNER = ("ui-action-board.js", "ui-canvas.js", "ui-designer.js", "ui-forms.js",
             "ui-forms-worker.js", "ui-inspector.js", "ui-json.js", "ui-model.js",
             "ui-project.js", "ui-strings.js", "ui-studio.js", "ui-canvas.css",
             "ui-studio.css", "img/sb_gem.png", "img/sb_pixel.png")
-TESTS = ("beta9.cjs", "changes/manifest-worker.cjs", "changes/bedrock-test.cjs")
+TESTS = ("beta9.cjs", "changes/manifest-worker.cjs", "changes/bedrock-test.cjs",
+         "changes/block-worker.cjs")
 
 
 def require(condition, message):
@@ -42,7 +44,10 @@ def unpack(source, prefix, target):
                         f"Stale editor cache signature in {key}")
                 require(b"globalThis.SuperiorDefinitions?.apply(a)" in data and
                         b"globalThis.SuperiorDefinitions?.pattern" in data, f"Missing overlay hook in {key}")
-            if name in CODE or name == "packages.zip":
+                tree = data.split(b"class de{constructor", 1)[1].split(b"class ap extends Y", 1)[0]
+                reviewed = (ASSETS / name).read_bytes().split(b"class de{constructor", 1)[1].split(b"class ap extends Y", 1)[0]
+                require(tree == reviewed, f"Unexpected tree code in {key}")
+            if name in CODE or name in ("packages.zip", "assets/main-eeb31a7b.js"):
                 dest = target / name
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 dest.write_bytes(data)
@@ -50,8 +55,25 @@ def unpack(source, prefix, target):
     with zipfile.ZipFile(target / "packages.zip") as schemas:
         names = schemas.namelist()
         require(len(names) == len(set(names)), "Duplicate editor package entries")
+        check_directories(names)
         require(sum(item.file_size for item in schemas.infolist()) <= 128 * 1024**2, "Oversize editor data")
+        with zipfile.ZipFile(ASSETS / "packages.zip") as reviewed:
+            for script in ("blockImages.js", "optionalModel.js"):
+                path = "packages/minecraftBedrock/presetScript/" + script
+                require(schemas.read(path) == reviewed.read(path), f"Unexpected preset script {path}")
         return {name: sha256(schemas.read(name)).hexdigest() for name in sorted(names)}
+
+
+def check_directories(names):
+    """The editor streams built-in presets into its virtual filesystem."""
+    prefix = 'packages/minecraftBedrock/preset/block/'
+    seen = set()
+    for name in names:
+        parent = name.rstrip('/').rpartition('/')[0] + '/'
+        require(parent == '/' or parent in seen, f"Missing parent before {name}")
+        if name.endswith('/'):
+            seen.add(name)
+    require(prefix + 'v1.20.80/basic/' in seen, 'Basic Block directory missing')
 
 
 def run(source, prefix):

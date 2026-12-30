@@ -2,7 +2,7 @@
 
 Generated with `python bedrock/audit.py report`. Run `scan` separately on each final APK and portable ZIP, then use `compare` to verify identical package entries. See [the update guide](README.md) for commands and [source conflicts](EVIDENCE.md) for evidence and limits.
 
-Editor target **1.26.70**. Package content SHA-256 `f4bb32f5d2a54510ba08c20b86655326a464b96a44b1df8fea126c5283db0517`. 2,455 schema documents across 68 families, 26,100 reference occurrences, 0 unresolved, 0 external. 73 declaration files, including custom components.
+Editor target **1.26.70**. Package content SHA-256 `83f29665143083f3693bbee6eb5fd03fe81a1f57872c2681a00424359cfca2d0`. 2,476 schema documents across 68 families, 26,136 reference occurrences, 0 unresolved, 0 external. 73 declaration files, including custom components.
 
 [Stable samples](https://github.com/Mojang/bedrock-samples/tree/v1.26.70.3) v1.26.70.3 and [stable schemas](https://github.com/Mojang/bedrock-schemas/tree/v1.26.70.3) v1.26.70.3 contain 1,134 metadata schema documents, 2,927 JSON schemas and forms combined and 99 script module metadata files. Preview samples v1.27.0.22-preview and Preview schemas v1.27.0.20-preview remain separate. Different build numbers cannot establish feature parity.
 
@@ -12,12 +12,12 @@ Counts identify review candidates. An editor-only property may be a compatibilit
 
 | Kind | Editor | Numbered metadata | Only editor | Only Mojang | Types | Presence¹ | Defaults | Required | Bounds | Enums |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| block | 47 | 53 | 5 | 11 | 10 | 31 | 41 | 14 | 13 | 9 |
+| block | 47 | 53 | 5 | 11 | 10 | 31 | 44 | 14 | 13 | 11 |
 | entity | 404 | 407 | 14 | 17 | 107 | 706 | 556 | 44 | 289 | 63 |
 | item | 48 | 44 | 4 | 0 | 3 | 11 | 54 | 10 | 18 | 14 |
 | biome | 25 | 15 | 11 | 1 | 0 | 13 | 1 | 10 | 4 | 4 |
 
-¹ Presence includes component names and first-level fields. A missing type annotation is inconclusive. Bounds combine numeric minimum/maximum and array minItems/maxItems. Defaults and bounds can be implicit. Full paths and value-set differences are in the local `build/bedrock/findings.json` output.
+¹ Presence includes component names, first-level fields and nested material properties. A missing type annotation is inconclusive. Bounds combine numeric minimum/maximum and array minItems/maxItems. Defaults and bounds can be implicit. Full paths and value-set differences are in the local `build/bedrock/findings.json` output.
 
 ### Block
 
@@ -55,13 +55,28 @@ Numbered registry `server/biome/1.26.30/Biome Components.json`.
 - Extra names in the stable archive’s beta registry — None
 - Extra names in the Preview archive’s numbered registry — None
 
+## Block material routes
+
+The base and permutation routes match at each checked file format. The 1.21.50 row includes the Upcoming Creator Features branch. Numeric bounds apply only to numbers. The JSON worker test checks completion values with experiments disabled.
+
+| Format | Ambient occlusion types | Default | Minimum | Maximum |
+| --- | --- | --- | --- | --- |
+| 1.20.80 | boolean | true | — | — |
+| 1.21.50 | boolean, number | true | 0 | 10 |
+| 1.21.60 | boolean, number | true | 0 | 10 |
+| 1.21.80 | boolean, number | true | 0 | 10 |
+| 1.26.10 | boolean, number | true | 0 | 10 |
+| 1.26.20 | number | 1 | 0 | 10 |
+| 1.26.50 | number | 1 | 0 | 10 |
+| 1.26.70 | number | 1 | 0 | 10 |
+
 ## Root schema comparisons
 
 These comparisons cover root keys and one further level of fields where Mojang publishes a corresponding index. Partial indexes can describe only one variant, such as a single recipe. Alternate versions, wildcard properties and non-JSON semantics require review.
 
 | Editor family | Mojang index | Explicit editor keys | Explicit upstream keys | Rule deltas |
 | --- | --- | ---: | ---: | ---: |
-| block | bp/blocks | 3 | 2 | 2 |
+| block | bp/blocks | 3 | 2 | 3 |
 | entity | bp/entities | 3 | 2 | 2 |
 | item | bp/items | 2 | 2 | 2 |
 | biome | bp/biomes | 2 | 2 | 1 |
@@ -130,7 +145,7 @@ All schema documents are walked, including shared references, version branches a
 | attachable | 61 | 22 | 29 | 30 | 3 | 1 |
 | biome | 70 | 541 | 417 | 38 | 64 | 0 |
 | biomesClient | 5 | 9 | 4 | 2 | 0 | 0 |
-| block | 313 | 2294 | 1810 | 207 | 74 | 181 |
+| block | 334 | 2422 | 1846 | 224 | 186 | 205 |
 | blockCulling | 5 | 54 | 33 | 31 | 24 | 0 |
 | cameraPreset | 12 | 244 | 58 | 46 | 31 | 6 |
 | clientAnimation | 14 | 25 | 26 | 8 | 3 | 0 |

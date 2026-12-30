@@ -4,8 +4,9 @@
 'use strict';
 const lang=(en,es)=>BridgeLocale.code==='es'?es:en;
 const t=k=>BridgeLocale.text(k);
+const bt=k=>SBBlockText(k);
 const tabs=['Diagnóstico del proyecto','Analizador de registros','Definiciones de Bedrock'];
-const labels={error:'Errores',warning:'Avisos',suggestion:'Sugerencias',compatibility:'Compatibilidad',deprecated:'Funciones obsoletas'};
+const labels={reference:bt('reference'),error:'Errores',warning:'Avisos',suggestion:'Sugerencias',compatibility:'Compatibilidad',deprecated:'Funciones obsoletas'};
 const picker=globalThis.showDirectoryPicker?.bind(window);
 const pc=!!globalThis.BridgePC;
 const cache=new WeakMap(),ignored=new WeakMap();
@@ -59,7 +60,7 @@ async function jump(s,item){
  editor?.setPosition?.(pos);editor?.revealLineInCenter?.(pos.lineNumber);
 }
 function status(s,value){if(session===s)s.status.textContent=value}
-async function open(pr,tab=0){
+async function open(pr,tab=0,buffer=null){
  if(!pr||pr.app?.isNoProjectSelected||session?.saving||pr.app?.project!==pr)return;
  close();
  const host=add(document.body,'div');host.dataset.qualityPanel='';
@@ -72,7 +73,7 @@ async function open(pr,tab=0){
   const caption=innerWidth<=540?[t('Diagnóstico'),t('Registros'),t('Datos')][i]:t(title);
   const b=button(nav,caption,()=>open(pr,i),'',t(title));b.setAttribute('aria-label',t(title));b.setAttribute('aria-current',String(tab===i));b.dataset.tab=i;
  }
- const s=session={pr,host,box,ctrl:new AbortController(),tab};
+ const s=session={pr,host,box,ctrl:new AbortController(),tab,buffer};
  button(header,'×',close,'close',t('Cerrar')).setAttribute('aria-label',t('Cerrar'));
  s.status=add(box,'div',pr.displayName,'status');s.status.setAttribute('role','status');
  s.body=add(box,'main');
@@ -87,12 +88,16 @@ async function open(pr,tab=0){
   const signal=s.ctrl.signal,progress=n=>status(s,t('Analizando')+' · '+n);
   status(s,t('Analizando')+'…');
   s.ctx=await api.snapshot(pr,{signal,progress});
+  if(buffer){
+   if(!s.ctx.files.has(buffer.path)||buffer.model.isDisposed())throw Error('changed')
+   s.ctx.files.set(buffer.path,buffer.model.getValue())
+  }
   if(!cache.has(pr))cache.set(pr,new Map());
   if(!ignored.has(pr))ignored.set(pr,new Set());
   s.cache=cache.get(pr);s.ignored=ignored.get(pr);
   if(tab===1){
    const result=await api.analyze(s.ctx,{signal,progress,cache:s.cache,scripts:false});
-   if(session===s)await logs(s,result.ids);
+   if(session===s)await logs(s,result);
   }else await scan(s);
  }catch(e){warning(s,e)}
 }
@@ -104,9 +109,16 @@ async function scan(s,target=''){
  const result=await s.api.analyze(s.ctx,{signal,target,cache:s.cache,progress:n=>status(s,t('Analizando')+' · '+n)});
  if(!target&&globalThis.SBDesigner)try{result.results.push(...await SBDesigner.diagnose(s.ctx))}catch{ /* Keep other diagnostics available. */ }
  if(s!==session)return;
+ if(!target){
+  const {inventory}=await import('./block-review.js')
+  if(session!==s)return
+  SBBlockAssist.remember(s.pr,inventory(s.ctx,result))
+ }
  const journal=await DiagnosticsJournal.history(s.pr);
+ if(session!==s)return
  const bar=add(s.body,'div','','tools');
  const search=field(bar,t('Buscar archivo o mensaje'));search.type='search';
+ if(s.buffer)search.value=s.buffer.path;
  const filter=select(bar,{'':t('Todos'),...Object.fromEntries(Object.entries(labels).map(([k,v])=>[k,t(v)]))},t('Categoría'));
  const version=field(bar,t('Versión objetivo'));version.value=target;version.placeholder='1.26.70';version.className='version';
  button(bar,t('Simular migración'),()=>{
@@ -114,15 +126,20 @@ async function scan(s,target=''){
   if(!SuperiorDefinitions.valid(v)){status(s,t('Versión no reconocida.'));return}
   return scan(s,v);
  });
- button(bar,t('Volver a revisar'),()=>open(s.pr));
- if(journal)button(bar,t('Deshacer última operación'),async()=>{
+ button(bar,t('Volver a revisar'),()=>open(s.pr,0,s.buffer));
+ if(journal?.redo&&!journal.pending)button(bar,bt('redo'),async()=>{
+  if(!confirm(bt('redo')+'?'))return
+  s.saving=true;try{await DiagnosticsJournal.redo(s.pr)}finally{s.saving=false}
+  return open(s.pr)
+ })
+ else if(journal)button(bar,t('Deshacer última operación'),async()=>{
   if(!confirm(lang('Restore the last diagnostics backup?','¿Restaurar la última copia de diagnóstico?')))return;
   s.saving=true;try{await DiagnosticsJournal.undo(s.pr)}finally{s.saving=false}return open(s.pr);
  });
  const reset=button(bar,t('Mostrar ignorados'),()=>{s.ignored.clear();draw()});
  if(target)add(s.body,'div',lang('Simulation only. Select a file format change together with its repairs. Manifests and the project target stay unchanged.','Solo simulación. Selecciona el cambio de formato de cada archivo junto con sus reparaciones. El manifiesto y la versión del proyecto se conservan.'),'note');
  const list=add(s.body,'section','','results');
- const order=Object.keys(labels);
+ const order=['error','warning','compatibility','deprecated','reference','suggestion'];
  result.results.sort((a,b)=>order.indexOf(a.severity)-order.indexOf(b.severity)||a.path.localeCompare(b.path)||a.line-b.line);
  let shown=24;
  function draw(){
@@ -154,6 +171,8 @@ async function scan(s,target=''){
     const file=fixes.filter(r=>r.path===item.path);
     if(file.length>1)button(buttons,t('Revisar archivo')+' · '+file.length,()=>preview(s,file,result.results));
    }
+   if(item.chooseTexture&&result.textures.size)button(buttons,bt('choose'),()=>choose(s,result,item,false))
+   if(item.code==='atlas.missing')button(buttons,bt('register'),()=>choose(s,result,item,true))
    button(buttons,t('Ignorar'),()=>{s.ignored.add(rowKey(item));draw()});
   }
   if(rows.length>shown)button(list,t('Mostrar más'),()=>{shown+=24;draw()});
@@ -161,7 +180,58 @@ async function scan(s,target=''){
  search.oninput=filter.onchange=()=>{shown=24;draw()};
  draw();
 }
+function rememberLog(s){
+ if(s.tab===1&&!s.logNodes)s.logNodes={nodes:[...s.body.childNodes],message:s.status.textContent}
+}
+function cancelReview(s){
+ if(!s.logNodes)return scan(s,s.target)
+ s.body.replaceChildren(...s.logNodes.nodes)
+ status(s,s.logNodes.message)
+ s.logNodes=null
+}
+function choose(s,result,item,register){
+ rememberLog(s)
+ const {body,ctx}=s
+ body.replaceChildren()
+ const bar=add(body,'div','','tools')
+ button(bar,t('Cancelar'),()=>cancelReview(s))
+ const title=bt(register?'register':'choose')
+ const filter=field(bar,title)
+ if(register)add(body,'strong',title+' · '+item.component,'note')
+ const rows=register?[...result.resources].filter(k=>k.startsWith('texture:')).map(k=>[k.slice(8),ctx.rp+'/'+k.slice(8)+'.png']).filter(([,path])=>ctx.files.has(path)):[...result.textures]
+ const list=add(body,'section','','results')
+ let page=0
+ const draw=()=>{
+  list.replaceChildren()
+  const visible=rows.filter(([id])=>id.toLowerCase().includes(filter.value.toLowerCase()))
+  status(s,title+' · '+visible.length)
+  if(!visible.length)add(list,'p',bt('manual')+' · terrain_texture.json')
+  for(const [id,path] of visible.slice(page,page+24)){
+   const card=add(list,'article')
+   const b=button(card,id,async()=>{
+    const next=register?await s.api.registerTexture(ctx,item.component,id,s.ctrl.signal):await s.api.chooseTexture(ctx,result,item,id,s.ctrl.signal)
+    if(!next?.edit){status(s,bt('manual')+' · '+path);return}
+    if(s===session)preview(s,[next],result.results.map(x=>x===item?next:x))
+   })
+   add(card,'small',path)
+   if(ctx.readImage)Promise.resolve().then(()=>ctx.readImage(path)).then(async blob=>{
+    if(!b.isConnected||!(blob instanceof Blob)||blob.size>1048576||!path.endsWith('.png'))return
+    const head=new DataView(await blob.slice(0,24).arrayBuffer())
+    if(head.byteLength<24||head.getUint32(0)!==0x89504e47||head.getUint32(16)>1024||head.getUint32(20)>1024)return
+    const img=document.createElement('img')
+    img.width=img.height=40;img.alt='';img.style.imageRendering='pixelated'
+    img.onload=img.onerror=()=>URL.revokeObjectURL(img.src)
+    img.src=URL.createObjectURL(blob);b.prepend(img)
+   }).catch(()=>{})
+  }
+  if(page)button(list,'‹',()=>{page-=24;draw()})
+  if(page+24<visible.length)button(list,'›',()=>{page+=24;draw()})
+ }
+ filter.oninput=()=>{page=0;draw()}
+ draw()
+}
 function preview(s,edits,all){
+ rememberLog(s)
  const chosen=new Set(edits),rows=[...edits];
  for(const x of edits)if(x.requiresFormat){
   const f=all.find(v=>v.path===x.path&&v.code==='migration.format');
@@ -172,17 +242,29 @@ function preview(s,edits,all){
  }
  const {body,api,ctx}=s;body.replaceChildren();
  const controls=add(body,'div','','tools');
- button(controls,t('Cancelar'),()=>scan(s,s.target));
- const apply=button(controls,t('Crear copia y aplicar'),async()=>{
+ button(controls,t('Cancelar'),()=>cancelReview(s));
+ const editing=s.buffer&&edits.every(x=>x.path===s.buffer.path)
+ const apply=button(controls,editing?bt('buffer'):t('Crear copia y aplicar'),async()=>{
   const planned=api.plan(ctx.files,[...chosen]);
   if(!planned.length||s.pr.app.project!==s.pr)throw Error('changed');
   if(!valid())throw Error('invalid');
+  if(editing){
+   const {model,path,tab}=s.buffer
+   if(planned.length!==1||planned[0].path!==path||model.isDisposed()||tab.isReadOnly||
+    s.pr.tabSystem.selectedTab!==tab||ctx.files.get(path)!==model.getValue())throw Error('changed')
+   // Monaco keeps a single undo stop. The saved project remains the on-disk backup.
+   model.pushStackElement()
+   model.pushEditOperations([],[{range:model.getFullModelRange(),text:planned[0].text}],()=>null)
+   model.pushStackElement()
+   close()
+   return
+  }
   s.saving=true;
   try{await DiagnosticsJournal.commit(s.pr,ctx,planned,planned.map(f=>f.path))}
   finally{s.saving=false}
   await open(s.pr);
  },'primary');
- add(body,'p',lang('Review the selected edits. A local backup replaces the previous diagnostics undo point. Close affected file tabs before applying.','Revisa la selección. La copia local sustituye el último punto de deshacer del diagnóstico. Cierra las pestañas afectadas antes de aplicar.'),'note');
+ add(body,'p',editing?bt('buffer'):lang('Review the selected edits. A local backup replaces the previous diagnostics undo point. Close affected file tabs before applying.','Revisa la selección. La copia local sustituye el último punto de deshacer del diagnóstico. Cierra las pestañas afectadas antes de aplicar.'),'note');
  const view=add(body,'section','','results');
  function valid(){
   for(const x of chosen){
@@ -204,7 +286,8 @@ function preview(s,edits,all){
  update();
 }
 
-async function logs(s,ids){
+async function logs(s,report){
+ const ids=report.ids;
  const api=await import('./content-log.js');if(s!==session)return;
  const panel=s.body,signal=s.ctrl.signal;
  let rows=[],limit=32,watchButton;
@@ -214,10 +297,12 @@ async function logs(s,ids){
  const file=field(controls,'ContentLog.txt');file.type='file';file.accept='.txt,text/plain';file.hidden=true;
  const bar=add(panel,'div','','tools');
  const search=field(bar,t('Buscar archivo o mensaje'));search.type='search';
+ if(s.buffer)search.value=s.buffer.path;
  const ns=select(bar,{'':t('Todos')},'Namespace'),cat=select(bar,{'':t('Todos')},t('Categoría'));
  const results=add(panel,'section','','results');
  const origins={local:lang('Project match','Coincidencia en el proyecto'),external:lang('Possibly another add-on','Posible origen en otro addon'),editor:lang('Possible editor issue','Posible problema del editor'),version:lang('Possible version issue','Posible incompatibilidad de versión'),unknown:lang('Unknown origin','Origen desconocido')};
  const fixes={
+  pair:bt('pair'),ao:bt('ao')+' · 0.0 – 10.0',
   tags:lang('Check the block format. From 1.26.20 use a namespaced tag array.','Comprueba el formato del bloque. Desde 1.26.20 usa una lista de etiquetas con espacio de nombres.'),
   timer:lang('From 1.26.50 use a min/max object for entity timer ranges.','Desde 1.26.50 usa un objeto min/max en los intervalos del temporizador de entidades.'),
   subscribe:lang('The value before .subscribe may be undefined. Check the imported module, event, beforeEvents or afterEvents and manifest version. The stack alone does not identify the cause.','El valor antes de .subscribe podría ser undefined. Revisa el módulo, evento, beforeEvents o afterEvents y la versión del manifiesto. La traza sola no confirma la causa.')
@@ -232,7 +317,16 @@ async function logs(s,ids){
    add(card,'p',x.message);
    if(x.location)add(card,'code',x.location);
    if(x.related)add(card,'p',lang('Possible earlier cause · ','Posible causa anterior · ')+x.related,'note');
-   if(x.hint)add(card,'p',fixes[x.hint]);
+   if(x.hint)add(card,'p',fixes[x.hint]||x.hint);
+   if(x.path&&x.origin==='local'&&['pair','ao'].includes(x.hint)){
+    const issues=report.results.filter(r=>r.path===x.path&&r.code===(x.hint==='pair'?'block.pair':'block.material.ao'))
+    if(issues.length){
+     const edits=issues.filter(r=>r.edit)
+     if(edits.length)button(card,t('Ver cambios')+' · '+edits.length,()=>preview(s,edits,report.results),'primary')
+     else if(issues[0].chooseTexture&&report.textures.size)button(card,bt('choose'),()=>choose(s,report,issues[0],false))
+     else button(card,bt('run'),()=>open(s.pr))
+    }
+   }
    if(x.path)button(card,x.path+':'+x.line+':'+x.column,()=>jump(s,x),'link',t('Abrir archivo'));
    if(x.path&&s.ctx.rp&&x.path.startsWith(s.ctx.rp+'/ui/'))button(card,'UI Designer',()=>{close();return SBDesigner.open(s.pr,{path:'RP'+x.path.slice(s.ctx.rp.length)})});
   }

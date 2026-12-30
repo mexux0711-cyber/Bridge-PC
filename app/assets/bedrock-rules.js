@@ -5,6 +5,23 @@
   const contract = {
     "revision": 1,
     "stable": "1.26.70",
+    "visuals": "1.19.40",
+    "pair": "1.21.80",
+    "experimentalAO": "1.21.50",
+    "mixedAO": "1.21.60",
+    "numericAO": "1.26.20",
+    "strictBlocks": "1.26.20",
+    "ao": {"min": 0, "max": 10, "default": 1},
+    "materialLimit": 64,
+    "renderMethods": ["opaque", "double_sided", "blend", "alpha_test", "alpha_test_single_sided", "blend_to_opaque", "alpha_test_to_opaque", "alpha_test_single_sided_to_opaque"],
+    "miningTicks": "1.26.70",
+    "culling": "1.20.60",
+    "cullingShape": "1.26.30",
+    "customV2": "1.21.90",
+    "redstone": "1.21.40",
+    "itemSpeeds": "1.21.50",
+    "lavaFlammable": "1.26.30",
+    "fullBlockRotation": "1.26.0",
     "blockTags": "1.26.20",
     "blockEntity": "1.26.20",
     "itemTags": "1.20.50",
@@ -28,12 +45,108 @@
   const notes = 'https://www.minecraft.net/en-us/article/minecraft--bedrock-edition-26-60-changelog'
   const latest = 'https://www.minecraft.net/en-us/article/minecraft--bedrock-edition-26-70-changelog'
   const tagsURL = 'https://learn.microsoft.com/en-us/minecraft/creator/documents/update1.26.20?view=minecraft-bedrock-stable'
+  const blockURL = 'https://learn.microsoft.com/en-us/minecraft/creator/reference/content/blockreference/examples/'
+  const componentURL = key => blockURL+'blockcomponents/minecraftblock_'+key.slice('minecraft:'.length)
+  const geom = 'minecraft:geometry', mat = 'minecraft:material_instances'
+  const mining = 'minecraft:destructible_by_mining', redstone = 'minecraft:redstone_conductivity'
+  // Union of the packaged block component indexes plus their historical keys.
+  // This is only a spelling hint. Unknown or external components are never removed.
+  const componentNames=new Set(('block_entity block_light_absorption block_light_emission block_light_filter '+
+    'chest_obstruction collision_box connection_rule crafting_table custom_components destroy_time destructible_by_explosion '+
+    'destructible_by_mining destruction_particles display_name embedded_visual enchantment_power_transmitter entity_fall_on '+
+    'explosion_resistance flammable flower_pottable friction geometry instrument_sound item_visual jukebox_playlist_source '+
+    'leashable light_dampening light_emission liquid_detection loot map_color material_instances movable neighbor_change '+
+    'placement_filter precipitation_interactions random_offset redstone_conductivity redstone_consumer redstone_producer '+
+    'replaceable selection_box sound support tags tick transformation vibration_properties unit_cube bone_visibility '+
+    'breathability queued_ticking random_ticking').split(' ').map(k=>'minecraft:'+k))
+  const text = value => typeof value === 'string' && !!value.trim()
   const connectionURL = 'https://learn.microsoft.com/en-us/minecraft/creator/reference/content/blockreference/examples/blockcomponents/minecraftblock_connection_rule'
   const timerURL = 'https://learn.microsoft.com/en-us/minecraft/creator/reference/content/entityreference/examples/entitycomponents/minecraftcomponent_timer?view=minecraft-bedrock-stable'
   const tag = new RegExp(contract.tagPattern)
   const object = value => value !== null && typeof value === 'object' && !Array.isArray(value)
   const own = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key)
-  const tr = (en, es) => globalThis.BridgeLocale?.code === 'es' ? es : en
+  // Keep standalone inspectors usable in tests and workers without a UI catalog.
+  // Prefer the installed dictionary. Some editor languages share the English shell.
+  const locales=['pt','fr','de','ru','zh','zh-TW','ja','ko','nl']
+  const messages=new Map([
+    ['This geometry needs a material to display its texture.',[
+      'Esta geometria precisa de um material para exibir a textura.','Cette géométrie nécessite un matériau pour afficher sa texture.',
+      'Diese Geometrie braucht ein Material für ihre Textur.','Для отображения текстуры этой геометрии нужен материал.',
+      '此几何体需要材质才能显示纹理。','此幾何體需要材質才能顯示紋理。','テクスチャの表示にはマテリアルが必要です。',
+      '텍스처를 표시하려면 이 지오메트리에 재질이 필요합니다.','Deze geometrie heeft een materiaal nodig om de textuur te tonen.']],
+    ['This material needs a block geometry.',[
+      'Este material precisa de uma geometria de bloco.','Ce matériau nécessite une géométrie de bloc.',
+      'Dieses Material braucht eine Blockgeometrie.','Для этого материала нужна геометрия блока.',
+      '此材质需要方块几何体。','此材質需要方塊幾何體。','このマテリアルにはブロックの形状が必要です。',
+      '이 재질에는 블록 지오메트리가 필요합니다.','Dit materiaal heeft blokgeometrie nodig.']],
+    ['Add minecraft:material_instances using a verified terrain texture.',[
+      'Adicione minecraft:material_instances com uma textura de terreno verificada.','Ajoutez minecraft:material_instances avec une texture de terrain vérifiée.',
+      'Füge minecraft:material_instances mit einer geprüften Geländetextur hinzu.','Добавьте minecraft:material_instances с проверенной текстурой.',
+      '使用已验证的地形纹理添加 minecraft:material_instances。','使用已驗證的地形紋理新增 minecraft:material_instances。',
+      '確認済みの地形テクスチャで minecraft:material_instances を追加してください。','확인된 지형 텍스처로 minecraft:material_instances를 추가하세요.',
+      'Voeg minecraft:material_instances toe met een gecontroleerde terreintextuur.']],
+    ['Choose a geometry. For a cube use minecraft:geometry.full_block.',[
+      'Escolha a geometria. Para um cubo use minecraft:geometry.full_block.','Choisissez la géométrie. Pour un cube, utilisez minecraft:geometry.full_block.',
+      'Wähle eine Geometrie. Für Würfel eignet sich minecraft:geometry.full_block.','Выберите геометрию. Для куба используйте minecraft:geometry.full_block.',
+      '选择几何体。立方体使用 minecraft:geometry.full_block。','選擇幾何體。立方體使用 minecraft:geometry.full_block。',
+      '形状を選びます。立方体には minecraft:geometry.full_block を使います。','지오메트리를 선택하세요. 정육면체에는 minecraft:geometry.full_block을 사용하세요.',
+      'Kies een geometrie. Gebruik minecraft:geometry.full_block voor een kubus.']],
+    ['Since 1.21.80 these components work together. A blocks.json texture cannot replace either one.',[
+      'Desde 1.21.80 os dois componentes são necessários. Uma textura em blocks.json não os substitui.',
+      'Depuis la version 1.21.80, ces deux composants sont requis ensemble. Une texture dans blocks.json ne suffit pas.',
+      'Ab 1.21.80 gehören beide Komponenten zusammen. Eine Textur in blocks.json reicht nicht.',
+      'С версии 1.21.80 эти компоненты нужны вместе. Текстуры из blocks.json недостаточно.',
+      '从 1.21.80 起，这两个组件必须一起使用。仅在 blocks.json 中设置纹理是不够的。',
+      '從 1.21.80 起，這兩個元件必須一起使用。只在 blocks.json 中設定紋理並不足夠。',
+      '1.21.80 以降は両方のコンポーネントが必要です。blocks.json のテクスチャだけでは足りません。',
+      '1.21.80부터 두 구성 요소를 함께 사용해야 합니다. blocks.json의 텍스처만으로는 부족합니다.',
+      'Vanaf 1.21.80 horen deze onderdelen bij elkaar. Een textuur in blocks.json is onvoldoende.']],
+    ['Minecraft may reject the block.',[
+      'O Minecraft pode rejeitar o bloco.','Minecraft risque de refuser le bloc.','Minecraft könnte den Block ablehnen.',
+      'Minecraft может отклонить блок.','Minecraft 可能会拒绝此方块。','Minecraft 可能會拒絕此方塊。',
+      'ブロックが読み込まれない可能性があります。','Minecraft에서 블록을 불러오지 못할 수 있습니다.','Minecraft kan het blok weigeren.']],
+    ['Check shadow intensity on material ',[
+      'Verifique a intensidade da sombra no material ','Vérifiez l’intensité des ombres du matériau ',
+      'Prüfe die Schattenstärke für das Material ','Проверьте интенсивность теней материала ',
+      '请检查材质的阴影强度 ','請檢查材質的陰影強度 ','影の強さを確認するマテリアル ',
+      '그림자 강도를 확인할 재질 ','Controleer de schaduwsterkte voor materiaal ']],
+    ['This format requires a number for shadow intensity.',[
+      'Este formato exige um número para a intensidade das sombras.','Ce format exige une valeur numérique pour l’intensité des ombres.',
+      'Dieses Format erwartet eine Zahl für die Schattenstärke.','В этом формате интенсивность теней задаётся числом.',
+      '此格式中的阴影强度必须是数字。','此格式中的陰影強度必須是數字。','この形式では影の強さを数値で指定します。',
+      '이 형식에서는 그림자 강도를 숫자로 지정해야 합니다.','In dit formaat moet de schaduwsterkte een getal zijn.']],
+    ['Choose a shadow intensity from 0.0 to 10.0. The default is 1.0.',[
+      'Escolha uma intensidade de 0.0 a 10.0. O padrão é 1.0.','Choisissez une intensité de 0.0 à 10.0. La valeur par défaut est 1.0.',
+      'Wähle eine Schattenstärke von 0.0 bis 10.0. Standard ist 1.0.','Задайте значение от 0.0 до 10.0. По умолчанию используется 1.0.',
+      '请选择 0.0 到 10.0 之间的阴影强度，默认值为 1.0。','請選擇 0.0 到 10.0 之間的陰影強度，預設值為 1.0。',
+      '影の強さを 0.0 から 10.0 の範囲で選択してください。既定値は 1.0 です。','그림자 강도를 0.0에서 10.0 사이로 설정하세요. 기본값은 1.0입니다.',
+      'Kies een schaduwsterkte van 0.0 tot 10.0. De standaard is 1.0.']],
+    ['Minecraft may skip this component or fail to load the file.',[
+      'O Minecraft pode ignorar o componente ou não carregar o arquivo.','Minecraft peut ignorer le composant ou échouer à charger le fichier.',
+      'Minecraft könnte die Komponente ignorieren oder die Datei nicht laden.','Minecraft может пропустить компонент или не загрузить файл.',
+      'Minecraft 可能会跳过此组件或无法加载文件。','Minecraft 可能會略過此元件或無法載入檔案。',
+      'コンポーネントが無視されるか、ファイルの読み込みに失敗する可能性があります。','구성 요소를 건너뛰거나 파일을 불러오지 못할 수 있습니다.',
+      'Minecraft kan het onderdeel overslaan of het bestand niet laden.']],
+    ['Use the verified terrain texture',[
+      'Usar a textura de terreno verificada','Utiliser la texture de terrain vérifiée','Geprüfte Geländetextur verwenden',
+      'Использовать проверенную текстуру','使用已验证的地形纹理','使用已驗證的地形紋理','確認済み地形テクスチャを使う',
+      '확인된 지형 텍스처 사용','Gecontroleerde terreintextuur gebruiken']],
+    ['Register the local image',[
+      'Registrar a imagem local','Enregistrer l’image locale','Lokales Bild registrieren','Зарегистрировать локальное изображение',
+      '注册本地图片','註冊本機圖片','ローカル画像を登録','로컬 이미지 등록','Lokale afbeelding registreren']],
+    ['No local match. This may come from another pack or vanilla.',[
+      'Sem correspondência local. Pode vir de outro pacote ou do jogo base.','Introuvable localement. Vérifiez les autres packs et le jeu de base.',
+      'Lokal nicht gefunden. Prüfe andere Pakete und das Basisspiel.','Нет локального совпадения. Проверьте другие наборы и базовую игру.',
+      '本地未找到。请检查其他包或原版游戏。','本機找不到。請檢查其他套件或原版遊戲。','ローカルにありません。他のパックや基本ゲームを確認してください。',
+      '로컬에 없습니다. 다른 팩 또는 기본 게임을 확인하세요.','Geen lokale overeenkomst. Controleer andere pakketten en het basisspel.']]
+  ])
+  function tr(en,es){
+    const locale=globalThis.BridgeLocale
+    if(!locale?.code||locale.code==='en')return en
+    if(locale.code==='es')return es
+    const translated=locale.text?.(es)
+    return translated&&translated!==es?translated:messages.get(en)?.[locales.indexOf(locale.code)]||en
+  }
   const numeric = Number.isFinite
   const triple = input => {
     if (Array.isArray(input) && input.length === 3 && input.every(Number.isSafeInteger)) input = input.join('.')
@@ -53,6 +166,21 @@
       blockTags: at(contract.blockTags), timer: at(contract.timer), strict: at(contract.strictEntities)}
   }
   // Builders are pure. Keep older project formats and explicit template formats intact.
+  // Format gates are inclusive. Numeric AO was experimental for 1.21.50, stable
+  // in 1.21.60, then mandatory in 1.26.20. Preserve the boolean default in old files.
+  function blockRules(version, experiments={}) {
+    const ctx=context({format_version:version})
+    const rules={...ctx}
+    for (const gate of ['pair','visuals','numericAO','experimentalAO','mixedAO','culling','cullingShape',
+      'customV2','redstone','itemSpeeds','lavaFlammable','miningTicks','cornerBoxes','fullBlockRotation','strictBlocks'])
+      rules[gate]=!!ctx.version && compare(ctx.version,contract[gate])>=0
+    const numbers = rules.mixedAO || (rules.experimentalAO && !!experiments?.upcomingCreatorFeatures)
+    rules.ao={...contract.ao,default:rules.numericAO?contract.ao.default:true,
+      types:rules.numericAO?['number']:numbers?['boolean','number']:['boolean']}
+    rules.renderMethods=contract.renderMethods.filter(name=>rules.pair||!name.endsWith('_to_opaque'))
+    rules.miningField=rules.miningTicks?'base_time_to_destroy':'seconds_to_destroy'
+    return rules
+  }
   function timerRange(min, max, version) {
     if (!numeric(min) || !numeric(max) || min > max || !triple(version)) throw new RangeError('minecraft:timer')
     return context({format_version: version}).timer ? {min, max} : [min, max]
@@ -98,7 +226,172 @@
       tr('The most recent reviewed target is ','La versión revisada más reciente es ')+stable+'.',
       tr('Suggestions may omit newer features.', 'Las sugerencias podrían omitir funciones nuevas.'),
       'https://learn.microsoft.com/en-us/minecraft/creator/')
-    function blockRules(components,base) {
+    const rules=kind==='block' && blockRules(version,opts.experiments)
+    const needsObject=tr('Use an object with named properties.', 'Usa un objeto con propiedades con nombre.')
+    const needsString=tr('Use a non-empty name in quotes.', 'Escribe un nombre entre comillas.')
+    const needsBool=tr('Use true or false without quotes.', 'Escribe true o false sin comillas.')
+    function field(path,id,solution,code='block.field',severity='error'){
+      const name=path.at(-1)
+      add(code,path,id,tr('Check the value of ','Revisa el valor de ')+name+'.',solution,
+        undefined,severity,invalid,cannotLoad,id.startsWith('minecraft:')&&id!==root?componentURL(id):tagsURL)
+    }
+    function gate(path,id,minimum){
+      if (compare(version,minimum)<0) field(path,id,
+        tr('Review this feature with a file format of at least ','Comprueba esta función con un formato de archivo mínimo de ')+minimum+'.',
+        'block.version','compatibility')
+    }
+    if (rules) {
+      const d=body.description, category=d?.menu_category, prefix=[root,'description','menu_category']
+      if (object(d)&&own(d,'identifier') && !(text(d.identifier)&&tag.test(d.identifier)))
+        field([root,'description','identifier'],root,tr('Use namespace:name, for example dr:wood.', 'Usa espacio:nombre, por ejemplo dr:wood.'),'block.identifier')
+      if (rules.strictBlocks && category!==undefined) {
+        if (!object(category)) field(prefix,root,needsObject)
+        else for (const name of ['category','group']) if ((name==='category'||own(category,name))&&!text(category[name]))
+          field(prefix.concat(name),root,needsString)
+      }
+      if (own(body,'components')&&!object(body.components)) field([root,'components'],root,needsObject)
+      if (own(body,'permutations')&&!Array.isArray(body.permutations))
+        field([root,'permutations'],root,tr('Use a list of conditions and components.', 'Usa una lista de condiciones y componentes.'))
+      for (const id of [geom,mat,mining,redstone]) if (own(body,id))
+        field([root,id],id,tr('Place this inside components.', 'Coloca esta propiedad dentro de components.'),'block.location')
+    }
+    function checkMaterials(value,path){
+      if (!object(value)) return field(path,mat,needsObject,'block.material.shape')
+      const faces=Object.keys(value)
+      if (!faces.length || faces.length>contract.materialLimit) field(path,mat,
+        tr('Define between 1 and 64 materials.', 'Define entre 1 y 64 materiales.'),'block.material.count')
+      for (const face of faces) {
+        const p=path.concat(face), material=value[face]
+        if (text(material)) {
+          const seen=new Set([face])
+          let next=material
+          while (text(next)&&own(value,next)&&!seen.has(next)&&seen.size<=contract.materialLimit) {
+            seen.add(next)
+            next=value[next]
+          }
+          if (!object(next)) field(p,mat,tr('Reference an existing material without a loop.',
+            'Usa el nombre de un material existente sin formar un ciclo.'),'block.material.reference')
+          continue
+        }
+        if (!object(material)) {field(p,mat,needsObject,'block.material.shape');continue}
+        for (const k of ['face_dimming','isotropic','alpha_masked_tint'])
+          if (own(material,k)&&typeof material[k]!=='boolean') field(p.concat(k),mat,needsBool)
+        if (own(material,'texture')&&!text(material.texture)) field(p.concat('texture'),mat,needsString)
+        if (own(material,'render_method')&&!rules.renderMethods.includes(material.render_method))
+          field(p.concat('render_method'),mat,tr('Choose one of ', 'Elige una opción entre ')+rules.renderMethods.join(', ')+'.','block.material.render')
+        for (const k of ['isotropic','tint_method']) if (own(material,k)) gate(p.concat(k),mat,contract.pair)
+        if (!own(material,'ambient_occlusion')) continue
+        const v=material.ambient_occlusion,{types,min,max}=rules.ao
+        if (types.includes(typeof v)&&(typeof v==='boolean'||(numeric(v)&&v>=min&&v<=max))) continue
+        const optional=rules.experimentalAO&&!rules.mixedAO&&numeric(v)&&v>=min&&v<=max
+        const number=tr('Choose a shadow intensity from 0.0 to 10.0. The default is 1.0.',
+          'Elige una intensidad de sombras entre 0.0 y 10.0. El valor predeterminado es 1.0.')
+        const suggestion=rules.numericAO?number:rules.mixedAO?tr('Use a boolean or a number from 0 to 10.',
+          'Usa un booleano o un número entre 0 y 10.'):optional?tr('Enable Upcoming Creator Features or use a boolean.',
+          'Activa las funciones experimentales para creadores o usa un booleano.'):needsBool
+        add('block.material.ao',p.concat('ambient_occlusion'),mat,
+          tr('Check shadow intensity on material ', 'Revisa la intensidad de las sombras del material ')+face+' (ambient_occlusion).',
+          suggestion,rules.numericAO&&v===true?contract.ao.default:undefined,optional?'compatibility':'error',
+          rules.numericAO?tr('This format requires a number for shadow intensity.', 'Este formato requiere un número para la intensidad de las sombras.'):invalid,
+          cannotLoad,componentURL(mat))
+      }
+    }
+    function visuals(components,base) {
+      // A permutation replaces an entire component. Never require a local
+      // duplicate of the other component when the base already supplies it.
+      const parent=base[1]==='permutations'&&object(body.components)?body.components:{}
+      const localG=own(components,geom),localM=own(components,mat)
+      const hasG=localG||own(parent,geom),hasM=localM||own(parent,mat)
+      if (rules.pair && hasG!==hasM && (localG||localM) && !own(parent,geom)&&!own(parent,mat)) {
+        const missing=hasG?mat:geom,present=hasG?geom:mat
+        add('block.pair',base.concat(present),missing,hasG?
+          tr('This geometry needs a material to display its texture.', 'Esta geometría necesita un material para mostrar su textura.'):
+          tr('This material needs a block geometry.', 'Este material necesita una geometría de bloque.'),
+          hasG?tr('Add minecraft:material_instances using a verified terrain texture.',
+            'Añade minecraft:material_instances con una textura de terreno verificada.'):
+            tr('Choose a geometry. For a cube use minecraft:geometry.full_block.',
+            'Elige una geometría. Para un cubo usa minecraft:geometry.full_block.'),undefined,'error',
+          tr('Since 1.21.80 these components work together. A blocks.json texture cannot replace either one.',
+            'Desde 1.21.80 estos componentes van juntos. Una textura de blocks.json no reemplaza ninguno.'),
+          tr('Minecraft may reject the block.', 'Minecraft podría rechazar el bloque.'),componentURL(mat))
+      }
+      if (localM) {
+        gate(base.concat(mat),mat,contract.visuals)
+        checkMaterials(components[mat],base.concat(mat))
+      }
+      if (!localG) return
+      const v=components[geom],p=base.concat(geom)
+      gate(p,geom,contract.visuals)
+      if (!object(v)) {if (!text(v)) field(p,geom,needsString,'block.geometry');return}
+      if (!text(v.identifier)) field(p.concat('identifier'),geom,needsString,'block.geometry')
+      for (const [name,min] of [['culling',contract.culling],['culling_shape',contract.cullingShape]]) if (own(v,name)) {
+        gate(p.concat(name),geom,min)
+        if (!text(v[name])) field(p.concat(name),geom,needsString)
+      }
+      if (rules.strictBlocks && text(v.culling_shape)) {
+        const shape=v.culling_shape
+        if (shape.startsWith('minecraft:')?!['minecraft:empty','minecraft:unit_cube'].includes(shape):
+          !/^[a-z0-9](?:[^\s]*[a-z0-9])?$/i.test(shape))
+          field(p.concat('culling_shape'),geom,tr('Use minecraft:empty, minecraft:unit_cube or a custom voxel shape.',
+            'Usa minecraft:empty, minecraft:unit_cube o una forma de vóxel propia.'))
+        if (!text(v.culling)||v.identifier==='minecraft:geometry.full_block')
+          field(p.concat('culling_shape'),geom,tr('Custom shapes need culling rules and a geometry other than full_block.',
+            'Las formas personalizadas necesitan reglas de oclusión y una geometría distinta a full_block.'),'block.culling.ignored','warning')
+      }
+    }
+    function checkBlock(components,base) {
+      visuals(components,base)
+      if (certain&&rules.strictBlocks) for(const id of Object.keys(components))
+        if(id.startsWith('minecraft:')&&!componentNames.has(id)&&
+          !globalThis.SuperiorDefinitions?.current?.components?.some(c=>c.kind==='block'&&c.id===id))
+          add('block.unknown',base.concat(id),id,tr('Unrecognized block component.','Componente de bloque sin reconocer.'),
+            tr('Check spelling and installed definitions before changing the component.',
+               'Comprueba la ortografía y las definiciones instaladas antes de cambiar el componente.'),
+            undefined,'compatibility',tr('The reviewed indexes do not list this name.',
+              'Este nombre no aparece en los índices revisados.'),cannotLoad,blockURL+'blockcomponentslist')
+      if (own(components,redstone)) {
+        const p=base.concat(redstone),v=components[redstone]
+        gate(p,redstone,contract.redstone)
+        if (!object(v)) field(p,redstone,needsObject)
+        else for (const k of ['redstone_conductor','allows_wire_to_step_down']) if (own(v,k)&&typeof v[k]!=='boolean')
+          field(p.concat(k),redstone,needsBool)
+      }
+      const fire='minecraft:flammable',f=components[fire]
+      if (object(f)&&own(f,'lava_flammable')) {
+        const p=base.concat(fire,'lava_flammable')
+        gate(p,fire,contract.lavaFlammable)
+        if (!['always','never'].includes(f.lava_flammable)) field(p,fire,tr('Choose always or never.', 'Elige always o never.'))
+      }
+      const speed=components[mining],mp=base.concat(mining)
+      if (object(speed)) {
+        if (rules.miningTicks&&own(speed,'seconds_to_destroy'))
+          field(mp.concat('seconds_to_destroy'),mining,
+            tr('Review base_time_to_destroy in server ticks. One second normally equals 20 ticks.',
+              'Revisa base_time_to_destroy en ticks del servidor. Un segundo suele equivaler a 20 ticks.'),'block.mining.renamed')
+        if (!rules.miningTicks&&own(speed,'base_time_to_destroy')) gate(mp.concat('base_time_to_destroy'),mining,contract.miningTicks)
+        if (own(speed,rules.miningField)&&!numeric(speed[rules.miningField]))
+          field(mp.concat(rules.miningField),mining,tr('Enter a number.', 'Escribe un número.'))
+        if (own(speed,'item_specific_speeds')) {
+          const p=mp.concat('item_specific_speeds')
+          gate(p,mining,contract.itemSpeeds)
+          const hint=tr('Use a list of items with a numeric destroy_speed.', 'Usa una lista de objetos con un valor numérico en destroy_speed.')
+          if (!Array.isArray(speed.item_specific_speeds)) field(p,mining,hint)
+          else speed.item_specific_speeds.forEach((s,i)=>{
+            if (!(object(s)&&(text(s.item)||object(s.item))&&numeric(s.destroy_speed))) field(p.concat(i),mining,hint)
+          })
+        }
+      } else if (own(components,mining)&&typeof speed!=='boolean') field(mp,mining,needsObject)
+      if (rules.strictBlocks) {
+        for (const id of ['minecraft:light_emission','minecraft:light_dampening']) if (own(components,id)&&
+          !(Number.isInteger(components[id])&&components[id]>=0&&components[id]<=15))
+          field(base.concat(id),id,tr('Use a whole number from 0 to 15.', 'Usa un número entero de 0 a 15.'))
+        const pot='minecraft:flower_pottable'
+        if (base[1]==='permutations'&&own(components,pot))
+          field(base.concat(pot),pot,tr('Use only in base components.', 'Usa solo en los componentes base.'),'block.location')
+        if (object(components['minecraft:block_entity']?.container)&&own(components,'minecraft:crafting_table'))
+          field(base.concat('minecraft:block_entity','container'),'minecraft:block_entity',
+            tr('A container cannot also be a crafting table.', 'Un contenedor no puede ser también una mesa de trabajo.'),'block.conflict')
+      }
       const rule='minecraft:connection_rule', playlist='minecraft:jukebox_playlist_source'
       const entity='minecraft:block_entity', box='minecraft:collision_box'
       if (at('blockEntity') && own(components,entity) && base[1]==='permutations') {
@@ -322,7 +615,7 @@
     }
     function visit(components, base) {
       if (!object(components)) return
-      if (kind === 'block') blockRules(components,base)
+      if (kind === 'block') checkBlock(components,base)
       if (kind !== 'entity') return tags(components,base)
       if (own(components,'mincraft:vertical_movement_action'))
         add('entity.vertical',[...base,'mincraft:vertical_movement_action'],'mincraft:vertical_movement_action',
@@ -336,10 +629,15 @@
     }
     visit(body.components, [root,'components'])
     if (kind === 'block' && Array.isArray(body.permutations))
-      body.permutations.forEach((p,i) => visit(p?.components,[root,'permutations',i,'components']))
+      body.permutations.forEach((p,i) => {
+        const path=[root,'permutations',i]
+        if (!object(p)) return field(path,root,needsObject)
+        if (own(p,'components')&&!object(p.components)) return field(path.concat('components'),root,needsObject)
+        visit(p.components,path.concat('components'))
+      })
     if (kind === 'entity' && object(body.component_groups))
       for (const [group,c] of Object.entries(body.component_groups)) visit(c,[root,'component_groups',group])
     return issues
   }
-  globalThis.SuperiorBedrock = Object.freeze({contract:Object.freeze(contract),context,tagsFor,timerRange,inspect})
+  globalThis.SuperiorBedrock = Object.freeze({contract:Object.freeze(contract),context,compare,blockRules,tagsFor,timerRange,inspect,translate:tr})
 })()

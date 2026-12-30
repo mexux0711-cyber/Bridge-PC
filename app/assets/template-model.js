@@ -5,7 +5,7 @@ const tr=globalThis.BridgeLocale?.text||(s=>s);
 const FORMAT='bridge-template/1', MAX_BYTES=96*1024, MIN='1.21.130';
 const params={
  item:['texture','stack','shiny','art'],
- block:['texture','light','seconds','art'],
+ block:['texture','light','seconds','art','visual','format_version'],
  entity:['texture','health','speed'],
  recipe:['mode','grid','result','count'],
  script:['flow'],
@@ -125,13 +125,25 @@ function packSettings(o,version){
  if(issue)fail(issue.field+' · '+issue.message);
  return settings;
 }
+// Read descriptor values before running the generator's allowlist. A template
+// cannot supply accessors, custom prototypes, executable hooks or file paths.
+function visual(value,depth=0){
+ if(depth>5)malformed();
+ if(typeof value==='string')return text(value,1024);
+ if(typeof value==='boolean'||Number.isFinite(value))return value;
+ if(Array.isArray(value))return list(value,64,x=>visual(x,depth+1));
+ const source=record(value),entries=Object.entries(source);
+ if(entries.length>64)malformed();
+ return Object.fromEntries(entries.map(([key,v])=>[text(key,256,true),visual(v,depth+1)]));
+}
 function options(kind,o,version){
  record(o,['name',...params[kind]]);
  const out={name:title(o.name)};
  if(kind==='settings')return {...out,pack:o.pack,settings:packSettings(o,version)};
  for(const key of params[kind]){
-  if(key==='art'&&!has(o,key))continue;
-  if(key==='flow')out.flow=graph(o.flow);
+  if(['art','visual','format_version'].includes(key)&&!has(o,key))continue;
+  if(key==='visual')out.visual=visual(o.visual);
+  else if(key==='flow')out.flow=graph(o.flow);
   else if(key==='grid')out.grid=list(o.grid,9,id=>id===null?null:resource(id));
   else{
    const v=o[key];
@@ -195,6 +207,7 @@ function supportsMinimum(version,min){
  return true;
 }
 function minimum(kind,o){
+ if(kind==='block'&&o.format_version&&supportsMinimum(o.format_version,MIN))return o.format_version;
  const rows=kind==='settings'?o.settings:kind==='script'?
   MobileFlowEngine.settingNodes(o.flow).map(n=>({type:n.kind})):[];
  if(!rows.length)return MIN;

@@ -24,6 +24,10 @@ jobs:
           node v3/ui-canvas-test.cjs
           node quality/live-test.cjs
           node quality/test.mjs
+          node quality/block-review.mjs
+          node quality/block-rules.mjs
+          node quality/block-visual.cjs
+          node --test v3/script-journal-test.cjs
           node quality/definitions-test.cjs
           node beta9.cjs
           node changes/manifest-worker.cjs

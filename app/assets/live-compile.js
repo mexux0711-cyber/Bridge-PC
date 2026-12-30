@@ -226,6 +226,7 @@ function identify(project,id){
 function select(project){
  reset();watch(false);key=null;
  current=project?.isVirtualProject?null:project;
+ globalThis.SBBlockAssist?.use(current);
  if(!current){emit('project');return}
  if(!project.requiresPermissions){key=identify(project,project.projectPath);emit('project');return}
  directoryKey(project).then(id=>{
@@ -234,6 +235,7 @@ function select(project){
 }
 function notify(project,reason){
  if(!current||project!==current)return;
+ globalThis.SBBlockAssist?.invalidate(project);
  if(reason!=='watch')baseline=undefined;
  revision++;emit(reason);
 }

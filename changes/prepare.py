@@ -2,6 +2,7 @@
 from pathlib import Path
 import json, zipfile, subprocess, sys, hashlib
 import bedrock
+import block_presets
 import manifest
 import script_import, script_index, identity, live_compile
 from upstream_fixes import fix_entry,fix_locale
@@ -20,7 +21,9 @@ with zipfile.ZipFile(data) as z,zipfile.ZipFile(here/'updated.zip','w') as w:
  config=bedrock.targets(json.loads(z.read('packages/minecraftBedrock/formatVersions.json')))
  for f in z.infolist():
   name=f.filename
-  raw=fix_entry(name,z.read(f))
+  if name==block_presets.PACKAGE+block_presets.DIRECTORY+'blank/':
+   block_presets.add_basic(z,w)
+  raw=block_presets.patch(name,fix_entry(name,z.read(f)))
   # Only the built-in default for newly created packs. Existing pack icons are user data.
   if name=='packages/common/packIcon.png': raw=(assets/'img/superior.png').read_bytes()
   if name=='packages/minecraftBedrock/lightningCaches.json': raw=encode(bedrock.tag_index(json.loads(raw)))
@@ -53,6 +56,7 @@ for path in (here/'original').glob('*.js'):
  s=s.replace('1041613',size).replace('savedDataForVersion','savedDataForVersionMobile10_'+revision)
  if path.name.startswith('main-'):
   s=bedrock.tree_support(labels.apply(fix_locale(s)),patterns)
+  s=block_presets.editor(s)
   toggles=zipfile.ZipFile(data).read("packages/minecraftBedrock/experimentalGameplay.json").decode()
   s=single(s,'c(this,"experimentalToggles",[]);c(this,"projectNameRules"','c(this,"experimentalToggles",'+toggles+');c(this,"projectNameRules"')
   s=single(s,'useLangForManifest:!1,experimentalGameplay:{},uuids:', 'mobileScript:!1,useLangForManifest:!1,experimentalGameplay:{},uuids:')
@@ -90,6 +94,8 @@ export async function mobileOpenCopy(file){return hs({name:file.name,getFile:asy
   s=single(s,anchor,anchor+'if(i)await globalThis.SuperiorDefinitions?.apply(a);')
  s=script_import.patch(path.name,s)
  s=live_compile.patch(path.name,s)
+ import block_export
+ s=block_export.patch(path.name,s)
  (assets/'assets'/path.name).write_text(s)
 if Path('validator/multi.py').exists() and '--multi' in sys.argv:
  subprocess.run([sys.executable,'validator/multi.py',str(assets/'assets'/'main-eeb31a7b.js')],check=True)
