@@ -113,14 +113,21 @@ for (const target of Object.keys(versions)) {
   assert.equal(action.filters.all_of.find(f=>f.test==='has_equipment').value,m.interactItem);
   assert.equal(e[action.event].set_property[property],true);
   const timer = g[e[action.event].add.component_groups[0]]['minecraft:timer'];
-  assert.equal(timer.time,2);
+  assert.deepEqual(timer.time,format(target)==='1.26.70'?{min:2,max:2}:2);
   assert.equal(e[timer.time_down_event.event].set_property[property],false);
   const stationary = checked({...m,mode:'still'} ,target).components;
   assert.ok(!stationary['minecraft:movement'] && !stationary['minecraft:behavior.random_stroll'] && !stationary['minecraft:offspring']);
 }
+for (const [version,value] of [['1.21.0',false],['1.21.80','no'],['1.21.130','no'],['1.26.70','no']]) {
+  const actor = checked(defaults('decoration'),version);
+  assert.equal(actor.components['minecraft:damage_sensor'].triggers.deals_damage,value);
+}
 const flight = checked(defaults('flying')).components;
 assert.ok(flight['minecraft:can_fly'] && flight['minecraft:movement.fly'] && flight['minecraft:navigation.fly'].can_path_from_air);
 assert.ok(flight['minecraft:behavior.random_fly'] && !flight['minecraft:navigation.walk']);
+// BDS 1.26.71.1 rejects this member on the movement goal in 1.26.70.
+assert.equal(flight['minecraft:navigation.fly'].avoid_damage_blocks,true);
+assert.equal(Object.hasOwn(flight['minecraft:behavior.random_fly'],'avoid_damage_blocks'),false);
 const swim = checked(defaults('aquatic')).components;
 assert.ok(swim['minecraft:navigation.generic'].can_swim && swim['minecraft:underwater_movement']);
 assert.ok(swim['minecraft:behavior.random_swim'] && !swim['minecraft:behavior.float']);

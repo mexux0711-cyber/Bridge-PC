@@ -286,7 +286,7 @@
       c['minecraft:can_fly'] = {};
       c['minecraft:movement.fly'] = {};
       c['minecraft:navigation.fly'] = {can_path_from_air:true,can_path_over_water:true,...avoid};
-      if (m.stroll) c['minecraft:behavior.random_fly'] = {priority:9,speed_multiplier:1,xz_dist:15,y_dist:4,...avoid};
+      if (m.stroll) c['minecraft:behavior.random_fly'] = {priority:9,speed_multiplier:1,xz_dist:15,y_dist:4};
     } else {
       c['minecraft:movement.basic'] = {};
       c['minecraft:navigation.walk'] = {avoid_water:m.avoidWater,...avoid};
@@ -391,7 +391,9 @@
         ]}},
         use_item:false,swing:true
       }]};
-      g[timer] = {'minecraft:timer':{time:2,looping:false,time_down_event:self(stop)}};
+      // BDS 1.26.71.1 rejects even a scalar constant in strict 1.26.70 actors.
+      const time = compare(ver,'1.26.50')>=0 ? {min:2,max:2} : 2;
+      g[timer] = {'minecraft:timer':{time,looping:false,time_down_event:self(stop)}};
       e[start] = {set_property:{[property]:true},add:groups(timer)};
       e[stop] = {set_property:{[property]:false},remove:groups(timer)};
     }
@@ -417,7 +419,7 @@
     if (m.persistent) components['minecraft:persistent'] = {};
     if (m.fireproof) components['minecraft:fire_immune'] = {};
     if (m.invulnerable) components['minecraft:damage_sensor'] = {
-      triggers:{cause:'all',deals_damage:compare(ver,'1.26.0')>=0 ? 'no' : false}
+      triggers:{cause:'all',deals_damage:compare(ver,'1.21.40')>=0 ? 'no' : false}
     };
     if (compare(ver,'1.26.10')>=0) {
       if (m.pushable) components['minecraft:pushable_by_entity'] = {};

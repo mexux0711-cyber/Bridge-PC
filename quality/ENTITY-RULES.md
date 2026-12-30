@@ -37,3 +37,13 @@ The editor emits native navigation, movement and goal components. A lower priori
 Run `node v3/entity-rules-test.cjs` and `node v3/entity-test.cjs` from the repository root. The tests cover version boundaries, identity after serialization and reloading, event and group links, invalid combinations, suggested fixes, the project's static Bedrock checks and legacy golems. The editor reads simple direct components and its own named groups. It avoids merging unrelated groups, complex filters, multiple item choices or custom life cycles. Use the code editor for these definitions. Canonical comparisons preserve an existing file's format and leave unrelated changes to the project adapter's conflict checks.
 
 These checks do not run Minecraft. Verify path selection, ownership, attack timing, births, growth, interactions and resource playback inside Bedrock on the intended version. A game test is especially important for combinations such as aquatic or flying pets. No Script API, external pack, or vanilla resource redistribution is required for these behaviors.
+
+## Server checks for generated behaviors
+
+The test server was Bedrock Dedicated Server 1.26.71.1, with a fresh world and an empty allowlist. Three tests now cover cases where a document can round-trip through the editor and still fail inside the engine.
+
+- A flying actor uses `avoid_damage_blocks` on `minecraft:navigation.fly`. The server rejected the same member on `minecraft:behavior.random_fly` in a 1.26.70 file.
+- For a two-second item interaction, the 1.26.70 parser rejected the scalar `time: 2` in the generated timer group. Use equal endpoints `{"min":2,"max":2}` from 1.26.50 when creating this group. Preserve older scalar durations and unrelated existing data.
+- For an invulnerable entity, use `"no"` in the damage sensor from format 1.21.40. The server logged a type error for boolean false at 1.21.80 and 1.21.130. See the [1.21.40 change to damage sensors](https://www.minecraft.net/fr-ca/article/minecraft-1-21-40-bedrock-changelog).
+
+In the final run the engine accepted 91 summons. The sample included each of the nine templates and four combinations covering ownership and breeding, combat, following and damage protection across seven generated formats. This tests parsing and spawning under one engine version. It cannot establish pathfinding, tame responses or the behavior of historical clients.
