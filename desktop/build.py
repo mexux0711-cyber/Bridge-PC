@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'build/desktop'
 SOURCE = ROOT / 'desktop'
 VERSION = '0.1.0-beta.1'
-REVISION = 'r14'
+REVISION = 'r15'
 SDK = 'microsoft.web.webview2.1.0.4402.50.nupkg'
 SDK_URL = 'https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/1.0.4402.50/' + SDK
 SDK_HASH = 'ce932a5fc2e49a050839434eec3d31f8ff0b7cb8e2ffcc79cb541b256f4b1f2b'
@@ -100,7 +100,7 @@ def copy_editor(dist,pins):
     designer.update(root/(n+'.js') for n in ['custom-block','custom-block-ui','custom-guide','custom-ast','entity-designer','entity-strings','entity-rules','entity-resources','entity-view','entity-project','entity-paint','entity-editor','entity-panels','entity-measure', 'library-core', 'library-core-graph', 'library-core-plan', 'library-store', 'library-ui'])
     designer.update({root/'entity-editor.css',root/'entity-view.css'})
     designer.update(root/n for n in (
-        'animation-editor.js', 'animation-editor.css', 'animation-keys.js',
+        'placement-source.js', 'animation-editor.js', 'animation-editor.css', 'animation-keys.js',
         'entity-clips.js', 'animation-timeline.js'
     ))
     designer.update(root/n for n in ['library.css', 'library-index.json', 'library-f3886c267fc46bc8f274b09fcbac7cd0ccbb5590e0f9079455aad696447f6d93.brresource.json'])

@@ -48,3 +48,53 @@ const next=K.key(model,'part_399','rotation',4.9,[12,90,6]);
 assert.equal(total(next),20000);assert.equal(model.bones.part_0,next.bones.part_0);
 assert.equal(next.bones.part_399.rotation['4.9'][0],12);
 console.log('Animation tracks passed · Brisa, pre/post, constants, mixed data, conflicts and 20,000-key preservation');
+
+// Keep a fixed phase through thousands of forward/backward steps, even
+// when the origin isn't a grid point. Explicit jumps establish new origins.
+for(const fps of [12,20,24,25,30,48,60]){
+ const cursor=K.frameCursor();
+ for(const start of [0,.125,.0000000000000001,.3333333333333333]){
+  let t=start;
+  for(let i=0;i<fps*100;i++)t=cursor.step(t,1,fps,110);
+  assert.equal(t,start+100);
+  for(let i=0;i<fps*100;i++)t=cursor.step(t,-1,fps,110);
+  assert.equal(t,start);
+ }
+ assert.equal(cursor.step(.999,1,fps,1),1);
+ assert.equal(cursor.step(1,-1,fps,1),(fps-1)/fps);
+ assert.equal(cursor.step(.001,-1,fps,1),0);
+ assert.equal(cursor.step(0,1,fps,1),1/fps);
+ cursor.reset();
+ assert.equal(cursor.step(.25,1,20,1),.30);
+ assert.equal(cursor.step(.30,1,25,1),.34);
+}
+assert.equal(K.frameTime(.8,6,30),1);
+assert.equal(K.translate(.2,.1,.7,0),.8);
+const precise={bones:{head:{rotation:{
+ '0.80':[1,0,0],'0.7999999999999999':[2,0,0],'0.99999999999991':[3,0,0],'1.00':[4,0,0]
+}}}};
+const patched=K.key(precise,'head','rotation',K.frameTime(0,30,30),[5,0,0]);
+assert.deepEqual(patched.bones.head.rotation,{...precise.bones.head.rotation,'1.00':[5,0,0]});
+assert.equal(K.at(K.track(patched,'head','rotation'),.7999999999999999).label,'0.7999999999999999');
+assert.equal(rotation(patched,.7999999999999999)[0],2);
+assert.equal(rotation(patched,.8)[0],1);
+const batch={bones:{head:{position:{'0.1':1,'0.20':2,'0.30':3},scale:9}}};
+const points=[point(.1,'position'),point(.2,'position')];
+const moved=K.read(batch,points).map(p=>({...p,time:K.translate(p.time,.1,.2,0)}));
+const denied=K.transfer(batch,points,moved,1);
+assert(!denied.clip);
+assert.deepEqual(denied.collisions,[{item:moved[1],label:'0.30',prior:3}]);
+assert.deepEqual(K.transfer(batch,points,moved,1,true).clip.bones.head,{position:{'0.20':1,'0.30':2},scale:9});
+assert.throws(()=>K.transfer(batch,points,[moved[0],moved[0]],1,true),/overlap/);
+assert.deepEqual(batch.bones.head.position,{'0.1':1,'0.20':2,'0.30':3});
+for(const extra of [{},{rotation:precise.bones.head.rotation}]){
+ const relative={bones:{head:{relative_to:{rotation:'entity'},position:[1,2,3],...extra}}};
+ const tr=K.track(relative,'head','rotation');
+ assert.equal(tr.reason,'relative');
+ assert(!tr.safe&&!K.canWrite(tr,.5));
+ assert.throws(()=>K.key(relative,'head','rotation',.5,[0,10,0]),/locked/);
+ assert.throws(()=>K.transfer(relative,[],[{...point(.5),value:[0,10,0]}],1),/locked/);
+ assert.deepEqual(K.pose(relative,.5,evaluate).list.map(p=>p.channel),['position']);
+ for(const ch of ['position','scale'])assert(K.canWrite(K.track(relative,'head',ch),.5));
+}
+console.log('Frame phase, adjacent timestamps, atomic group collisions and protected rotations passed');

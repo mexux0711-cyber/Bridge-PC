@@ -184,6 +184,11 @@ function start(){
  const shelfTitle=el(shelf,'span','','optionTitle');
  symbol(shelfTitle,'templates','var(--active)');el(shelfTitle,'b',tr('Biblioteca'));el(shelf,'span',tr('Recursos y plantillas portátiles'),'meta');
  settingsButton(main,pr);
+ if(globalThis.BlockVisual&&F.blockTarget(pr))button(main,tr('Bloque')+' · '+BlockVisual.label('On placement'),async()=>{
+  const mod=await import('./placement-source.js');
+  same(pr);
+  if(dialog.open&&grid.isConnected)return mod.browse({main,pr,button,el,combo,check,field,close,screen,start,cta,status,protect,same,configure,attach:value=>editor=value});
+ },'block').dataset.placementFiles='';
  const list=F.records(pr);
  if(list.length){
   const line=el(main,'div','','job');el(line,'b',tr('Mis creaciones'));

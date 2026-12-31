@@ -107,6 +107,32 @@ Collision stops movement. Selection sets where you can aim.|La colisión impide 
 Choose a state value to change the texture, light or rotation.|Elige el valor de un estado para cambiar la textura, la luz o la rotación.|Escolha um estado para alterar textura, luz ou rotação.|Choisissez un état pour modifier la texture, la lumière ou la rotation.|Wähle einen Zustand für Textur, Licht oder Drehung.|Выберите состояние для изменения текстуры, света или поворота.|选择状态值以改变纹理、光照或旋转。|選擇狀態值以改變材質、光照或旋轉。|状態の値でテクスチャ、明るさ、回転を変えます。|상태 값에 따라 텍스처, 조명, 회전을 변경합니다.|Kies een toestand om textuur, licht of draaiing te veranderen.
 The selected face overrides the base texture.|La cara seleccionada sustituye la textura base.|A face selecionada substitui a textura base.|La face choisie remplace la texture de base.|Die gewählte Fläche überschreibt die Grundtextur.|Выбранная грань заменяет базовую текстуру.|所选面的纹理会覆盖基础纹理。|所選面的材質會覆蓋基礎材質。|選んだ面では基本テクスチャを上書きします。|선택한 면은 기본 텍스처를 덮어씁니다.|Het gekozen vlak overschrijft de basistextuur.
 `);
+add(`
+On placement|Al colocar|Ao colocar|À la pose|Beim Platzieren|При установке|放置时|放置時|設置時|배치할 때|Bij plaatsing
+Orientation|Orientación|Orientação|Orientation|Ausrichtung|Ориентация|朝向|朝向|向き|방향|Oriëntatie
+Fixed orientation|Orientación fija|Orientação fixa|Orientation fixe|Feste Ausrichtung|Фиксированное направление|固定朝向|固定朝向|固定方向|방향 고정|Vaste oriëntatie
+4 directions|4 direcciones|4 direções|4 directions|4 Richtungen|4 направления|4 个方向|4 個方向|4 方向|4방향|4 richtingen
+16 directions|16 direcciones|16 direções|16 directions|16 Richtungen|16 направлений|16 个方向|16 個方向|16 方向|16방향|16 richtingen
+Rotate the model|Girar el modelo|Girar o modelo|Tourner le modèle|Modell drehen|Поворачивать модель|旋转模型|旋轉模型|モデルを回転|모델 회전|Model draaien
+Top or bottom half|Mitad superior o inferior|Metade superior ou inferior|Moitié haute ou basse|Obere oder untere Hälfte|Верхняя или нижняя половина|上半或下半|上半或下半|上半分または下半分|위쪽 또는 아래쪽 절반|Bovenste of onderste helft
+Placement face|Cara de colocación|Face de colocação|Face de pose|Platzierungsfläche|Грань установки|放置面|放置面|設置面|배치 면|Plaatsingsvlak
+Player offset|Desfase respecto al jugador|Desvio do jogador|Décalage par rapport au joueur|Versatz zum Spieler|Смещение относительно игрока|相对玩家偏移|相對玩家偏移|プレイヤーからの角度差|플레이어 기준 오프셋|Afwijking t.o.v. speler
+Create sample slab|Crear losa de ejemplo|Criar laje de exemplo|Créer une dalle exemple|Beispielstufe erstellen|Создать пример плиты|创建示例台阶|建立範例半磚|サンプルのハーフブロックを作成|예시 반 블록 만들기|Voorbeeldplaat maken
+Restore previous model|Restaurar modelo anterior|Restaurar modelo anterior|Rétablir le modèle précédent|Vorheriges Modell wiederherstellen|Восстановить прежнюю модель|还原之前的模型|還原先前模型|以前のモデルに戻す|이전 모델 복원|Vorig model herstellen
+Raise the top variant by 8 units|Subir la variante superior 8 unidades|Elevar a variante superior 8 unidades|Relever la variante haute de 8 unités|Obere Variante um 8 Einheiten anheben|Поднять верхний вариант на 8 единиц|将上半变体升高 8 单位|將上半變體升高 8 單位|上のバリエーションを 8 単位上げる|위쪽 변형을 8단위 올리기|Bovenste variant 8 eenheden verhogen
+Preview only|Solo vista previa|Só prévia|Aperçu uniquement|Nur Vorschau|Только просмотр|仅预览|僅預覽|プレビューのみ|미리 보기만|Alleen voorbeeld
+bottom|Inferior|Inferior|Bas|Unten|Нижняя|下半|下半|下半分|아래쪽|Onder
+top|Superior|Superior|Haut|Oben|Верхняя|上半|上半|上半分|위쪽|Boven
+Uses this state|Usa este estado|Usa este estado|Utilise cet état|Verwendet diesen Zustand|Использует это состояние|使用此状态|使用此狀態|この状態を使用|이 상태 사용|Gebruikt deze toestand
+Apply|Aplicar|Aplicar|Appliquer|Anwenden|Применить|应用|套用|適用|적용|Toepassen
+Cancel|Cancelar|Cancelar|Annuler|Abbrechen|Отмена|取消|取消|キャンセル|취소|Annuleren
+Undo placement|Deshacer cambio de colocación|Desfazer alteração de colocação|Annuler la modification de pose|Platzierungsänderung rückgängig machen|Отменить изменение установки|撤销放置更改|復原放置變更|設置の変更を元に戻す|배치 변경 취소|Plaatsingswijziging ongedaan maken
+The player sets the direction. Turn off rotation to use the state for logic only.|El jugador determina la dirección. Desactiva el giro para usar el estado solo en la lógica.|O jogador define a direção. Desative o giro para usar o estado só na lógica.|Le joueur détermine la direction. Désactivez la rotation pour utiliser cet état uniquement pour la logique.|Der Spieler bestimmt die Richtung. Ohne Drehung dient der Zustand nur der Logik.|Игрок задаёт направление. Отключите поворот, чтобы использовать состояние только для логики.|朝向由玩家决定。关闭旋转可仅将状态用于逻辑。|朝向由玩家決定。關閉旋轉可僅將狀態用於邏輯。|向きはプレイヤーが決めます。状態をロジックだけに使うには回転をオフにします。|플레이어가 방향을 정합니다. 논리에만 상태를 쓰려면 회전을 끄세요.|De speler bepaalt de richting. Schakel draaien uit om de toestand alleen voor logica te gebruiken.
+Where you tap sets the half. Choose variants to change the light or texture.|El punto donde toques determina la mitad. Usa variantes para cambiar la luz o la textura.|O ponto tocado define a metade. Use variantes para mudar a luz ou a textura.|Le point touché détermine la moitié. Utilisez les variantes pour modifier la lumière ou la texture.|Der Berührungspunkt bestimmt die Hälfte. Varianten ändern Licht oder Textur.|Место нажатия задаёт половину. Варианты меняют свет или текстуру.|点击位置决定上下半。用变体改变亮度或纹理。|點選位置決定上下半。用變體改變亮度或材質。|タップ位置で上下が決まります。バリエーションで明るさやテクスチャを変えましょう。|누른 위치로 위아래가 정해집니다. 변형으로 조명이나 텍스처를 바꾸세요.|Waar je tikt bepaalt de helft. Gebruik varianten om licht of textuur aan te passen.
+The slab uses a new model and two boxes, all 8 units high. The top variant moves all three up together.|La losa usa un modelo nuevo y dos cajas de 8 unidades de alto. La variante superior sube los tres a la vez.|A laje usa um novo modelo e duas caixas de 8 unidades de altura. A variante superior eleva os três juntos.|La dalle utilise un nouveau modèle et deux boîtes de 8 unités de haut. La variante haute soulève les trois ensemble.|Neues Modell und beide Boxen sind 8 Einheiten hoch. Die obere Variante hebt alle drei zusammen an.|Новая модель плиты и обе рамки имеют высоту 8. Верхний вариант поднимает все три вместе.|新模型和两个框均高 8 单位。上半变体会将三者一起抬高。|新模型和兩個框均高 8 單位。上半變體會將三者一起抬高。|新しいモデルと 2 つの枠の高さは 8 です。上のバリエーションは 3 つを一緒に上げます。|새 모델과 두 상자의 높이는 8입니다. 위쪽 변형은 셋을 함께 올립니다.|Het nieuwe model en beide vakken zijn 8 eenheden hoog. De bovenste variant tilt alle drie tegelijk op.
+Keep both boxes and the model within the bottom 8 units before raising them.|Antes de subirlos, ajusta las dos cajas y el modelo a las 8 unidades inferiores.|Ajuste as duas caixas e o modelo às 8 unidades inferiores antes de elevá-los.|Avant de les relever, placez les deux boîtes et le modèle dans les 8 unités du bas.|Beide Boxen und das Modell müssen vor dem Anheben in die unteren 8 Einheiten passen.|Перед подъёмом разместите обе рамки и модель в нижних 8 единицах.|抬高前请将两个框和模型限制在底部 8 单位内。|抬高前請將兩個框和模型限制在底部 8 單位內。|上げる前にモデルと両方の枠を下 8 単位に収めてください。|올리기 전에 모델과 두 상자를 아래쪽 8단위 안에 맞추세요.|Houd beide vakken en het model vóór het verhogen binnen de onderste 8 eenheden.
+The model turns. Its boxes stay aligned with the grid.|El modelo gira. Sus cajas se mantienen alineadas con la cuadrícula.|O modelo gira. As caixas ficam alinhadas à grade.|Le modèle tourne. Les boîtes restent alignées sur la grille.|Das Modell dreht sich. Die Boxen bleiben am Raster ausgerichtet.|Модель поворачивается, а рамки остаются на сетке.|模型会旋转，框仍与网格对齐。|模型會旋轉，框仍與格線對齊。|モデルは回転します。枠はグリッドに沿ったままです。|모델은 회전하고 상자는 격자와 정렬된 채로 유지됩니다.|Het model draait. De vakken blijven uitgelijnd op het raster.
+`);
 const text=(key,lang=globalThis.BridgeLocale?.code)=>words.get(key)?.[locales.indexOf(lang)]||key;
 const tr=globalThis.BridgeLocale?.text||(s=>s);
 const B=BedrockBasics.block;
@@ -349,10 +375,113 @@ function open({main,dialog,pr,o,old,el,button,field,combo,check,status,catalog,a
   }
   fields();
  }
- const orient=group(advanced,t('Rotation')+' · traits');
- choices(orient,t('Rotation')+' · Y (°)',B.angles,v.rotation||0,x=>{v.rotation=Number(x);redraw()});
- check(orient,t('Face the player when placed'),!!v.orientation,x=>{v.orientation=x;stateChoices();redraw()});
- technical(orient,'minecraft:placement_direction · minecraft:cardinal_direction');
+ // Keep one set of placement controls visible in both modes. Preview changes
+ // live only in currentState and never enter the card or its undo history.
+ const orient=group(right,t('On placement'),true);
+ right.insertBefore(orient,advanced);
+ const placement=(name,input)=>{input.dataset.placement=name;return input};
+ const placementGrid=columns(orient);
+ placementGrid.style.alignItems='end';
+ const mode=placement('orientation',combo(placementGrid,t('Orientation'),
+  [0,4,16].map(id=>({id,label:t(id?id+' directions':'Fixed orientation')})),B.orientation(v),
+  x=>changePlacement({orientation:Number(x)})));
+ const offset=placement('yRotationOffset',choices(placementGrid,t('Player offset')+' (°)',B.angles,
+  v.yRotationOffset??180,x=>changePlacement({yRotationOffset:Number(x)})));
+ const toggle=(key,label)=>placement(key,check(orient,t(label),false,x=>changePlacement({[key]:x})));
+ const visualTurn=toggle('rotateModel','Rotate the model');
+ const directionHelp=hint(orient,t('The player sets the direction. Turn off rotation to use the state for logic only.'));
+ const boxesHelp=hint(orient,t('The model turns. Its boxes stay aligned with the grid.'));
+ const gate=SuperiorBedrock.contract.sixteenWay;
+ const requiredVersion=hint(orient,t('Requires')+' · format_version ≥ '+gate+' · min_engine_version ≥ '+gate);
+ if(!r.sixteenWay||SuperiorBedrock.compare(target,gate)<0){
+  mode.options[2].disabled=true;
+  hint(orient,t('16 directions')+' · '+t('Requires')+' '+gate+(r.sixteenWayPreview&&!r.sixteenWay?' · '+t('Check world experiments'):''));
+ }
+ const half=toggle('verticalHalf','Top or bottom half');
+ const halfHelp=hint(orient,t('Where you tap sets the half. Choose variants to change the light or texture.'));
+ const raise=toggle('raiseTop','Raise the top variant by 8 units');
+ const boxHelp=hint(orient,t('Keep both boxes and the model within the bottom 8 units before raising them.'));
+ const placementMore=group(orient,t('Advanced'));
+ const blockFace=placement('blockFace',check(placementMore,t('Placement face')+' · minecraft:block_face',!!v.blockFace,
+  x=>changePlacement({blockFace:x})));
+ const fixedAngle=placement('rotation',choices(placementMore,t('Rotation')+' · Y (°)',B.angles,v.rotation||0,
+  x=>changePlacement({rotation:Number(x)})));
+ const tech=technical(placementMore,'');
+ const slabLabel='The slab uses a new model and two boxes, all 8 units high. The top variant moves all three up together.';
+ const slabHelp=hint(orient,t(slabLabel));
+ const placementTools=tools(orient);
+ const example=placement('slab',action(placementTools,t('Create sample slab'),()=>{
+  if(v.slab)return changePlacement({slab:false});
+  promptChange(t(slabLabel)+' · '+t('bottom')+' Y 0–8 → '+t('top')+' Y 8–16','confirmSlab',()=>changePlacement({verticalHalf:true,slab:true}));
+ }));
+ const undoPlacement=placement('undo',action(placementTools,t('Undo placement'),()=>changePlacement(null)));
+ const prompt=el(orient,'div','','block-entry');
+ prompt.setAttribute('role','status');
+ function clearPrompt(){prompt.replaceChildren();prompt.hidden=true}
+ function promptChange(message,key,fn){
+  clearPrompt();prompt.hidden=false;
+  el(prompt,'p',message,'warning');
+  const buttons=tools(prompt);
+  const cancel=action(buttons,t('Cancel'),()=>{clearPrompt();mode.focus()});
+  if(fn)placement(key,action(buttons,t('Apply'),()=>{clearPrompt();fn()}));
+  cancel.focus();
+ }
+ const history=[];
+ function refreshPlacement(){
+  const ways=B.orientation(v);
+  mode.value=String(ways);
+  visualTurn.checked=v.rotateModel!==false;offset.value=String(v.yRotationOffset??180);
+  fixedAngle.value=String(v.rotation||0);
+  directionHelp.hidden=offset.parentElement.hidden=visualTurn.parentElement.hidden=!ways;
+  boxesHelp.hidden=ways!==16||!visualTurn.checked;
+  requiredVersion.hidden=ways!==16;
+  half.checked=!!v.verticalHalf;blockFace.checked=!!v.blockFace;
+  halfHelp.hidden=!v.verticalHalf;
+  raise.checked=!!v.raiseTop;
+  raise.parentElement.hidden=!v.verticalHalf||!!v.slab||!v.raiseTop&&(!v.geometry||v.geometry===B.full);
+  boxHelp.hidden=raise.parentElement.hidden;
+  example.hidden=!rp&&!v.slab;
+  example.textContent=t(v.slab?'Restore previous model':'Create sample slab');
+  slabHelp.hidden=!v.slab;
+  undoPlacement.hidden=!history.length;
+  tech.textContent=B.placementStates(v).map(s=>s.id).join(' · ');
+  // The example is an overlay. Restore the previous geometry and boxes
+  // exactly when leaving it, including deliberate custom dimensions.
+  model.parentElement.hidden=geoId.parentElement.hidden=hit.hidden=!!v.slab;
+ }
+ function changePlacement(delta,confirmed=false){
+  clearPrompt();
+  if(!delta&&!history.length)return;
+  const undo=!delta;
+  const changes=undo?history.at(-1):{...delta};
+  if(!undo&&changes.verticalHalf===false){
+   if(v.slab)changes.slab=false;
+   if(v.raiseTop)changes.raiseTop=false;
+  }
+  const next=B.placementStates({...v,...changes});
+  const leaving=B.placementStates(v).filter(s=>!next.some(n=>n.id===s.id));
+  const affected=(v.permutations||[]).filter(p=>leaving.some(s=>s.id===p.state));
+  const commit=()=>{
+   if(undo)history.pop();
+   else{
+    history.push(Object.fromEntries(Object.keys(changes).map(k=>[k,v[k]])));
+    if(history.length>32)history.shift();
+   }
+   for(const [k,value] of Object.entries(changes))if(value===undefined)delete v[k];else v[k]=value;
+   refreshPlacement();stateChoices();permutations();refreshSlots();redraw();
+  };
+  // Never remove a variant as a side effect of changing its input. The
+  // creator can reassign or remove each one explicitly, then try again.
+  if(affected.length){
+   refreshPlacement();
+   promptChange(t('Variants')+' · '+t('Uses this state')+' · '+affected.map(p=>p.state+' = '+t(p.value)).join(', '));
+   action(prompt,t('Variants'),()=>{setMode(true);variants.open=true;variants.querySelector('summary').focus()});
+  }else if(!undo&&!confirmed&&changes.verticalHalf===false&&(v.slab||v.raiseTop)){
+   refreshPlacement();
+   promptChange(t('Uses this state')+' · '+t(v.slab?'Restore previous model':'Raise the top variant by 8 units'),'confirmRemoval',()=>changePlacement(delta,true));
+  }else commit();
+ }
+ clearPrompt();refreshPlacement();
  const variants=group(advanced,t('States')+' · '+t('Variants'));
  hint(variants,t('Choose a state value to change the texture, light or rotation.'));
  hint(variants,t('Separate values with commas.')+' · dry,wet · true,false · 0,1,2');
@@ -362,8 +491,10 @@ function open({main,dialog,pr,o,old,el,button,field,combo,check,status,catalog,a
   (v.states??=[]).push({id:nextState(),values:'dry,wet'});states();stateChoices();permutations();redraw();
  },'flat');
  const variantRows=el(variants,'div','');
+ const stateList=()=>[...B.placementStates(v),...(v.states||[])];
  const addVariant=button(variants,'+ '+t('Variants'),()=>{
-  const s=v.states[0];
+  const list=stateList();
+  const s=list.find(x=>x.id==='minecraft:vertical_half')||list[0];
   (v.permutations??=[]).push({state:s.id,value:String(B.values(s.values).at(-1)),texture:'gold_block'});
   permutations();redraw();
  },'flat');
@@ -386,17 +517,19 @@ function open({main,dialog,pr,o,old,el,button,field,combo,check,status,catalog,a
   });
  }
  function permutations(){
-  addVariant.disabled=!v.states?.length;
+  const list=stateList();
+  addVariant.disabled=!list.length;
   entries(variantRows,'permutations',permutations,(p,row)=>{
    const pair=columns(p);
-   const current=v.states?.find(s=>s.id===row.state);
-   const all=v.states?.map(s=>s.id)||[];
-   choices(pair,t('States'),all,row.state,x=>{
-    row.state=x;row.value=String(B.values(v.states.find(s=>s.id===x).values)[0]);permutations();redraw();
-   });
+   const current=list.find(s=>s.id===row.state);
+   combo(pair,t('States'),list.map(s=>({id:s.id,label:stateLabel(s.id)})),row.state,x=>{
+    try{row.value=String(B.values(list.find(s=>s.id===x).values)[0]);row.state=x;redraw()}
+    catch(e){status(e.message)}
+    permutations();
+   }).dataset.variantState='';
    let options=[];
    try{options=B.values(current?.values).map(String)}catch{}
-   choices(pair,t('Values'),options,row.value,x=>{row.value=x;redraw()});
+   choices(pair,t('Values'),options,row.value,x=>{row.value=x;redraw()}).dataset.variantValue='';
    combo(p,tr('Apariencia'),[{id:'',label:'—'},...textureOptions()],row.texture||'',x=>{row.texture=x;redraw()});
    const overrides=columns(p);
    num(overrides,tr('Luz emitida'),row.light??'',0,15,1,x=>Number.isNaN(x)?delete row.light:row.light=x);
@@ -404,18 +537,38 @@ function open({main,dialog,pr,o,old,el,button,field,combo,check,status,catalog,a
   });
  }
  const currentState=Object.create(null);
+ function stateLabel(id){
+  return ({
+   'minecraft:cardinal_direction':t('4 directions'),
+   'minecraft:sixteen_way_rotation':t('16 directions'),
+   'minecraft:vertical_half':t('Top or bottom half'),
+   'minecraft:block_face':t('Placement face')
+  })[id]||id;
+ }
  function stateChoices(){
   statePane.replaceChildren();
-  const list=[...(v.states||[])];
-  if(v.orientation)list.unshift({id:'minecraft:cardinal_direction',values:'north,east,south,west'});
+  const list=stateList();
+  for(const id of Object.keys(currentState))if(!list.some(s=>s.id===id))delete currentState[id];
   if(list.length){
+   hint(statePane,t('Preview only'));
    const grid=columns(statePane);
+   grid.style.alignItems='end';
+   let count=1;
    for(const {id,values:raw} of list){
     let options;
     try{options=B.values(raw).map(String)}catch{continue}
+    count*=options.length;
     if(!options.includes(currentState[id]))currentState[id]=options[0];
-    choices(grid,id,options,currentState[id],x=>{currentState[id]=x;preview.state(currentState)});
+    const entries=values(options);
+    if(id==='minecraft:sixteen_way_rotation')entries.forEach((row,i)=>{
+     row.label+=' · '+(globalThis.BridgeLocale?.number?.(String(i*22.5))??i*22.5)+'°'+(i%4?'':' · '+t(['south','west','north','east'][i/4]));
+    });
+    const pick=combo(grid,stateLabel(id),entries,currentState[id],x=>{currentState[id]=x;preview.state(currentState)});
+    pick.dataset.previewState=id;pick.title=id;
    }
+   const total=hint(statePane,t('States')+' · '+count+' / 65536');
+   total.dataset.combinations=String(count);
+   if(count>65536)total.className='warning';
   }
   preview.state(currentState);
  }
@@ -563,7 +716,7 @@ function open({main,dialog,pr,o,old,el,button,field,combo,check,status,catalog,a
  }
  function refreshSlots(){
   const keys=new Set(['*',...B.directions,...Object.keys(v.faces||{})]);
-  const source=assets.geometry.get(v.geometry);
+  const source=v.slab?B.slabGeometry(o)['minecraft:geometry'][0]:assets.geometry.get(v.geometry);
   if(source)for(const f of BlockPreview.mesh(source))if(/^[a-zA-Z0-9_][a-zA-Z0-9_.:-]*$/.test(f.key)&&
     !['__proto__','constructor','prototype'].includes(f.key))keys.add(f.key);
   face.replaceChildren();
@@ -618,6 +771,7 @@ function open({main,dialog,pr,o,old,el,button,field,combo,check,status,catalog,a
   if(document.activeElement!==geoId&&host.getRootNode().activeElement!==geoId)geoId.value=v.geometry||B.full;
   if([...model.options].some(option=>option.value===(v.geometry||B.full)))model.value=v.geometry||B.full;
   renderAdvanced.value=render.value;
+  refreshPlacement();
   preview.request();
   clearTimeout(timer);
   if(codePanel.open)timer=setTimeout(()=>{
@@ -635,7 +789,16 @@ function open({main,dialog,pr,o,old,el,button,field,combo,check,status,catalog,a
    if(!o.name){setMode(false);name.focus();throw Error(tr('Escribe el nombre de tu creación.'))}
    if(!o.slug&&!manual){o.slug=autoId(o.name);idInput.value=o.slug}
    if(!F.valid(o.namespace)||!F.valid(o.slug)){setMode(false);ids.open=true}
-   if(v.culling_shape&&(!v.culling||!v.geometry||v.geometry===B.full))throw Error('culling_shape · '+t('Requires')+' culling + geometry.*');
+   if(v.slab&&!old?.visual?.slab&&assets.geometry.has(B.slabId(blockId())))
+    throw Error(tr('Ya existe ')+B.slabId(blockId())+tr('. Cambia el nombre o el ID para conservarlo.'));
+   if(v.culling_shape&&(!v.culling||!v.slab&&(!v.geometry||v.geometry===B.full)))throw Error('culling_shape · '+t('Requires')+' culling + geometry.*');
+   if(v.raiseTop&&!v.slab){
+    const points=BlockPreview.mesh(assets.geometry.get(v.geometry)).flatMap(f=>f.points);
+    if(!points.length||points.some(([,y])=>!Number.isFinite(y)||y<0||y>8)||
+      [v.collision,v.selection].some(b=>b!==false&&!(b?.origin?.[1]+b?.size?.[1]<=8))){
+     orient.open=true;raise.focus();throw Error(t('Keep both boxes and the model within the bottom 8 units before raising them.'));
+    }
+   }
    if(JSON.stringify(o).length>60000)throw Error(t('Check settings')+' · 60000');
   },
   destroy(){
@@ -643,5 +806,5 @@ function open({main,dialog,pr,o,old,el,button,field,combo,check,status,catalog,a
   }
  };
 }
-globalThis.BlockVisual={open,summary,label:text};
+globalThis.BlockVisual={open,summary,label:text,inventory};
 })();

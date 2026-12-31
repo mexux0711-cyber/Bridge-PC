@@ -31,7 +31,7 @@ def check_desktop(setup,portable):
         print(len(files),'Windows files match, installer adds Uninstall.exe')
 
 def verify(archive,prefix):
-    common=['custom-block','custom-block-ui','custom-guide','custom-ast','assets/ts.worker-84318135','script-detect','code-rescue','block-visual','block-preview','blocks','block-review','block-assist','template-ui','template-model','creator-ui','creation-files','art-files','pixel-art','workshop','live-sync','live-state','live-ui','live-compile','bedrock-rules','definitions','content-log','quality-core','quality-ui','script-diagnostics',
+    common=['custom-block','custom-block-ui','custom-guide','custom-ast','assets/ts.worker-84318135','script-detect','code-rescue','placement-source','block-visual','block-preview','blocks','block-review','block-assist','template-ui','template-model','creator-ui','creation-files','art-files','pixel-art','workshop','live-sync','live-state','live-ui','live-compile','bedrock-rules','definitions','content-log','quality-core','quality-ui','script-diagnostics',
             'script-worker','script-journal','script-files','pack-rules','validate','compat','assets/jsoncParser-9d3282e2']
     common+=['entity']+['entity-designer','animation-editor','animation-keys','animation-timeline','entity-clips','entity-strings','entity-rules','entity-resources','entity-view','entity-project','entity-paint','entity-editor','entity-panels','entity-measure', 'library-core', 'library-core-graph', 'library-core-plan', 'library-store', 'library-ui', 'entity-ai-machine', 'entity-ai-model', 'entity-ai-output', 'entity-ai-runtime', 'entity-ai-ui', 'entity-ai-ui-canvas', 'entity-ai-ui-inspector', 'entity-ai-ui-test', 'entity-ai-ui-tools', 'library-ai']
     result=[]
@@ -59,7 +59,7 @@ def verify(archive,prefix):
         subprocess.run(['node','quality/write-queue.cjs',main],check=True,timeout=60)
         subprocess.run(['node','quality/live-test.cjs',temp],check=True,timeout=60)
         for test in ['quality/custom-support.mjs','quality/custom-ast-test.mjs','quality/custom-block-test.mjs','quality/custom-dist.mjs','quality/custom-guide-test.mjs',
-                     'quality/block-review.mjs','quality/block-rules.mjs','quality/test.mjs','quality/definitions-test.cjs',
+                     'quality/placement-source.mjs','quality/block-review.mjs','quality/block-rules.mjs','quality/test.mjs','quality/definitions-test.cjs',
                      'v3/entity-loading-test.mjs','v3/entity-client-test.mjs','v3/entity-existing-test.mjs','v3/entity-view-test.cjs','v3/animation-keys-test.mjs',
                      'v3/entity-strings-test.cjs','v3/entity-rules-test.cjs','v3/entity-resources-test.cjs']:
             result.append(subprocess.check_output(['node',test,temp],timeout=60))

@@ -25,6 +25,52 @@ assert(b.every(x=>x.severity==='error'&&x.fix.value===1));
 const block=(components,format_version='1.26.50',permutations=[])=>({format_version,[root]:{components,permutations}});
 const geom={[g]:cube},materials={[m]:{'*':{texture:'stone',render_method:'opaque'}}};
 const both={...geom,...materials};
+
+// Native placement diagnostics and span edits are versioned per document.
+{
+ const d='minecraft:placement_direction',pos='minecraft:placement_position',card='minecraft:cardinal_direction',
+  n='minecraft:sixteen_way_rotation',h='minecraft:vertical_half',multi='minecraft:multi_block',link='n_way_visual_rotation';
+ const enable=(...states)=>({enabled_states:states});
+ const visual={[g]:{identifier:'geometry.probe',[link]:{y:n}},...materials};
+ const state=(value,t)=>"query.block_state( '"+value+"' ) == "+t;
+ const doc=(traits={},condition=state(h,"'top'"),components=visual,v='1.26.40')=>({
+  format_version:v,[root]:{description:{identifier:'test:block',traits},components,permutations:[{condition,components:{}}]}});
+ const ok={[d]:enable(n),[pos]:enable(h,'minecraft:block_face')};
+ const codes=x=>inspect(x).filter(r=>r.code.startsWith('block.placement.')).map(r=>r.code.split('.').pop());
+ for(const version of ['1.26.40','1.26.50','1.26.60','1.26.70']){
+  for(const condition of [state(h,"'top'"),state(h,"'bottom'"),state(h,'variable.result'),
+    'q.block_state("minecraft:vertical_half")== "bottom"',state(n,'15'),state(n,'0'),state(n,'16 - 1')])
+   assert.deepEqual(codes(doc(ok,condition,visual,version)),[]);
+  for(const [name,value] of [[n,'16'],[n,"'3'"],[h,"'upper'"],[h,'0']])
+   assert.deepEqual(codes(doc(ok,state(name,value),visual,version)),['value']);
+  const multiOnly={[multi]:{direction:'up',...enable('minecraft:multi_block_part')}};
+  assert.deepEqual(codes(doc({...multiOnly,[pos]:enable(h)},'',both,version)),['multi_trait']);
+  assert.deepEqual(codes(doc({...multiOnly,[d]:enable(n)},'',both,version)),['multi_direction']);
+  assert.deepEqual(codes(doc({...multiOnly,[d]:enable(card)},'',{...visual,[g]:{identifier:'geometry.probe',[link]:{y:card}}},version)),['multi_visual']);
+  assert.deepEqual(codes(doc({...multiOnly,[d]:enable(card)},'',both,version)),[]);
+ }
+ assert.deepEqual(codes(doc(ok,'',visual,'1.26.30')),['rotation_format']);
+ assert.deepEqual(codes(doc({[pos]:enable(h)},state(h,"'bottom'"),both,'1.20.20')),[]);
+ const suggestions=SuperiorBedrock.placementValues;
+ assert.deepEqual(suggestions(doc(ok),state(h,'')),["'bottom'","'top'"]);
+ assert.deepEqual(suggestions(doc(ok),state(n,'')),Array.from({length:16},(_,i)=>String(i)));
+ assert.deepEqual(suggestions(doc(ok,'',visual,'1.26.30'),state(n,'')),[]);
+ assert.deepEqual(suggestions(doc(),state(h,'')),[]);
+ const duplicate=doc(ok);
+ duplicate[root].permutations[0].components=visual;
+ for(const input of [doc(),doc({[d]:enable(h)},state(h,"'top'"),both),doc(ok,state(h,"'upper'")),
+    doc({[pos]:enable('minecraft:block_face'),[d]:enable(n)}),duplicate]){
+  const text=JSON.stringify(input,null,2).replace('"description"','/* keep */ "description"').replaceAll('\n','\r\n');
+  const ctx=context([[p,text]]);
+  const rows=(await analyze(ctx,{scripts:false})).results.filter(r=>r.code.startsWith('block.placement.'));
+  assert.ok(rows.some(row=>row.edit),rows.map(r=>r.code));
+  const changed=plan(ctx.files,rows)[0].text;
+  assert.equal(ctx.files.get(p),text);
+  assert(changed.includes('/* keep */')&&changed.includes('\r\n'));
+  assert.deepEqual(codes(parse(changed).doc),[]);
+ }
+ console.log('Placement states, literal Molang, independent multi-block restrictions, suggestions and JSONC previews passed.');
+}
 for (const key of ['minecraft:item_visual','minecraft:embedded_visual']) {
  const nested={[key]:{geometry:cube,material_instances:{'*':{texture:'stone',[ao]:true}}}};
  const issue=inspect(block(nested)).find(i=>i.code===shadow);

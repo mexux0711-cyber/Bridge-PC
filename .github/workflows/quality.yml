@@ -54,6 +54,7 @@ jobs:
           node quality/write-queue.cjs
           node quality/block-rules.mjs
           node quality/block-visual.cjs
+          node quality/placement-source.mjs
           node v3/art-tests.cjs
           node v3/template-model-test.cjs
           node changes/block-worker.cjs

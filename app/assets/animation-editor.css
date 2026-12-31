@@ -20,6 +20,9 @@
 .ak-open .ed-top :is([data-motion=sheet],[data-motion=bones]){display:none}
 .ak-open .ak-group,.ak-open .ak-bar,.ak-open .ak-switch{display:flex;align-items:center;gap:5px}
 .ak-open .ak-group{flex-wrap:wrap;margin:8px 0}
+.ak-open .ak-inspect{min-width:0;margin:6px 0}
+.ak-open .ak-inspect select{width:100%;min-width:0;max-width:100%;font-variant-numeric:tabular-nums}
+.ak-open .ak-inspect code{display:block;white-space:normal;overflow-wrap:anywhere;margin:4px 0}
 .ak-open .ak-group button,.ak-open .ak-group .ak-field{flex:1;min-width:0}
 .ak-open .ak-group button{font-size:13px;padding:6px 5px;word-break:normal}
 .ak-open button[data-motion]:not(.primary,.ak-key,.ak-label){border:1px solid var(--line);background:var(--surface)}

@@ -1,4 +1,4 @@
-"""Windows x64 native smoke for the Beta 1 r14 portable package.
+"""Windows x64 native smoke for the Beta 1 r15 portable package.
 
 Run python -B desktop/checks/entity-webview.py --sha256 ZIP_SHA256 [--portable PATH].
 Requires Python 3.9+, a matching desktop host checkout, .NET Framework 4.x csc,
@@ -15,15 +15,15 @@ qa.mkdir(parents=True,exist_ok=True)
 assert not os.getenv('WEBVIEW2_USER_DATA_FOLDER'), 'A custom profile is not allowed'
 desktop=repo/'desktop'
 options=argparse.ArgumentParser()
-options.add_argument('--portable',type=Path,default=repo/'build/desktop/SuperiorBridge-0.1.0-beta.1-win-x64-r14-portable.zip')
-options.add_argument('--sha256',required=True,help='Expected digest of the r14 portable ZIP')
+options.add_argument('--portable',type=Path,default=repo/'build/desktop/SuperiorBridge-0.1.0-beta.1-win-x64-r15-portable.zip')
+options.add_argument('--sha256',required=True,help='Expected digest of the r15 portable ZIP')
 args=options.parse_args()
 archive=args.portable.resolve(strict=True)
 def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 signature=sha256(archive)
 assert signature==args.sha256.lower(),signature
-trial=qa/('webview-r14-'+uuid.uuid4().hex[:10])
+trial=qa/('webview-r15-'+uuid.uuid4().hex[:10])
 trial.mkdir()
 print('Test folder',trial,flush=True)
 dist=trial/'app'

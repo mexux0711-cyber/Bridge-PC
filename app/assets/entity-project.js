@@ -1,7 +1,7 @@
 // Superior Bridge · IMe and Hirxs · GPL-3.0
 // Canonical paths are relative to the two packs. Only the journal sees actual paths.
 import {parse} from './quality-core.js';
-import {propose,assertScope,reviewClip,snapshotClips,verifyClips} from './entity-clips.js';
+import {propose,assertScope,reviewClip,snapshotClips,verifyClips,checkAction,actionIssue,motions} from './entity-clips.js';
 export {clipImpact,clipTarget} from './entity-clips.js';
 const F=ScriptFiles,J=EntityJournal,R=SuperiorEntityRules,A=SuperiorEntityResources,t=SBEntities.text;
 const bp='minecraft:entity',rp='minecraft:client_entity',meta='entity-designer';
@@ -351,7 +351,7 @@ export async function importFiles(c,files,{kind='mixed',signal,progress=()=>{},s
  return result;
 }
 
-const slots=['idle','walk','run','attack','hurt','death','fly','swim','sit','custom'];
+const slots=motions.map(([key])=>key);
 
 export function missingBones(c,m,key){
  const geo=modelFor(c,m);
@@ -364,7 +364,9 @@ export function missingBones(c,m,key){
 export function bindings(m){
  return m.imports??={sources:{},manual:{},choices:{},textures:[],clips:[]};
 }
-export function assign(m,slot,value){
+export function assign(m,slot,value,c,before){
+ if(slots.includes(slot)&&value)checkAction(c,m,slot,value);
+ before?.();
  const state=bindings(m);
  state.manual[slot]=true;
  delete state.choices[slot];
@@ -443,7 +445,7 @@ export function associate(c,m,result={},previous=null){
    return (clients.some(d=>d.animations?.[slot]===id)?16:0)+(!builtIn&&!missingBones(c,m,id).length?8:0)+
     (!builtIn&&keys.has(CreationFiles.slug(name))?4:0)+(!builtIn&&keys.has(file(path))?2:0)+(name===m.slug?1:0);
   });
-  if(clip){m.animationSlots[slot]=clip;delete choices[slot]}
+  if(clip&&actionIssue(c,m,slot,clip)?.level!=='error'){m.animationSlots[slot]=clip;delete choices[slot]}
   else choices[slot]=opts;
  }
 }
@@ -509,7 +511,7 @@ export function stageClip(c,m,input){
    }
    c.clips.set(id,{path,value:doc.animations[id]});
   }
-  if(bind)assign(m,slot,id);
+  if(bind)assign(m,slot,id,c);
  }
  return {id,path,changed:changed||bind};
 }
@@ -774,6 +776,8 @@ export function inspect(c,m,previous){
  const issues=R.issues(m,target,{preserveVersion:!!previous}).slice();
  const warn=(en,es)=>issues.push({level:'warning',message:[en,es]});
  const error=(en,es)=>issues.push({level:'error',message:[en,es]});
+ const binding=actionIssue(c,m);
+ if(binding)issues.push(binding);
  if(m.effects.interaction&&(m.effects.interaction.sound||m.effects.interaction.particle)&&!m.interact)
   error('Enable item interaction before adding its effect.','Activa la interacción con objetos antes de añadir su efecto.');
  if(Object.keys(m.imports?.choices||{}).length)error('Choose the matching resources before saving.','Elige los recursos correspondientes antes de guardar.');
@@ -1027,7 +1031,10 @@ export function prepare(c,m,previous){
  }
  return {changes,issues,log,id,path};
 }
-const clipGuards=new WeakSet();
+// Retain immutable text references to the actual reviewed outputs. A caller
+// may append a template row, but may not replace the reviewed RP bindings.
+const clipGuards=new WeakMap();
+const motionRows=rows=>rows.filter(r=>/^RP\/(?:entity|animations|animation_controllers)\//.test(r.label));
 export async function plan(c,m,previous,paintBytes){
  const result=prepare(c,m,previous),{changes,id,path}=result;
  if(m.texture==='@paint'){
@@ -1060,8 +1067,8 @@ export async function plan(c,m,previous,paintBytes){
  }
  if(!rows.length)fail('No changes to save.','No hay cambios para guardar.');
  if(guard)behaviorGuards.set(rows[0],guard);
- if([...changes.keys()].some(p=>p.startsWith('RP/animations/'))||
-   previous&&!equal(m.animationSlots,previous.m.animationSlots))clipGuards.add(rows[0]);
+ const outputs=motionRows(rows);
+ if(outputs.length)clipGuards.set(rows[0],outputs.map(({path,label,text})=>({path,label,text})));
  return {...result,rows};
 }
 export async function commit(c,rows){
@@ -1074,10 +1081,17 @@ export async function commit(c,rows){
   for(const [p,raw] of guard.inputs)if(!J.same(await J.current(c.pr,p),raw))conflict(p);
   if(c.pr.app&&(c.pr.app.project!==c.pr||c.pr.app.isNoProjectSelected))conflict(c.pr.name);
  }
- if(clipGuards.has(rows[0]))await verifyClips(c);
+ const clips=clipGuards.get(rows[0]);
+ if(clips||motionRows(rows).length){
+  await verifyClips(c);
+  const next=motionRows(rows);
+  if(!clips||next.length!==clips.length||clips.some(({path,label,text},i)=>
+    next[i].path!==path||next[i].label!==label||next[i].text!==text))conflict(c.rp);
+ }
  return J.commit(c.pr,{files:c.files,dirs:c.dirs,roots:[c.bp,c.rp,meta]},rows,rows.map(r=>r.path));
 }
 export function templateRow(c,m,title){
+ checkAction(null,m);
  for(const f of R.fields)if(f.dimension&&!R.dimension(f.key,m[f.key]).valid)
   fail('Review the collision size and scale.','Revisa la colisión y la escala.',f.key);
  const slug=CreationFiles.slug(title),path=meta+'/template-'+slug+'.json';

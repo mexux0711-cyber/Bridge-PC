@@ -182,6 +182,11 @@ async function scan(s,target=''){
    const more=add(card,'details');
    add(more,'summary',t('Detalles')+' · '+(item.version||'')+' · '+item.code);
    for(const msg of [item.cause,item.consequence,item.solution,item.details])if(msg)add(more,'p',String(msg));
+   if(item.placementExample&&!item.edit){
+    const example=add(more,'details');
+    add(example,'summary',lang('Example to review in code','Ejemplo para revisar en el código'));
+    add(example,'pre',JSON.stringify(item.placementExample,null,2)).style.whiteSpace='pre-wrap';
+   }
    if(/^https:\/\/(learn\.microsoft\.com|www\.minecraft\.net|github\.com)\//.test(item.url)){
     const a=add(more,'a',t('Más información'));a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';
    }

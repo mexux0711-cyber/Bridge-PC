@@ -47,7 +47,7 @@ export function mount(ctx){
  const stateTrack=()=>K.track(s.clip,s.bone,s.channel);
  const current=()=>K.at(stateTrack(),s.time);
  const findTemp=()=>s.temporary.find(p=>p.channel===s.channel&&p.bone===s.bone);
- const value=()=>findTemp()?.value||evaluate(s.clip,s.bone,s.channel,s.time,s.side);
+ const value=()=>findTemp()?.value.slice()||evaluate(s.clip,s.bone,s.channel,s.time,s.side);
  const previousNodes=[top,foot].map(p=>{const f=document.createDocumentFragment();f.append(...p.childNodes);return f});
  rail.replaceChildren();props.replaceChildren();
  const oldClass=dlg.className;dlg.classList.remove('ed-small','ed-full');dlg.classList.add('ak-open');
@@ -58,6 +58,7 @@ export function mount(ctx){
  const status=(msg='',error=false)=>{info.textContent=msg;info.classList.toggle('warning',error)};
  function problem(e){
   const message={locked:t('A selected key uses custom data. Open the file in code.','Una clave seleccionada usa datos personalizados. Abre el archivo en código.'),
+   overlap:t('Two keys would land at the same time. Move them separately.','Dos claves coincidirían en el mismo instante. Muévelas por separado.'),
    outside:t('The selection falls outside the clip. Increase the duration first.','La selección queda fuera de la animación. Aumenta primero la duración.')}[e.message];
   status(message||(e.entity?e.message:t('Check the selection and destination.','Revisa la selección y el destino.')),true);
   if(!message&&!e.entity)console.error(e);
@@ -135,6 +136,26 @@ export function mount(ctx){
  const fine=toggle(options,t('Fine','Precisión'),'fine',v=>{s.fine=v;scene()});
  const side=select(options,'side',t('Key side','Lado de clave'),[['pre',t('Before','Antes')],['post',t('After','Después')]],v=>{s.side=findTemp()?.side??v;refresh()});
  const locked=hint(props,'');
+ const inspect=el(props,'div','','ak-inspect');
+ const inspectTitle=t('Nearby keys · choose one to edit','Claves cercanas · elige una para editar');
+ hint(inspect,inspectTitle);
+ const nearby=select(inspect,'nearby',inspectTitle,[],v=>{
+  if(v)choose(s.bone,s.channel,{bone:s.bone,channel:s.channel,time:Number(v)});
+  showNearby();
+ });
+ const exact=el(inspect,'code','','ed-code');
+ function showNearby(){
+  const keys=stateTrack().keys;
+  const matches=keys.length>1&&!s.running?keys.filter(k=>line.coincident(k.time,s.time)):[];
+  inspect.hidden=matches.length<2;
+  nearby.replaceChildren();
+  if(inspect.hidden)return;
+  const now=current();
+  if(!now)nearby.add(new Option('—',''));
+  for(const k of matches)nearby.add(new Option(k.label+' s · '+JSON.stringify(k.value),k.label));
+  nearby.value=now?.label??'';
+  exact.textContent=now?nearby.selectedOptions[0].textContent:'';
+ }
  const buttons=group(props);
  const add=btn(buttons,'','add',()=>writeOne(value()));add.classList.add('primary');
  const auto=toggle(buttons,t('Auto key','Crear claves al mover'),'auto',v=>{s.auto=v;schedule()});
@@ -171,7 +192,7 @@ export function mount(ctx){
  hint(props,t('Isolated preview. Minecraft controls blending, timing and effects.','Vista aislada. Minecraft controla la mezcla, el reloj y los efectos.'));
  const use=select(actionbar,'use',t('Use for','Usar en'),[['',t('Save unassigned','Guardar sin asignar')],...slots.map(([v,en,es])=>[v,t(en,es)])],v=>{s.slot=v;schedule()});
  const save=btn(actionbar,t('Review & save','Revisar y guardar'),'review',review);save.className='primary';
- line=timeline(bottom,{el,t,btn,field,toggle,select,seek,choose,move,channelName,command,state:s,resize});
+ line=timeline(bottom,{el,t,btn,field,toggle,select,seek,choose,move,channelName,command,state:s,resize,showNearby});
 
  function scene(extra={}){
   const edit={bone:s.bone,channel:s.channel,axis:s.axis,fine:s.fine,side:s.side,
@@ -192,12 +213,15 @@ export function mount(ctx){
   add.textContent=add.title=k?t('Replace key','Reemplazar clave'):t('Add key','Añadir clave');
   add.setAttribute('aria-label',add.title);add.disabled=resetKey.disabled=resetPose.disabled=!enabled;
   locked.textContent=!actual.has(s.bone.toLowerCase())?t('Missing bone in this model.','Falta el hueso en este modelo.'):
+   tr.reason==='relative'?t('This bone rotates relative to the entity. Edit its rotation in code. Position and scale are separate.','Este hueso gira respecto a la entidad. Edita la rotación en código. La posición y la escala son independientes.'):
    tr.reason||tr.mixed?t('Custom track. Only supported numeric keys can change. Preview is approximate.','Pista personalizada. Solo se editan claves numéricas compatibles. La vista es aproximada.'):'';
+  showNearby();
   locked.hidden=!locked.textContent;pending.hidden=!s.temporary.length;
   prev.disabled=!undo.length;next.disabled=!redo.length;
  }
  function onTime(time,running){
   if(disposed||drag)return;
+  if(running||s.running!==running||s.time!==time)line.resetFrames();
   const changed=s.running!==running;s.time=time;s.running=running;
   line.positionCursor(true);
   if(changed&&!running)scene();
@@ -230,7 +254,7 @@ export function mount(ctx){
    Object.keys(s.clip).some(k=>!['bones','animation_length','loop'].includes(k))&&t('Extra clip data is preserved. Preview uses clip seconds.','Los datos adicionales se conservan. La vista usa segundos de la animación.')
   ].filter(Boolean).join(' ');
   warning.hidden=!warning.textContent;
-  treeView();guideView();updateValues();line.refresh();scene();
+  treeView();guideView();line.refresh();updateValues();scene();
   if(!failed)status(s.temporary.length?t('Temporary pose','Pose temporal'):s.bone+'  ·  '+channelName(s.channel));
  }
  function selectPoint(point,multi=false){
@@ -240,16 +264,19 @@ export function mount(ctx){
  }
  function choose(bone,channel,point,multi=false){
   if(point&&!K.same(point.time,s.time)&&!leaveTemp())return;
+  line.resetFrames();
   s.picked=true;s.running=false;s.bone=nameFor(bone);s.channel=channel;s.side=findTemp()?.side??'post';
   if(point){s.time=point.time;selectPoint(point,multi)}else s.selected.clear();
   dlg.classList.remove('ak-tree','ak-fold');failed=false;refresh();
  }
- function seek(time,follow=true){
+ function seek(time,follow=true,frame=false){
   if(!Number.isFinite(time)||!leaveTemp()){line.positionCursor();return}
+  if(!frame)line.resetFrames();
   s.time=Math.max(0,Math.min(s.length,time));s.running=false;s.side='post';s.selected.clear();
   const k=current();
   if(k)selectPoint({bone:s.bone,channel:s.channel,time:k.time});
   scene();line.positionCursor(follow);line.highlight();updateValues();failed=false;
+  return true;
  }
  function leaveTemp(){
   if(!s.temporary.length)return true;
@@ -259,12 +286,14 @@ export function mount(ctx){
  function revision(){return {clip:s.clip,bone:s.bone,channel:s.channel,time:s.time,side:s.side,loop:s.loop}}
  function apply(data,selection=[],time=s.time){
   if(data===s.clip)return;
+  if(time!==s.time||data.animation_length!==s.clip.animation_length)line.resetFrames();
   undo.push(revision());if(undo.length>48)undo.shift();redo.length=0;
   s.clip=data;s.running=false;s.time=time;s.selected=new Map(selection.map(p=>[K.tag(p),p]));
   failed=false;schedule();refresh();
  }
  function history(from,to){
   if(!from.length||!leaveTemp())return;
+  line.resetFrames();
   to.push(revision());Object.assign(s,from.pop());s.selected.clear();s.running=false;
   failed=false;schedule();refresh();
  }
@@ -276,6 +305,7 @@ export function mount(ctx){
   apply(data,[{bone:s.bone,channel:s.channel,time:stamp}]);
  }
  function changeValue(v){
+  if(!canEdit())return;
   if(s.auto&&!s.temporary.length)writeOne(v);
   else{
    const prior=findTemp();
@@ -329,21 +359,22 @@ export function mount(ctx){
    apply({...K.transfer(s.clip,out,[],s.length).clip,animation_length:n});
   }else apply({...s.clip,animation_length:n});
  }
- function paste(remove,items){
+ function paste(remove,items,anchor){
   let result=K.transfer(s.clip,remove,items,s.length);
   if(result.collisions.length){
-   const changes=result.collisions.slice(0,6).map(({item,prior})=>item.bone+' · '+channelName(item.channel)+' · '+item.time+' s\n'+JSON.stringify(prior)+' → '+JSON.stringify(item.value)).join('\n');
+   const changes=result.collisions.map(({item,label,prior})=>item.bone+' · '+channelName(item.channel)+' · '+label+' s\n'+JSON.stringify(prior)+' → '+JSON.stringify(item.value)).join('\n');
    if(!confirm(t('Replace occupied keys?','¿Reemplazar las claves ocupadas?')+' ('+result.collisions.length+')\n'+changes))return;
    result=K.transfer(s.clip,remove,items,s.length,true);
   }
-  apply(result.clip,items,items.length?items[0].time:s.time);
+  line.resetFrames();
+  apply(result.clip,items,anchor??items[0]?.time??s.time);
  }
- function move(point,delta){
+ function move(point,destination){
   attempt(()=>{
    if(!leaveTemp())return;
    const pts=s.selected.has(K.tag(point))?[...s.selected.values()]:[point];
    const source=K.read(s.clip,pts);
-   paste(pts,source.map(p=>({...p,time:K.instant(p.time+delta)})));
+   paste(pts,source.map(p=>({...p,time:K.translate(p.time,point.time,destination,s.fps)})),destination);
   });
  }
  function command(id,v){
@@ -352,6 +383,7 @@ export function mount(ctx){
    if(id==='loop'){s.loop=v;viewer.update({loop:v});return}
    if(!leaveTemp())return;
    if(id==='restart'||id==='play'){
+    line.resetFrames();s.selected.clear();line.highlight();
     if(id==='restart'||s.time>=s.length)s.time=0;
     s.running=id==='restart'||!s.running;s.side='post';scene();line.positionCursor(true);updateValues();return;
    }
@@ -368,12 +400,12 @@ export function mount(ctx){
    if(id==='paste'){
     if(!clipboard.length)return status(t('Copy keys first.','Primero copia claves.'),true);
     const start=Math.min(...clipboard.map(x=>x.time));
-    paste([],clipboard.map(p=>({...p,time:K.instant(s.time+p.time-start)})));return;
+    paste([],clipboard.map(p=>({...p,time:K.translate(p.time,start,s.time,s.fps)})),s.time);return;
    }
    if(!points.length)return status(t('Select a diamond first.','Selecciona primero un rombo.'),true);
    const source=K.read(s.clip,points);
    if(id==='copy'){clipboard=source;status(t('Copied','Copiadas')+' · '+points.length)}
-   if(id==='duplicate')paste([],source.map(p=>({...p,time:K.instant(p.time+1/(s.fps||20))})));
+   if(id==='duplicate')paste([],source.map(p=>({...p,time:K.frameTime(p.time,1,s.fps||20)})));
    if(id==='delete')paste(points,[]);
   });
  }

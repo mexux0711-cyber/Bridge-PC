@@ -3,12 +3,8 @@
 // project. A preview never writes to either pack.
 import {animationFor,assign,missingBones,readBytes,image,importLimits} from './entity-project.js';
 
-export const motions=[
- ['idle','Idle','Reposo'],['walk','Walk','Caminar'],['run','Run','Correr'],
- ['attack','Attack','Atacar'],['hurt','Hurt','Herido'],['death','Death','Muerte'],
- ['fly','Fly','Volar'],['swim','Swim','Nadar'],['sit','Sit','Sentarse'],
- ['custom','Custom overlay','Animación superpuesta']
-];
+import {motions} from './entity-clips.js';
+export {motions};
 const events=[
  ['spawn','Spawn','Aparición'],['movement','Movement','Movimiento'],['idle','Idle','Reposo'],
  ['attack','Attack','Ataque'],['hurt','Hurt','Daño'],['death','Death','Muerte'],
@@ -84,7 +80,9 @@ export function animation(ctx){
    if(candidates)choices.unshift(['?',t('Choose a match','Elige una opción')],...candidates.map(id=>[id,id]));
    const input=select(card,slot,label,choices,candidates?'?':current,value=>{
     if(value==='?')return;
-    remember();assign(m,slot,value);render(true);play(slot);
+    try{assign(m,slot,value,c,remember)}
+    catch(error){input.value=candidates?'?':current;throw error}
+    render(true);play(slot);
    });
    if(candidates)input.options[0].disabled=true;
    if(!current)continue;

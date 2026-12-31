@@ -82,6 +82,8 @@ function output(kind,o){
   const data=BedrockBasics[kind].build(options);
   if(o.art){MobileArt.validate(o,kind);ArtFiles.apply(kind,options,data)}
   raw={['BP/'+kind+'s/'+o.slug+'.json']:data};
+  if(kind==='block'&&o.visual?.slab)
+   raw['RP/models/blocks/sb_'+o.namespace+'_'+o.slug+'_slab.geo.json']=BedrockBasics.block.slabGeometry(options);
  }
  // Validate the generated document at its declared format before any preview
  // or write. Older cards must still reproduce their original file bytes.
@@ -104,6 +106,12 @@ function matchesGenerated(kind,options,actual,expected){
 async function getManifest(pr,key){
  const path=root(pr,key);if(!path)fail(tr('Falta el paquete de ')+(key==='BP'?tr('comportamiento'):tr('recursos'))+tr('. Puedes empezar con un proyecto rápido.'));
  try{return await pr.fileSystem.readJSON(path+'/manifest.json')}catch{fail(tr('Revisa el manifiesto de ')+path+tr(' antes de continuar.'))}
+}
+function requireStableRotation(bp){
+ const min=bp?.header?.min_engine_version;
+ const version=Array.isArray(min)?min.join('.'):min;
+ if(!/^1\.\d+\.\d+$/.test(version)||SuperiorBedrock.compare(version,'1.26.40')<0)
+  fail((globalThis.BlockVisual?.label('16 directions')||'16')+' · '+(globalThis.BlockVisual?.label('Requires')||'≥')+' min_engine_version ≥ 1.26.40');
 }
 function packControls(m){
  if(m?.format_version!==3||!Array.isArray(m.settings))return [];
@@ -184,7 +192,9 @@ async function plan(pr,kind,o,old,inventory){
  const fs=pr.fileSystem, paths={BP:root(pr,'BP'),RP:root(pr,'RP')};
  const bp=await getManifest(pr,'BP');
  const sound=kind==='block'&&(o.visual?.sound||old?.visual?.sound);
- if(kind==='entity'||o.art||old?.art||sound)await getManifest(pr,'RP');
+ if(kind==='entity'||o.art||old?.art||sound||kind==='block'&&o.visual?.slab)await getManifest(pr,'RP');
+ if(kind==='block'&&o.visual?.orientation===16&&old?.visual?.orientation!==16)
+  requireStableRotation(bp);
  if(kind==='block'&&o.format_version&&globalThis.SuperiorBedrock?.compare&&SuperiorBedrock.compare(o.format_version,pr.config.get().targetVersion)>0)
   fail(tr('Objetivo ')+pr.config.get().targetVersion+' · format_version '+o.format_version);
  if(kind==='recipe')await MobileRecipes.validateProject(pr,o);
@@ -195,6 +205,8 @@ async function plan(pr,kind,o,old,inventory){
  const resolve=path=>path.replace(/^(BP|RP)\//,(_,k)=>paths[k]+'/');
  const id=o.namespace+':'+o.slug;
  const mainPath=resolve(Object.keys(next)[0]);
+ if(kind==='block'&&o.visual?.orientation===16&&old?.visual?.orientation!==16)
+  settingGuards.set(ops,JSON.stringify(bp));
  if(!old&&kind!=='script'){
   for(const group of kind==='entity'?['entities']:kind==='recipe'?['recipes']:['items','blocks']){
    const dir=paths.BP+'/'+group;
@@ -213,6 +225,12 @@ async function plan(pr,kind,o,old,inventory){
   const path=resolve(key), before=await read(fs,path);
   let after=next[key]??null;
   const expected=prior[key]??null;
+  if(kind==='block'&&key.startsWith('RP/')){
+   // An exported model may be referenced by another block. Never remove or
+   // replace its bytes on a card edit. A previous identical copy can be reused.
+   if(after===null||before===after)continue;
+   if(before!==null)fail(tr('Ya existe ')+path+tr('. Cambia el nombre o el ID para conservarlo.'));
+  }
   if(kind==='block'&&old&&before!==expected&&before&&expected&&after){
    // Custom parameters and permutation components live in the source file.
    // Read only the card's own delta and keep the actual bytes for undo.
@@ -370,5 +388,12 @@ async function recover(pr,freshImport=false){
  restore(pr,rows);
  return rows.length;
 }
-globalThis.CreationFiles={backupCards,cardsName,recover,target,blockTarget,root,slug,valid,quick,restore,entryPoint,settings,settingIssues,plan,commit,records,remember};
+async function matchesCard(path,text,o){
+ try{
+  const expected=Object.values(output('block',o))[0];
+  return expected===text||(await import('./custom-guide.js')).mergeCard(path,text,expected,expected)!==null;
+ }catch{return false}
+}
+function guardManifest(ops,bp){settingGuards.set(ops,JSON.stringify(bp))}
+globalThis.CreationFiles={read,guardManifest,matchesCard,requireStableRotation,backupCards,cardsName,recover,target,blockTarget,root,slug,valid,quick,restore,entryPoint,settings,settingIssues,plan,commit,records,remember};
 })();

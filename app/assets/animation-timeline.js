@@ -1,5 +1,5 @@
 // Superior Bridge · IMe and Hirxs · GPL-3.0
-import {channels,track,tag,instant,same,number} from './animation-keys.js';
+import {channels,track,tag,frameCursor,same,number} from './animation-keys.js';
 
 // Window the key buttons in both dimensions. The ruler and play head are
 // independent of playback so repainting a pose never rebuilds the tracks.
@@ -19,7 +19,8 @@ export function timeline(host,ctx){
  const multi=toggle(bar,t('Select multiple','Selección múltiple'),'multi',()=>{});
  btn(bar,'−','zoom-out',()=>zoom(.65),t('Zoom out','Alejar'));
  btn(bar,'+','zoom-in',()=>zoom(1.5),t('Zoom in','Acercar'));
- const fps=select(bar,'grid',t('Frame grid','Cuadrícula de fotogramas'),[[0,t('Free','Libre')],...[12,20,24,25,30,48,60].map(x=>[x,x+' fps'])],v=>{state.fps=Number(v);draw()});
+ const frames=frameCursor();
+ const fps=select(bar,'grid',t('Frame grid','Cuadrícula de fotogramas'),[[0,t('Free','Libre')],...[12,20,24,25,30,48,60].map(x=>[x,x+' fps'])],v=>{frames.reset();state.fps=Number(v);draw()});
  btn(bar,'−1f','frame-back',()=>step(-1),t('Previous frame','Fotograma anterior'));
  btn(bar,'+1f','frame-next',()=>step(1),t('Next frame','Fotograma siguiente'));
  for(const [id,label] of [['copy',t('Copy','Copiar')],['paste',t('Paste','Pegar')],['duplicate',t('Duplicate','Duplicar')],['delete',t('Delete','Eliminar')],['pose',t('Copy pose','Copiar pose')],['close-loop',t('First pose → end','Pose inicial → final')]])
@@ -29,8 +30,10 @@ export function timeline(host,ctx){
  const W=120,H=30;
  let tracks=[],px=100,raf=0,drag,markers=new Map(),pointer=null;
  function position(e){return Math.max(0,Math.min(state.length,(e.clientX-board.getBoundingClientRect().left-W)/px))}
- const snap=n=>state.fps?instant(Math.round(n*state.fps)/state.fps):instant(n);
- const step=d=>seek(Math.max(0,Math.min(state.length,instant(state.time+d/(state.fps||20)))));
+ const snap=n=>state.fps?Math.round(n*state.fps)/state.fps:n;
+ function step(d){
+  if(!seek(frames.step(state.time,d,state.fps||20,state.length),true,true))frames.reset();
+ }
  function jump(d){
   let best=d===1?Infinity:-Infinity;
   for(const row of tracks)if(row.bone===state.bone)for(const k of row.keys){
@@ -41,10 +44,10 @@ export function timeline(host,ctx){
  function zoom(factor){
   const anchor=state.time*px-scroll.scrollLeft;
   state.zoom=Math.max(1,Math.min(256,state.zoom*factor));
-  draw();scroll.scrollLeft=state.time*px-Math.max(0,Math.min(anchor,scroll.clientWidth-W-25));
+  draw();ctx.showNearby();scroll.scrollLeft=state.time*px-Math.max(0,Math.min(anchor,scroll.clientWidth-W-25));
  }
  function positionCursor(follow=false){
-  if(input.getRootNode().activeElement!==input)input.value=String(+state.time.toFixed(7));
+  if(input.getRootNode().activeElement!==input)input.value=String(state.running?+state.time.toFixed(7):state.time);
   cursor.style.left=W+state.time*px+'px';
   play.textContent=state.running?'Ⅱ':'▶';
   play.title=state.running?t('Pause','Pausar'):t('Play','Reproducir');play.setAttribute('aria-label',play.title);
@@ -70,7 +73,7 @@ export function timeline(host,ctx){
   ruler.replaceChildren();
   el(ruler,'b',t('Seconds','Segundos'),'ak-label');
   for(let i=Math.floor(left/major);i<=Math.ceil(right/major)&&i*major<=state.length;i++){
-   const stamp=el(ruler,'span',String(instant(i*major)));stamp.style.left=(W+i*major*px)+'px';
+   const stamp=el(ruler,'span',String(+(i*major).toPrecision(14)));stamp.style.left=(W+i*major*px)+'px';
   }
   rows.replaceChildren();markers.clear();
   const start=Math.max(0,Math.floor(scroll.scrollTop/H)-2),end=Math.min(tracks.length,start+Math.ceil(scroll.clientHeight/H)+5);
@@ -85,7 +88,7 @@ export function timeline(host,ctx){
    while(lo<hi){const mid=(lo+hi)>>1;if(keys[mid].time<left-14/px)lo=mid+1;else hi=mid}
    for(let i=lo;i<keys.length&&keys[i].time<=right+14/px;i++){
     const {time}=keys[i],point={bone,channel,time},id=tag(point);
-    const marker=btn(row,'◆','key',e=>{if(e.detail===0)choose(bone,channel,point,multi.checked||e.shiftKey)},bone+' · '+channelName(channel)+' · '+time+' s');
+    const marker=btn(row,'◆','key',e=>{if(e.detail===0)choose(bone,channel,point,multi.checked||e.shiftKey)},bone+' · '+channelName(channel)+' · '+keys[i].label+' s');
     marker.className='ak-key';marker.style.left=(W+time*px)+'px';marker.dataset.time=time;
     markers.set(id,marker);
     marker.onpointerdown=e=>{
@@ -96,14 +99,15 @@ export function timeline(host,ctx){
     marker.onpointermove=e=>{
      if(!drag||drag.pid!==e.pointerId)return;
      const dx=e.clientX-drag.x;
-     drag.dx=Math.abs(dx)<4?0:instant(snap(Math.max(0,time+dx/px))-time);
+     drag.target=Math.abs(dx)<4?time:snap(Math.max(0,time+dx/px));
+     drag.dx=drag.target-time;
      for(const [key,node] of markers)if(key===id||state.selected.has(id)&&state.selected.has(key))
       node.style.transform='translateX('+(drag.dx*px)+'px)';
     };
     marker.onpointerup=e=>{
      if(!drag||e.pointerId!==drag.pid)return;
-     const {dx,multi:extend}=drag;drag=null;
-     if(dx)move(point,dx);else choose(bone,channel,point,extend);
+     const {dx,target,multi:extend}=drag;drag=null;
+     if(dx)move(point,target);else choose(bone,channel,point,extend);
      draw();
     };
     marker.onlostpointercapture=marker.onpointercancel=cancel;
@@ -131,7 +135,7 @@ export function timeline(host,ctx){
  let oldWidth=0;
  const ro=new ResizeObserver(()=>{
   if(oldWidth!==scroll.clientWidth){oldWidth=scroll.clientWidth;bar.scrollLeft=0}
-  draw();
+  draw();ctx.showNearby();
  });ro.observe(scroll);
  function refresh(){
   tracks=[];
@@ -144,5 +148,6 @@ export function timeline(host,ctx){
   duration.textContent='/ '+state.length+' s';
   draw();
  }
- return {refresh,positionCursor,highlight,jump,step,cancel,dragging:()=>!!drag,dispose(){stop.abort();ro.disconnect();cancelAnimationFrame(raf)}};
+ return {refresh,positionCursor,highlight,jump,step,cancel,resetFrames:frames.reset,
+  coincident:(a,b)=>Math.abs(a-b)*px<1,dragging:()=>!!drag,dispose(){stop.abort();ro.disconnect();cancelAnimationFrame(raf)}};
 }

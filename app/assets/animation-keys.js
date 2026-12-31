@@ -7,8 +7,50 @@ const own=(o,k)=>Object.prototype.hasOwnProperty.call(o||{},k);
 const finite=Number.isFinite;
 export const number=s=>typeof s==='number'?s:/^[+-]?(?:\d+([.,]\d*)?|[.,]\d+)(e[+-]?\d+)?$/i.test(String(s).trim())?Number(s.trim().replace(',','.')):NaN;
 export const base=channel=>Array(3).fill(channel==='scale'?1:0);
-export const instant=t=>Number(t.toPrecision(14));
-export const same=(a,b)=>a===b||Math.abs(a-b)<=Number.EPSILON*8*Math.max(1,Math.abs(a),Math.abs(b));
+// The renderer samples numeric timestamps exactly. Only the ruler rounds for
+// display. Do not use an epsilon here: neighbouring instants may be authored.
+export const same=(a,b)=>a===b;
+// A translation is a single operation on decimal timestamps. Subtracting the
+// source and adding the target in binary can miss an occupied key by one ULP.
+function decimal(t){
+ const [mantissa,e=0]=String(t).split('e'),[whole,fraction='']=mantissa.split('.');
+ return {coefficient:BigInt(whole+fraction),power:Number(e)-fraction.length};
+}
+function offset(seconds,frames=0,fps=1){
+ const parts=seconds.map(decimal),power=Math.min(0,...parts.map(p=>p.power));
+ const ten=n=>10n**BigInt(n);
+ const sum=parts.reduce((v,p)=>v+p.coefficient*ten(p.power-power),0n);
+ // Only the frame denominator can repeat. Keep guard digits beyond the
+ // input precision, then let Number round once for the Bedrock clock.
+ const value=frames?(sum*BigInt(fps)+BigInt(frames)*ten(-power))*ten(24)/BigInt(fps):sum;
+ return Number(value+'e'+(frames?power-24:power));
+}
+const onGrid=(time,fps)=>Math.round(time*fps)/fps===time;
+export function frameTime(origin,index,fps){
+ if(!index)return origin;
+ if(onGrid(origin,fps))return (Math.round(origin*fps)+index)/fps;
+ return offset([origin],index,fps);
+}
+export function translate(time,anchor,destination,fps){
+ if(time===anchor)return destination;
+ if(anchor===destination)return time;
+ if(fps&&onGrid(anchor,fps)&&onGrid(destination,fps))
+  return frameTime(time,Math.round(destination*fps)-Math.round(anchor*fps),fps);
+ return offset([time,-anchor,destination]);
+}
+export function frameCursor(){
+ let sequence;
+ return {
+  reset(){sequence=null},
+  step(time,direction,fps,end){
+   if(!sequence||sequence.last!==time||sequence.fps!==fps)
+    sequence={origin:time,index:0,fps};
+   const next=frameTime(sequence.origin,sequence.index+=direction,fps);
+   if(next<=0||next>=end){sequence=null;return Math.max(0,Math.min(end,next))}
+   return sequence.last=next;
+  }
+ };
+}
 const numeric=v=>finite(v)||Array.isArray(v)&&[1,3].includes(v.length)&&v.every(finite);
 const split=v=>object(v)&&(own(v,'pre')||own(v,'post'));
 const linear=v=>!object(v)||!v.lerp_mode||v.lerp_mode==='linear';
@@ -17,10 +59,11 @@ const cache=new WeakMap();
 export function track(clip,bone,channel){
  const b=own(clip.bones,bone)?clip.bones[bone]:null;
  const raw=own(b,channel)?b[channel]:undefined;
- if(raw===undefined)return {keys:[],safe:true};
- if(object(raw)&&cache.has(raw))return cache.get(raw);
+ const relative=channel==='rotation'&&own(b,'relative_to');
+ if(raw===undefined)return {keys:[],safe:!relative,reason:relative?'relative':''};
+ if(object(raw)&&!relative&&cache.has(raw))return cache.get(raw);
  const constant=!object(raw)||split(raw),keys=[];
- let reason=b?.relative_to&&channel==='rotation'?'relative':'';
+ let reason='';
  for(const [label,value] of constant?[['0',raw]]:Object.entries(raw)){
   const time=Number(label);
   if(!label.trim()||!finite(time)||time<0){reason='format';continue}
@@ -34,8 +77,9 @@ export function track(clip,bone,channel){
   if(!linear(k.value))reason='curve';
   if(!editable(k.value,'pre')||!editable(k.value,'post'))mixed=true;
  }
+ if(relative)reason='relative';
  const data={raw,constant,keys,reason,mixed,safe:!reason&&!mixed};
- if(object(raw)&&!b?.relative_to)cache.set(raw,data);
+ if(object(raw)&&!relative)cache.set(raw,data);
  return data;
 }
 export const at=(tr,t)=>tr.keys.find(k=>same(k.time,t));
@@ -85,22 +129,25 @@ export function transfer(clip,remove,insert,limit,replace=false){
   if(!changed.has(id)){
    const tr=track(clip,bone,channel);
    if(!tr.safe)throw Error('locked');
-   changed.set(id,{bone,channel,keys:toKeys(tr),times:new Map(tr.keys.map(k=>[k.time,k.label]))});
+   changed.set(id,{bone,channel,keys:toKeys(tr),times:new Map(tr.keys.map(k=>[k.time,k.label])),inserted:new Set()});
   }
   return changed.get(id);
  };
  for(const item of remove){
   const {keys,times}=obtain(item),label=times.get(item.time);
   if(label===undefined)throw Error('missing');
-  delete keys[label];times.delete(item.time);
+  delete keys[label];
  }
  for(const item of insert){
-  const {keys,times}=obtain(item),{time,value}=item;
-  if(!finite(time)||time<0||time>limit&&!same(time,limit))throw Error('outside');
-  const stamp=times.has(time)?time:[...times.keys()].find(t=>same(t,time));
-  const label=times.get(stamp)??String(time);
-  if(stamp!==undefined)collisions.push({item,prior:keys[label]});
-  keys[label]=value;times.set(Number(label),label);
+  const {keys,times,inserted}=obtain(item),{time,value}=item;
+  if(!finite(time)||time<0||time>limit)throw Error('outside');
+  // Moving two distinct source keys onto the very same representable
+  // instant must never silently drop either one during replacement.
+  if(inserted.has(time))throw Error('overlap');
+  inserted.add(time);
+  const label=times.get(time)??String(time);
+  if(own(keys,label))collisions.push({item,label,prior:keys[label]});
+  keys[label]=value;
  }
  if(collisions.length&&!replace)return {collisions};
  for(const {bone,channel,keys} of changed.values())result=write(result,bone,channel,keys);

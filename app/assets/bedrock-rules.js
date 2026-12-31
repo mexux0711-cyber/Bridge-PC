@@ -6,6 +6,10 @@
     "revision": 1,
     "stable": "1.26.70",
     "visuals": "1.19.40",
+    "placement": "1.20.20",
+    "sixteenWayPreview": "1.26.30",
+    "sixteenWay": "1.26.40",
+    "multiBlock": "1.26.40",
     "pair": "1.21.80",
     "experimentalAO": "1.21.50",
     "mixedAO": "1.21.60",
@@ -171,7 +175,8 @@
   function blockRules(version, experiments={}) {
     const ctx=context({format_version:version})
     const rules={...ctx}
-    for (const gate of ['pair','visuals','numericAO','experimentalAO','mixedAO','culling','cullingShape',
+    for (const gate of ['placement','sixteenWayPreview','sixteenWay','multiBlock',
+      'pair','visuals','numericAO','experimentalAO','mixedAO','culling','cullingShape',
       'customV2','redstone','itemSpeeds','lavaFlammable','miningTicks','cornerBoxes','fullBlockRotation','strictBlocks'])
       rules[gate]=!!ctx.version && compare(ctx.version,contract[gate])>=0
     const numbers = rules.mixedAO || (rules.experimentalAO && !!experiments?.upcomingCreatorFeatures)
@@ -192,6 +197,139 @@
       throw new RangeError('minecraft:tags')
     }
     return kind === 'block' ? values.slice() : {tags:values.slice()}
+  }
+  const half='minecraft:vertical_half',sixteen='minecraft:sixteen_way_rotation'
+  const position='minecraft:placement_position',direction='minecraft:placement_direction'
+  const cardinal='minecraft:cardinal_direction',multi='minecraft:multi_block',visual='n_way_visual_rotation'
+  const placementFields=new Map([[half,position],[sixteen,direction],['minecraft:block_face',position],
+    [cardinal,direction],['minecraft:facing_direction',direction],['minecraft:corner_and_cardinal_direction',direction]])
+  const placementStates=(traits,name)=>{
+    const a=traits?.[name]?.enabled_states
+    return Array.isArray(a)?a:[]
+  }
+  // Analyze literal operands only. No project expression is evaluated. Require
+  // an unambiguous comparison, skipping strings, computed names and operators.
+  const operand=/(?:^|&&|\|\||\()\s*(?:q|query)\.block_state\s*\(\s*(['"])(minecraft:(?:vertical_half|sixteen_way_rotation))\1\s*\)\s*(?:==|!=)\s*/i
+  function placementValues(doc,prefix,target) {
+    if(typeof prefix!=='string'||prefix.length>8192)return []
+    const match=new RegExp(operand.source+'$','i').exec(prefix)
+    if(!match)return []
+    const name=match[2],trait=placementFields.get(name)
+    const traits=doc?.['minecraft:block']?.description?.traits
+    const {version}=context(doc,{target})
+    if(!version||!placementStates(traits,trait).includes(name)||object(traits?.[multi]))return []
+    if(name===half&&compare(version,contract.placement)>=0)return ["'bottom'","'top'"]
+    return name===sixteen&&compare(version,contract.sixteenWay)>=0?Array.from({length:16},(_,i)=>String(i)):[]
+  }
+  function inspectPlacement(body,rules,add,invalid,cannotLoad,certain,issues,experiments) {
+    const root='minecraft:block',description=body.description,traits=description?.traits
+    const tp=[root,'description','traits'],gpath=[root,'components',geom,visual]
+    const multiActive=rules.multiBlock&&object(traits?.[multi])
+    const wrong=new Set(),missing=new Set(),declared=placementStates(traits,direction)
+    const url=blockURL+'traits/',versionURL='https://learn.microsoft.com/en-us/minecraft/creator/documents/update1.26.40'
+    const actual=tr('Review this placement setting.','Revisa este ajuste de colocación.')
+    const only=tr('Keep only minecraft:cardinal_direction in placement_direction. Review affected conditions before removing a state.',
+      'Deja solo minecraft:cardinal_direction en placement_direction. Revisa las condiciones antes de quitar un estado.')
+    const incompatible=tr('This setting cannot be combined with minecraft:multi_block.','Este ajuste no es compatible con minecraft:multi_block.')
+    const issue=(code,path,id,message,solution,link,fix,example,severity='error')=>{
+      add('block.placement.'+code,path,id,message,solution,undefined,severity,
+        severity==='compatibility'?actual:invalid,cannotLoad,link)
+      const it=issues.at(-1)
+      if(fix&&certain)it.fix=fix
+      if(example)it.placementExample=example
+    }
+    const nway=body.components?.[geom]?.[visual]
+    if(!rules.placement&&(object(traits?.[position])||object(traits?.[direction])))issue('format',tp,'traits',
+      tr('Placement traits became stable in 1.20.20.','Los rasgos de colocación son estables desde 1.20.20.'),
+      tr('Check the target before changing the format.','Revisa el destino antes de cambiar el formato.'),
+      url+'placement_position',null,null,'compatibility')
+    if(!rules.sixteenWay&&(declared.includes(sixteen)||nway!==undefined)){
+      const preview=rules.sixteenWayPreview
+      issue('rotation_format',declared.includes(sixteen)?tp.concat(direction,'enabled_states'):gpath,
+        declared.includes(sixteen)?sixteen:visual,preview?
+          tr('N-way rotation was experimental in 1.26.30. Its orientation changed in 1.26.40.',
+            'El giro era experimental en 1.26.30. Su orientación cambió en 1.26.40.'):
+          tr('This format predates N-way rotation.','Este formato es anterior al giro en varias direcciones.'),
+        (preview&&!experiments?.upcomingCreatorFeatures?tr('Upcoming Creator Features is off. ','Funciones de creación futuras desactivadas. '):'')+
+          tr('Review a copy in 1.26.40 or later. Check the offset in Minecraft.','Prueba una copia en 1.26.40 o posterior. Revisa el desfase en Minecraft.'),
+        versionURL,null,null,'compatibility')
+    }
+    for(const trait of [direction,position]){
+      const fields=placementStates(traits,trait)
+      for(const [i,name] of fields.entries()){
+        const expected=placementFields.get(name)
+        if(!expected||trait===expected||wrong.has(name))continue
+        wrong.add(name)
+        const path=tp.concat(trait,'enabled_states',i)
+        const fix=rules.placement&&!multiActive&&(name!==sixteen||rules.sixteenWay)&&fields.length===1&&
+          Object.keys(traits[trait]).length===1&&!own(traits,expected)?
+          {path:tp.concat(trait),rename:expected}:undefined
+        issue('trait',path,name,name+tr(' is in the wrong placement trait.',' está en el rasgo de colocación equivocado.'),
+          tr('Move this state to ','Mueve este estado a ')+expected+'.',url+expected.slice(10),fix,
+          {[expected]:{enabled_states:[name]}})
+      }
+    }
+    if(multiActive){
+      const sample={[direction]:{enabled_states:[cardinal]}}
+      for(const id of [position,'minecraft:connection'])if(own(traits,id))
+        issue('multi_trait',tp.concat(id),id,id+' · '+incompatible,only,url+'multi_block',null,sample)
+      if(declared.some(s=>s!==cardinal))issue('multi_direction',tp.concat(direction,'enabled_states'),direction,
+        tr('Multi-block placement supports only cardinal directions.','Los bloques múltiples solo admiten direcciones cardinales.'),
+        only,url+'multi_block',null,sample)
+      if(nway!==undefined)issue('multi_visual',gpath,visual,visual+' · '+incompatible,
+        tr('Keep the geometry without the visual rotation link.','Conserva la geometría sin el vínculo de giro visual.'),
+        url+'multi_block',null,{[geom]:{identifier:body.components[geom].identifier}})
+    }
+    function requireState(name,path){
+      if(missing.has(name)||wrong.has(name)||multiActive)return
+      const trait=placementFields.get(name)
+      if(!trait||placementStates(traits,trait).includes(name))return
+      if(name===cardinal&&declared.includes('minecraft:corner_and_cardinal_direction'))return
+      missing.add(name)
+      const sample={[trait]:{enabled_states:[name]}}
+      const fix=rules.placement&&(name!==sixteen||rules.sixteenWay)&&object(description)?
+        {path:tp,enable:name,trait}:null
+      issue('missing',path,name,name+tr(' is used but not enabled.',' se usa pero no está habilitado.'),
+        tr('Enable it in ','Actívalo en ')+trait+'.',url+trait.slice(10),fix,sample)
+    }
+    if(object(nway))for(const axis of ['x','y','z']){
+      if(nway[axis]===sixteen||nway[axis]===cardinal)requireState(nway[axis],gpath.concat(axis))
+    }
+    if(!Array.isArray(body.permutations))return
+    for(const [i,p] of body.permutations.entries()){
+      const path=[root,'permutations',i],g=p?.components?.[geom]
+      if(object(g)&&own(g,visual)){
+        const fix=object(nway)&&object(g[visual])&&Object.keys(g[visual]).length>0&&
+          Object.keys(g[visual]).every(k=>own(nway,k)&&g[visual][k]===nway[k])?
+          {path:path.concat('components',geom,visual),remove:true}:null
+        issue('permutation',path.concat('components',geom,visual),visual,
+          tr('The visual rotation link is inside a permutation.','El vínculo de giro visual está dentro de una permutación.'),
+          tr('Set the rotation once on the base geometry. Review shared shapes first.',
+            'Configura el giro una sola vez en la geometría base. Revisa primero los modelos compartidos.'),
+          componentURL(geom),fix,{components:{[geom]:{identifier:body.components?.[geom]?.identifier,[visual]:nway??g[visual]}}})
+      }
+      const value=p?.condition,where=path.concat('condition')
+      if(typeof value!=='string'||value.length>8192)continue
+      // Match complete, simple operands. Ignore arithmetic or computed values.
+      const literal=new RegExp(operand.source+String.raw`('([^']*)'|"([^"]*)"|-?\d+(?:\.\d+)?)(?=\s*(?:$|&&|\|\||\)))`,'gi')
+      for(const m of value.matchAll(literal)){
+        const name=m[2],raw=m[3],s=m[4]??m[5]
+        if(!placementFields.has(name))continue
+        requireState(name,where)
+        if(name===half&&(s==='top'||s==='bottom'))continue
+        if(name===sixteen&&s===undefined&&Number.isInteger(+raw)&&+raw>=0&&+raw<16)continue
+        const replacement=name===half?(s==='upper'?"'top'":s==='lower'?"'bottom'":null):
+          /^(?:[0-9]|1[0-5])$/.test(s)?s:null
+        const start=m.index+m[0].length-raw.length
+        const fix=replacement?{path:where,value:value.slice(0,start)+replacement+value.slice(start+raw.length)}:null
+        issue('value',where,name,tr('Invalid placement value ','Valor de colocación no válido ')+raw.slice(0,72)+' · '+name,
+          name===half?tr("Use 'top' or 'bottom' in quotes.","Usa 'top' o 'bottom' entre comillas."):
+          tr('Use an integer from 0 to 15 without quotes.','Usa un entero de 0 a 15 sin comillas.'),
+          name===half?url+'placement_position':versionURL,fix,
+          {condition:"q.block_state('"+name+"') == "+(replacement??(name===half?"'top'":'0'))})
+        break
+      }
+    }
   }
   function inspect(doc, opts = {}) {
     const issues = []
@@ -241,6 +379,7 @@
         'block.version','compatibility')
     }
     if (rules) {
+      inspectPlacement(body,rules,add,invalid,cannotLoad,certain,issues,opts.experiments)
       const d=body.description, category=d?.menu_category, prefix=[root,'description','menu_category']
       if (object(d)&&own(d,'identifier') && !(text(d.identifier)&&tag.test(d.identifier)))
         field([root,'description','identifier'],root,tr('Use namespace:name, for example dr:wood.', 'Usa espacio:nombre, por ejemplo dr:wood.'),'block.identifier')
@@ -644,5 +783,5 @@
       for (const [group,c] of Object.entries(body.component_groups)) visit(c,[root,'component_groups',group])
     return issues
   }
-  globalThis.SuperiorBedrock = Object.freeze({contract:Object.freeze(contract),context,compare,blockRules,tagsFor,timerRange,inspect,translate:tr})
+  globalThis.SuperiorBedrock = Object.freeze({contract:Object.freeze(contract),context,compare,blockRules,placementValues,tagsFor,timerRange,inspect,translate:tr})
 })()

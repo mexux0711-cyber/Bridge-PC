@@ -68,6 +68,102 @@ assert.throws(()=>make({custom:['dr:wood']},'1.20.80'));
 assert.throws(()=>make({culling_shape:'minecraft:empty'},'1.26.20'));
 assert.throws(()=>make({redstone:true},'1.20.80'));
 assert.throws(()=>make({speeds:visual.speeds},'1.20.80'));
+// Native placement states are independent of the card's own state names.
+function placement(){
+ const rotation='minecraft:sixteen_way_rotation',half='minecraft:vertical_half',cardinal='minecraft:cardinal_direction';
+ const trait='minecraft:placement_direction',pos='minecraft:placement_position',key='minecraft:transformation';
+ const top="q.block_state('minecraft:vertical_half') == 'top'";
+ const card={orientation:16,yRotationOffset:90,verticalHalf:true,slab:true,
+  permutations:[{state:half,value:'top',light:13,texture:'copper_block'},{state:rotation,value:'12',light:8}]};
+ assert.deepEqual(make({orientation:true}),make({orientation:4}));
+ assert.deepEqual(make({orientation:false}),make({orientation:0}));
+ assert.deepEqual(make({orientation:true})['minecraft:block'].description.traits[trait],{enabled_states:[cardinal],y_rotation_offset:180});
+ assert.throws(()=>make({orientation:'16'}));
+ assert.throws(()=>make({orientation:16,yRotationOffset:45}));
+ assert.throws(()=>make({orientation:16},'1.26.30'));
+ assert.throws(()=>make({orientation:16,rotateModel:false},'1.26.30'));
+ assert.throws(()=>make({orientation:4,permutations:card.permutations}));
+ assert.throws(()=>make({verticalHalf:true,permutations:[{state:half,value:'upper',light:2}]}));
+ assert.throws(()=>make({orientation:16,permutations:[{state:rotation,value:'16',light:2}]}));
+ const legacyHalf=make({verticalHalf:true,blockFace:true},'1.20.80')['minecraft:block'];
+ assert.deepEqual(legacyHalf.description.traits[pos].enabled_states,[half,'minecraft:block_face']);
+ assert.equal(legacyHalf.permutations,undefined);
+ const onlyLogic=make({orientation:16,rotateModel:false,verticalHalf:true})['minecraft:block'];
+ assert.equal(onlyLogic.components['minecraft:geometry'],block.full);
+ assert.equal(onlyLogic.permutations,undefined);
+ assert.deepEqual(BlockPreview.state({...source,visual:{orientation:16,rotateModel:false}},{[rotation]:4}),
+  {light:5,texture:'',rotation:0});
+ const geo=block.slabGeometry({...source,visual:card})['minecraft:geometry'][0];
+ assert.equal(geo.description.identifier,'geometry.sb.dr.slate.slab');
+ const points=BlockPreview.mesh(geo).flatMap(f=>f.points);
+ assert.deepEqual([...new Set(points.map(p=>p[1]))].sort(),[0,8]);
+ const serialized=JSON.stringify(card);
+ const states=block.placementStates(card);
+ assert.equal(states.reduce((n,s)=>n*block.values(s.values).length,1),32);
+ for(const version of ['1.26.40','1.26.50','1.26.60','1.26.70']){
+  const doc=make(card,version),body=doc['minecraft:block'],traits=body.description.traits;
+  assert.deepEqual(SuperiorBedrock.inspect(doc).filter(i=>i.severity==='error'),[]);
+  assert.deepEqual(traits[trait],{enabled_states:[rotation],y_rotation_offset:90});
+  assert.deepEqual(traits[pos],{enabled_states:[half]});
+  assert.equal(body.description.states,undefined);
+  assert.deepEqual(body.components['minecraft:geometry'],{identifier:geo.description.identifier,n_way_visual_rotation:{y:rotation}});
+  assert.equal(body.permutations.length,3);
+  assert.ok(body.permutations.every(p=>!p.components['minecraft:geometry']));
+  assert.deepEqual(body.permutations[0],{condition:top,components:{[key]:{translation:[0,.5,0]}}});
+  assert.equal(body.permutations[2].condition,"q.block_state('minecraft:sixteen_way_rotation') == 12");
+ }
+ // A north-facing asymmetric model points south, west, north, east in order.
+ // Neither the selected sample nor the offset changes any saved geometry.
+ const bearings=new Set();
+ for(let i=0;i<16;i++)for(const side of ['bottom','top']){
+  const sample={[rotation]:i,[half]:side},start=side==='top'?8:0;
+  const result=BlockPreview.state({...source,visual:card},sample);
+  assert.equal(result.light,i===12?8:start?13:5);
+  assert.equal(result.texture,start?'copper_block':'');
+  assert.equal(result.boxRotation,0);
+  assert.equal(result.rotation,180-22.5*i);
+  bearings.add(result.rotation);
+  const next=BlockPreview.state({...source,visual:{...card,yRotationOffset:0}},{...sample,[rotation]:(i+1)%16});
+  assert.equal((result.rotation-next.rotation+360)%360,22.5);
+  if(i%4===0){
+   const a=result.rotation*Math.PI/180;
+   assert.deepEqual([-Math.sin(a),-Math.cos(a)].map(x=>Math.round(x)||0),[[0,1],[-1,0],[0,-1],[1,0]][i/4]);
+  }
+  for(const name of ['collision','selection']){
+   const vertices=BlockPreview.boxCorners(card,name,result);
+   assert.deepEqual(vertices[0],[-8,start,-8]);
+   assert.deepEqual(vertices[7],[8,start+8,8]);
+  }
+ }
+ assert.equal(bearings.size,16);
+ assert.equal(JSON.stringify(card),serialized);
+ const four={orientation:true,verticalHalf:true,slab:true,rotation:90};
+ const rules=make(four)['minecraft:block'].permutations;
+ for(const [i,dir] of block.directions.slice(0,4).entries())for(const value of ['top','bottom']){
+  const select="q.block_state('minecraft:cardinal_direction') == '"+dir+"'";
+  const matched=rules.filter(p=>p.condition.split(' && ').every(term=>term===select||value==='top'&&term===top));
+  const transform=matched.at(-1).components[key];
+  assert.equal(transform.rotation[1],(450-90*i)%360);
+  assert.deepEqual(transform.translation,value==='top'?[0,.5,0]:undefined);
+  const result=BlockPreview.state({...source,visual:four},{[cardinal]:dir,[half]:value});
+  assert.equal((result.rotation+360)%360,transform.rotation[1]);
+  assert.equal(result.lift||0,(transform.translation?.[1]||0)*16);
+ }
+ const custom={verticalHalf:true,geometry:'geometry.dr.custom',collision:block.slabBox(),selection:false};
+ assert.equal(make(custom)['minecraft:block'].permutations,undefined);
+ assert.equal(block.slabGeometry({...source,visual:custom}),null);
+ assert.deepEqual(make({...custom,raiseTop:true})['minecraft:block'].permutations[0].components[key],{translation:[0,.5,0]});
+ assert.throws(()=>make({...custom,raiseTop:true,collision:true}));
+ const all=Array.from({length:16},(_,i)=>i).join(',');
+ const many=[{id:'dr:x',values:all},{id:'dr:y',values:all},{id:'dr:z',values:'0,1,2,3,4,5,6,7'}];
+ assert.doesNotThrow(()=>make({...card,states:many}));
+ assert.throws(()=>make({...card,states:many,blockFace:true}),/65536/);
+ assert.throws(()=>make({...card,states:many.concat({id:'dr:more',values:'true,false'})}),/65536/);
+ const tpl=MobileTemplateModel.create('block',{...source,visual:card,format_version:'1.26.70'});
+ assert.deepEqual(MobileTemplateModel.parse(JSON.stringify(tpl)).options.visual,card);
+ console.log('Verified stable placement, 32 preview combinations, slab boxes, composed rotations, templates and state limits.');
+}
+placement();
 async function sound(){
  const original='\ufeff{\r\n  "format_version": [1,1,0], "other:roof": {"textures": "roof", "extra": 2.00}\r\n}\r\n';
  const o={...source,visual:{sound:'wood'}};

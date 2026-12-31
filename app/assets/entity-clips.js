@@ -160,6 +160,7 @@ function validate(original,clip,path){
   for(const key of union(a,b)){
    const old=owned(a,key),next=owned(b,key);
    if(compatible(old,next))continue;
+   if(key==='rotation'&&(Object.hasOwn(a||{},'relative_to')||Object.hasOwn(b||{},'relative_to')))protectedTrack(path+' / '+name+' / relative_to');
    if(!['position','rotation','scale'].includes(key)||!track(old,next)||!track(next,old))protectedTrack(path+' / '+name+' / '+key);
   }
  }
@@ -248,51 +249,127 @@ function edit(raw,ast,id,next,path,log){
  chunks.push(raw.slice(pos));return chunks.join('');
 }
 
-// Rebinding a short name affects every driver of that alias. Only allow an
-// existing action with a single reachable driver, or a new generated action.
-// An existing animation file can still be saved without assigning it.
-function checkAction(c,m,id,slot){
- if(!slot||m.animationSlots[slot]===id)return;
- const duplicate=()=>error('This would play the clip twice. Choose a different action or save without assigning.',
-  'La animación se reproduciría dos veces. Elige otra acción o guarda sin asignar.',slot);
- const blocked=()=>error('This action has no single verified trigger. Save without assigning and review the client controller in code.',
-  'Esta acción no tiene un único activador verificado. Guarda sin asignar y revisa el controlador cliente en código.',slot);
- if(slot!=='custom'&&m.animationSlots.custom===id||
-    slot==='custom'&&entries(m.animationSlots).some(([key,value])=>key!=='custom'&&value===id))duplicate();
- const actor=owner(m),matches=c.clients.filter(row=>row.id===actor);
- if(matches.length>1)blocked();
- const desc=matches[0]?.doc['minecraft:client_entity']?.description;
- if(!desc)return;
- const aliases=desc.animations,old=owned(aliases,slot);
- if(typeof old==='string'&&old.startsWith('controller.animation.'))blocked();
- const animate=desc.scripts?.animate,active=names(animate);
- let drivers=0;
- for(const key of active){
-  if(key===slot)drivers++;
-  else if(owned(aliases,key)===id)duplicate();
+// Inspect only bindings introduced by this actor's final proposal. A reused
+// clip on another actor or in two states of one controller is legitimate.
+// Never evaluate Molang. A conditional external path may need review in code.
+export const motions=[
+ ['idle','Idle','Reposo'],['walk','Walk','Caminar'],['run','Run','Correr'],
+ ['attack','Attack','Atacar'],['hurt','Hurt','Herido'],['death','Death','Muerte'],
+ ['fly','Fly','Volar'],['swim','Swim','Nadar'],['sit','Sit','Sentarse'],
+ ['custom','Custom overlay','Animación superpuesta']
+];
+const routes=list=>Array.isArray(list)?list.flatMap(v=>typeof v==='string'?[[v,true]]:entries(v)):[];
+const predicate=test=>typeof test==='string'?test.replace(/\s+/g,'').replace(/\bq\./g,'query.').toLowerCase():test;
+const live='query.is_alive';
+const controllerID=v=>typeof v==='string'&&v.startsWith('controller.animation.');
+const unverified=['This action has no single verified trigger. Save without assigning and review the client controller in code.',
+ 'Esta acción no tiene un único activador verificado. Guarda sin asignar y revisa el controlador cliente en código.'];
+function duplicate(alias){
+ return {level:'error',alias,message:[
+  'This clip could play twice. Choose another clip or save without assigning.',
+  'Si la superpones, puede reproducirse dos veces. Elige otra animación o guarda sin asignar.'
+ ]};
+}
+function mutuallyExclusive(a,b){
+ if(a.group&&a.group===b.group&&a.state!==b.state)return true;
+ return a.test==='!'+b.test||b.test==='!'+a.test;
+}
+export function actionIssue(c,m,slot,id){
+ const actor=owner(m),matches=(c?.clients||[]).filter(row=>row.id===actor);
+ const d=matches[0]?.doc['minecraft:client_entity']?.description;
+ const aliases={...d?.animations},initial={...aliases};
+ const proposed={...m.animationSlots,...(slot?{[slot]:id}:{})};
+ const changed=new Set();
+ for(const [key] of motions){
+  const v=proposed[key];
+  if(!v){delete aliases[key];continue}
+  aliases[key]=preset(v)?'animation.'+actor.replace(':','.')+'.'+key:v;
+  if(initial[key]!==aliases[key])changed.add(key);
  }
- if(slot==='attack'&&animate?.some(item=>item===slot||owned(item,slot)!==undefined&&
-   !/(?:attack_time|is_delayed_attacking|is_attacking)\b/i.test(String(owned(item,slot)))))blocked();
- if(old===undefined)return;
- const keys=active.map(key=>owned(aliases,key));
- for(const item of Array.isArray(desc.animation_controllers)?desc.animation_controllers:[])
-  keys.push(...entries(item).map(([,v])=>v));
- for(const value of keys){
-  if(typeof value!=='string'||!value.startsWith('controller.animation.'))continue;
-  for(const [p,doc] of c.docs){
-   if(!p.startsWith('RP/animation_controllers/'))continue;
-   const controller=owned(doc.animation_controllers,value);
-   if(!controller)continue;
-   for(const [state,def] of entries(controller.states)){
-    const plays=names(def?.animations);
-    if(!plays.includes(slot))continue;
-    drivers+=plays.filter(k=>k===slot).length;
-    if(plays.some(k=>k!==slot&&owned(aliases,k)===id))duplicate();
-    if(slot==='attack'&&state===(controller.initial_state??'default')&&def.animations.includes(slot))blocked();
+ if(!changed.size)return;
+ const blocked={level:'error',message:unverified};
+ if(matches.length>1)return blocked;
+ // Only reachable aliases of this client count. Inspect legacy drivers as
+ // well as scripts.animate. Keep the identity of each controller invocation.
+ const byId=new Map(),used=new Map(),unresolved=new Set();
+ const motion='controller.animation.'+actor.replace(':','.')+'.bridge_motion';
+ let uncertain=false,invalid=false,group=0,motionGroup;
+ const record=(alias,test,g,state)=>{
+  const clip=owned(aliases,alias);
+  if(!clip||controllerID(clip)||test===false||test===0||test==='0')return;
+  if(!used.has(alias))used.set(alias,[]);
+  used.get(alias).push({alias,test:predicate(test),group:g,state});
+ };
+ const queue=[];
+ for(const [alias,test] of routes(d?.scripts?.animate)){
+  const value=owned(aliases,alias);
+  if(controllerID(value))queue.push([value,test]);
+  else record(alias,test);
+ }
+ for(const [,value] of routes(d?.animation_controllers))if(controllerID(value))queue.push([value,true]);
+ if(queue.length)for(const [file,doc] of c.docs){
+  if(!file.startsWith('RP/animation_controllers/'))continue;
+  for(const [key,controller] of entries(doc.animation_controllers)){
+   if(byId.has(key))unresolved.add(key);
+   byId.set(key,controller);
+  }
+ }
+ for(const [name,condition] of queue){
+  const controller=byId.get(name);
+  if(unresolved.has(name)||!obj(controller?.states)){uncertain=true;continue}
+  group++;
+  if(name===motion)motionGroup=group;
+  for(const [state,def] of entries(controller.states)){
+   for(const [alias,test] of routes(def?.animations)){
+    if(controllerID(owned(aliases,alias))){uncertain=true;continue}
+    if(alias==='attack'&&changed.has(alias)&&test===true&&state===(controller.initial_state??'default'))invalid=true;
+    const generated=name===motion&&state===alias&&test===true&&condition===true;
+    record(alias,generated?(state==='death'?'!'+live:live):test===true?condition:test,group,state);
    }
   }
  }
- if(drivers!==1)blocked();
+ // A new slot is emitted by the resource generator on the next save. The
+ // legacy walk driver is migrated into bridge_motion on a shape change.
+ if(!motionGroup)motionGroup=++group;
+ if(!initial.bridge_motion&&initial.walk&&aliases.walk&&[...changed].some(key=>!initial[key])&&
+    used.get('walk')?.length===1&&used.get('walk')[0].test==='query.is_moving'){
+  used.delete('walk');record('walk',live,motionGroup,'walk');
+ }
+ for(const key of changed){
+  if(controllerID(initial[key])||controllerID(aliases[key]))return blocked;
+  if(!initial[key]){
+   if(key==='custom')record(key,live);
+   else record(key,key==='death'?'!'+live:live,motionGroup,key);
+  }
+  const drivers=used.get(key)||[];
+  if(!drivers.length&&!uncertain)return blocked;
+  if(key==='attack'&&drivers.some(driver=>!driver.group&&!/(?:attack_time|is_delayed_attacking|is_attacking)\b/.test(driver.test)))invalid=true;
+  for(const [i,driver] of drivers.entries()){
+   if(drivers.slice(0,i).some(peer=>!mutuallyExclusive(driver,peer)))invalid=true;
+  }
+ }
+ if(invalid)return blocked;
+ for(const key of changed)for(const driver of used.get(key)||[]){
+  for(const [other,paths] of used){
+   if(other===key||aliases[other]!==aliases[key])continue;
+   for(const path of paths){
+    if(mutuallyExclusive(driver,path))continue;
+    if(driver.test===true||path.test===true||driver.test===path.test)return duplicate(other);
+    uncertain=true;
+   }
+  }
+ }
+ if(uncertain)return {level:'warning',message:unverified};
+}
+export function checkAction(c,m,slot,id){
+ const issue=actionIssue(c,m,slot,id);
+ if(issue?.level==='error'){
+  const message=SBEntities.text(...issue.message);
+  const title=motions.find(([key])=>key===issue.alias);
+  const text=issue.alias?(SBEntities.text('Already used by','Ya se usa en')+' '+(title?SBEntities.text(...title.slice(1)):issue.alias)+'. '+message):message;
+  throw Object.assign(Error(text),{entity:true,assignment:true});
+ }
+ return issue;
 }
 
 export function propose(c,m,{source='',id,path,clip,slot,confirmShared=false,recovery},original){
@@ -321,7 +398,7 @@ export function propose(c,m,{source='',id,path,clip,slot,confirmShared=false,rec
    if(paths.has(key)||dirs.has(key)&&dirs.get(key)!==parent)invalid(path);
   }
  }
- checkAction(c,m,id,slot);
+ if(slot)checkAction(c,m,slot,id);
  validate(original,clip,path);
  let text;
  if(source&&!impact.preset){

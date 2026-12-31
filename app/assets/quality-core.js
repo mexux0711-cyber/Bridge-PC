@@ -45,8 +45,49 @@ export function parse(text){
 }
 // Never reserialize a project. Replace only exact source spans. Reject overlapping
 // edits and rerun the parser before returning a candidate to the transaction journal.
+// Project Diagnostics proposes a local change. It never rewrites an imported
+// block or enables an experiment. Keep sibling fields and JSONC comments.
+function placementEdit(text,parsed,fix){
+ const {path,enable,trait,rename,remove}=fix;
+ const value=path.reduce((v,k)=>v?.[k],parsed.doc);
+ if(enable){
+  const field={[trait]:{enabled_states:[enable]}};
+  if(value===undefined)return insert(text,parsed,path.slice(0,-1),{traits:field});
+  if(!obj(value))return;
+  if(!Object.hasOwn(value,trait))return insert(text,parsed,path,field);
+  const statePath=path.concat(trait,'enabled_states'),arr=value[trait]?.enabled_states;
+  if(arr===undefined)return insert(text,parsed,path.concat(trait),field[trait]);
+  const loc=parsed.spans.get(key(statePath));
+  if(!loc||!Array.isArray(arr)||arr.includes(enable)||arr.some(v=>typeof v!=='string'))return;
+  const start=loc.start+1,after=JSON.stringify(enable)+(arr.length?', ':'');
+  return {start,end:start,old:'',after,path:statePath,source:text};
+ }
+ const loc=parsed.spans.get(key(path)),parent=path.slice(0,-1);
+ if(!loc)return;
+ const segment=text.slice(parsed.spans.get(key(parent)).start,loc.start);
+ const token=JSON.stringify(path.at(-1)),idx=segment.lastIndexOf(token);
+ if(idx<0||!/^\s*:\s*$/.test(segment.slice(idx+token.length)))return;
+ let start=loc.start-segment.length+idx,end=start+token.length,after='';
+ if(rename){
+  const container=parent.reduce((v,k)=>v?.[k],parsed.doc);
+  if(!obj(container)||Object.hasOwn(container,rename))return;
+  after=JSON.stringify(rename);
+ }else if(remove){
+  end=loc.end;
+  const comma=/^\s*,/.exec(text.slice(end));
+  if(comma)end+=comma[0].length;
+  else {
+   const previous=/,\s*$/.exec(text.slice(0,start));
+   if(!previous)return;
+   start=previous.index;
+  }
+ }else return;
+ if(parsed.comments.some(([x,y])=>x<end&&y>start))return;
+ return {start,end,old:text.slice(start,end),after,path,source:text};
+}
 function editFor(text,parsed,fix){
  if(!fix||parsed.errors.length)return;
+ if(fix.enable||fix.rename||fix.remove)return placementEdit(text,parsed,fix);
  const loc=parsed.spans.get(key(fix.path));
  if(!loc)return;
  const {start,end}=loc,old=text.slice(start,end);
@@ -509,9 +550,23 @@ export async function analyze(ctx,{signal,progress=()=>{},target='',cache=new Ma
    if(cache.has(path)&&generation.length<65536&&issues.length+schema.length+notes.length+tokens.size+links.length+reports.length<=16)
     localChecks.set(parsed,local);
   }
+  const placementEdits=new Map();
   for(const issue of local.issues){
    const {path:keys,fix,...fields}=issue;
    const item=report(issue.code,issue.severity,keys,issue.component,issue.message,null,{...fields,edit:(!target||version(target)&&number(target)<=number(high))&&editFor(text,parsed,fix),requiresFormat:migration});
+   if(issue.code.startsWith('block.placement.')&&item.edit){
+    // Two declarations at the same insertion point must be reviewed together.
+    const e=item.edit,prior=placementEdits.get(e.start);
+    if(prior&&fix.enable&&e.end===e.start){
+     const both=Object.assign({},...placementEdits.get(e.start).map(i=>i.declaration),
+       {[fix.trait]:{enabled_states:[fix.enable]}});
+     const inside=fix.path.reduce((v,k)=>v?.[k],doc);
+     prior[0].item.edit=inside===undefined?insert(text,parsed,fix.path.slice(0,-1),{traits:both}):
+       insert(text,parsed,fix.path,both);
+     prior[0].item.solution+=' '+item.solution;
+     item.edit=null;
+    }else placementEdits.set(e.start,[{item,declaration:{[fix.trait]:{enabled_states:[fix.enable]}}}]);
+   }
    if(issue.code==='block.pair')await complete(item,keys.slice(0,-1));
   }
   if(body&&migration&&!visualRules(current).fullBlockRotation&&visual.fullBlockRotation){

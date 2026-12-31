@@ -14,12 +14,12 @@ function compatible(actual,expected){
 // Reopen a workshop block enhanced in code, retaining the original JSONC.
 // Only apply edits whose old managed value can still be verified. In particular
 // never delete a nonempty hand-written component when the card contains {}.
-export function mergeCard(path,text,before,after){
+export function mergeCard(path,text,before,after,{external=false}={}){
  try{
   const ast=parse(text),block=ast.doc?.[kind],base=JSON.parse(before),next=JSON.parse(after);
   if(ast.errors.length||!block||!compatible(ast.doc,base))return null;
   const scopes=[block.components,...(block.permutations||[]).map(x=>x.components)];
-  if(!scopes.some(o=>Object.keys(o||{}).some(k=>k==='minecraft:custom_components'||BedrockBasics.block.customId(k))))return null;
+  if(!external&&!block.description?.traits&&!scopes.some(o=>Object.keys(o||{}).some(k=>k==='minecraft:custom_components'||BedrockBasics.block.customId(k))))return null;
   const edits=[],span=keys=>ast.spans.get(JSON.stringify(keys));
   const line=text.includes('\r\n')?'\r\n':'\n',indent=/\n([ \t]+)"/.exec(text)?.[1]||'  ';
   function edit(start,end,after){
@@ -29,7 +29,16 @@ export function mergeCard(path,text,before,after){
   function change(keys,actual,old,value){
    if(equal(old,value)||equal(actual,value))return;
    const loc=span(keys);
-   if(object(actual)&&object(old)&&object(value)){
+   if(Array.isArray(actual)&&Array.isArray(old)&&Array.isArray(value)&&value.length>=old.length){
+    // Edit the known entries in place. Keep hand-authored trailing rules,
+    // spacing and comments, even if a new rule must be inserted before them.
+    old.forEach((item,i)=>change([...keys,i],actual[i],item,value[i]));
+    if(value.length>old.length){
+     const at=old.length?span([...keys,old.length-1]).end:loc.start+1;
+     const separator=text.includes('\n')?line+indent.repeat(keys.length+1):' ';
+     edit(at,at,(old.length?',':'')+separator+value.slice(old.length).map(x=>JSON.stringify(x)).join(','+separator)+(old.length===0&&actual.length?',':''));
+    }
+   }else if(object(actual)&&object(old)&&object(value)){
     const add=[];
     for(const k of new Set([...Object.keys(old),...Object.keys(value)])){
      if(!own(old,k)){
@@ -65,7 +74,16 @@ export function mergeCard(path,text,before,after){
   if(!edits.length)return text;
   const result=patch(new Map([[path,text]]),edits)[0].text;
   const check=parse(result);
-  return !check.errors.length&&compatible(check.doc,next)?result:null;
+  if(check.errors.length||!compatible(check.doc,next))return null;
+  const remaining=check.doc[kind],traits=remaining.description?.traits;
+  for(const [name,trait] of Object.entries(block.description?.traits||{})){
+   if(!['minecraft:placement_position','minecraft:placement_direction'].includes(name))continue;
+   for(const id of trait.enabled_states||[]){
+    if(!traits?.[name]?.enabled_states?.includes(id)&&JSON.stringify(remaining).includes(id))
+     return null;
+   }
+  }
+  return result;
  }catch{return null}
 }
 

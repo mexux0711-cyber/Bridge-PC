@@ -173,7 +173,7 @@ function compareBlock(body,target,report){
   }
   if((name==='condition'||name==='bone_visibility')&&typeof a==='string'&&typeof b==='string'&&condition(a)===condition(b))return
   if(Array.isArray(a)&&Array.isArray(b)){
-   if(name==='minecraft:tags'||keys.at(-2)==='states'||name==='enabled_directions'){
+   if(name==='minecraft:tags'||keys.at(-2)==='states'||name==='enabled_directions'||name==='enabled_states'){
     const all=new Set(b)
     if(a.every(x=>all.has(x)))return
    }else{

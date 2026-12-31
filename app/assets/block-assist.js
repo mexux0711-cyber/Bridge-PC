@@ -171,6 +171,12 @@ function display(parent,report,go,recheck){
     detail.style.overflowWrap='anywhere'
     d.append(detail)
    }
+   if(row.placementExample&&!row.edit){
+    const preview=document.createElement('pre')
+    preview.style.whiteSpace='pre-wrap'
+    preview.textContent=tr('Example to review in code','Ejemplo para revisar en el código')+'\n'+JSON.stringify(row.placementExample,null,2)
+    d.append(preview)
+   }
    if(row.before!==undefined||row.after!==undefined){
     const diff=document.createElement('details'),title=document.createElement('summary'),text=document.createElement('pre')
     title.textContent=t('diff')
@@ -272,7 +278,45 @@ async function packageReview(pr,table,kind,bump=false){
  if(!kind)return bump?Object.fromEntries(output):table
  return (await review()).selectPack(output,kind)
 }
+// Native placement comparisons live *inside* a Molang string. The general
+// JSON provider replaces whole values, which would discard the condition.
+async function placementSuggestions(monaco,model,position,token){
+ if(!/\/blocks\/.*\.jsonc?$/i.test(model.uri?.path||'')||model.getValueLength()>2097152)return
+ const line=model.getLineContent(position.lineNumber)
+ if(!/block_state\s*\(/i.test(line))return
+ const version=model.getVersionId(),q=await import('./quality-core.js')
+ if(token?.isCancellationRequested||model.isDisposed()||version!==model.getVersionId())return
+ const text=model.getValue(),at=model.getOffsetAt(position)
+ let parsed
+ try{parsed=q.parse(text)}catch{return}
+ const items=parsed.doc?.['minecraft:block']?.permutations
+ if(!Array.isArray(items))return
+ for(let i=0;i<items.length;i++){
+  const loc=parsed.spans.get(JSON.stringify(['minecraft:block','permutations',i,'condition']))
+  if(!loc||at<=loc.start||at>=loc.end||text[loc.start]!=='"')continue
+  const before=text.slice(loc.start+1,at),after=text.slice(at,loc.end-1)
+  const partial=/(?:'[\w]*'?|\d+)$/.exec(before)?.[0]||''
+  const from=at-partial.length
+  let prefix
+  try{prefix=JSON.parse(text.slice(loc.start,from)+'"')}catch{return}
+  const values=SuperiorBedrock.placementValues(parsed.doc,prefix,active?.config?.get?.()?.targetVersion)
+  if(!values.length)return
+  const tail=(partial.startsWith("'")&&!partial.endsWith("'")||partial==="'"?/^[\w]*'?/:
+    !partial?/^(?:'[\w]*'?|\d+)/:/^\d*/).exec(after)?.[0]||''
+  if(!/^\s*(?:$|&&|\|\||\))/.test(after.slice(tail.length)))return
+  const range=new monaco.Range(position.lineNumber,position.column-partial.length,
+    position.lineNumber,position.column+tail.length)
+  return {suggestions:values.map((value,j)=>({label:value,insertText:value,range,
+    filterText:partial.startsWith("'")?value:value.replaceAll("'",""),
+    kind:monaco.languages.CompletionItemKind.Value,sortText:'!'+String(j).padStart(2,'0')}))}
+ }
+}
 function editor(monaco,getApp){
+ // The pinned Monaco has completion providers, but no addEditorAction.
+ for(const language of ['json','jsonc'])monaco.languages?.registerCompletionItemProvider?.(language,{
+  triggerCharacters:["'",' ','='],
+  provideCompletionItems:(model,position,context,token)=>placementSuggestions(monaco,model,position,token)
+ })
  if(!monaco.editor?.addEditorAction)return
  monacoAPI=monaco
  // Only prefetch on opening a block. Completion providers stay synchronous.

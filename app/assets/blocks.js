@@ -46,6 +46,29 @@ const tr=globalThis.BridgeLocale?.text||(s=>s);
   const full = 'minecraft:geometry.full_block';
   const directions = ['north','east','south','west','up','down'];
   const angles = [0,90,180,270];
+  const cardinal='minecraft:cardinal_direction',sixteen='minecraft:sixteen_way_rotation',
+    half='minecraft:vertical_half',face='minecraft:block_face';
+  // Keep boolean orientation from older cards byte-compatible. A native state
+  // belongs to its trait, never to description.states.
+  const orientation=v=>v.orientation===true?4:v.orientation||0;
+  function placementStates(v){
+    const result=[];
+    if(orientation(v)===4)result.push({id:cardinal,values:directions.slice(0,4).join(',')});
+    if(orientation(v)===16)result.push({id:sixteen,values:Array.from({length:16},(_,i)=>i).join(',')});
+    if(v.verticalHalf)result.push({id:half,values:'bottom,top'});
+    if(v.blockFace)result.push({id:face,values:directions.join(',')});
+    return result;
+  }
+  const slabId=id=>'geometry.sb.'+id.replace(':','.')+'.slab';
+  const slabBox=()=>({origin:[-8,0,-8],size:[16,8,16]});
+  function slabGeometry(o){
+    if(!o.visual?.slab)return null;
+    const uv=Object.fromEntries(directions.map(dir=>[dir,{uv:[0,0],uv_size:[16,['up','down'].includes(dir)?16:8]}]));
+    return {format_version:'1.12.0','minecraft:geometry':[{
+      description:{identifier:slabId(o.id||o.namespace+':'+o.slug),texture_width:16,texture_height:16},
+      bones:[{name:'slab',pivot:[0,0,0],cubes:[{...slabBox(),uv}]}]
+    }]};
+  }
   const sounds = ['stone','wood','metal','glass','grass','sand','gravel','cloth','snow'];
   const methods = ['opaque','alpha_test','blend','double_sided'];
   const categories = ['construction','nature','equipment','items','none'];
@@ -87,7 +110,7 @@ const tr=globalThis.BridgeLocale?.text||(s=>s);
       return result;
     }
     if(version!==format)fail('bedrock-rules.js');
-    return {ao:{types:['boolean'],min:0,max:10},miningField:'seconds_to_destroy'};
+    return {placement:true,ao:{types:['boolean'],min:0,max:10},miningField:'seconds_to_destroy'};
   }
   function adapt(source,version){
     const o=JSON.parse(JSON.stringify(source)), r=rules(version);
@@ -111,13 +134,28 @@ const tr=globalThis.BridgeLocale?.text||(s=>s);
     const v=o.visual===undefined?{}:o.visual;
     record(v,['category','geometry','sound','texture','render_method','faces','culling','culling_shape','explosion',
       'flammable','tool','collision','selection','states','permutations','orientation','rotation','redstone','stepDown',
-      'tags','speeds','custom','dampening'],'minecraft:block');
+      'tags','speeds','custom','dampening','rotateModel','yRotationOffset','verticalHalf','blockFace','slab','raiseTop'],'minecraft:block');
     for(const [k,allowed] of Object.entries({category:categories,render_method:methods,sound:['',...sounds],
       tool:['',...tools],rotation:angles}))if(own(v,k)&&!allowed.includes(v[k]))fail(k);
-    for(const k of ['orientation','flammable','redstone','stepDown'])if(own(v,k)&&typeof v[k]!=='boolean')fail(k);
+    for(const k of ['rotateModel','verticalHalf','blockFace','slab','raiseTop','flammable','redstone','stepDown'])
+      if(own(v,k)&&typeof v[k]!=='boolean')fail(k);
+    if(own(v,'orientation')&&![true,false,0,4,16].includes(v.orientation))fail('orientation');
+    if(own(v,'yRotationOffset')&&!angles.includes(v.yRotationOffset))fail('y_rotation_offset');
+    const ways=orientation(v),turn=ways&&v.rotateModel!==false;
+    if(ways===16&&!r.sixteenWay)fail(sixteen+' · '+(globalThis.SuperiorBedrock?.contract.sixteenWay||'1.26.40'));
+    if((ways||v.verticalHalf||v.blockFace)&&!r.placement)fail('placement · '+SuperiorBedrock.contract.placement);
+    if((v.slab||v.raiseTop)&&!v.verticalHalf)fail(half);
+    if(v.raiseTop&&!v.slab){
+      if(!v.geometry||v.geometry===full)fail('minecraft:geometry · 8');
+      for(const key of ['selection','collision']){
+        const box=v[key];
+        if(box!==false&&!(box?.origin?.[1]+box?.size?.[1]<=8))fail('minecraft:'+key+'_box · 8');
+      }
+    }
     const description={identifier:o.id,menu_category:{category:v.category||'construction'}};
-    const identifier=v.geometry||full;
-    if(identifier!==full&&!(alias(identifier)&&identifier.startsWith('geometry.')))fail('minecraft:geometry');
+    const sourceGeometry=v.geometry||full;
+    if(sourceGeometry!==full&&!(alias(sourceGeometry)&&sourceGeometry.startsWith('geometry.')))fail('minecraft:geometry');
+    const identifier=v.slab?slabId(o.id):sourceGeometry;
     const geo={identifier};
     if(v.culling){
       if(!r.culling||!resource(v.culling))fail('culling');
@@ -158,7 +196,7 @@ const tr=globalThis.BridgeLocale?.text||(s=>s);
     const mining={[r.miningField]:r.miningTicks?Math.round(o.seconds*20):o.seconds};
     const c={
       'minecraft:display_name':o.name.trim(),
-      'minecraft:geometry':geometry,
+      'minecraft:geometry':turn&&ways===16?{...geo,n_way_visual_rotation:{y:sixteen}}:geometry,
       'minecraft:material_instances':materials,
       'minecraft:light_emission':o.light,
       'minecraft:destructible_by_mining':mining
@@ -194,8 +232,8 @@ const tr=globalThis.BridgeLocale?.text||(s=>s);
       if(!r.itemSpeeds||!resource(row.item)||!range(row.destroy_speed,0,1000000))fail('item_specific_speeds');
       return {...row};
     });
-    for(const key of ['selection','collision'])if(own(v,key)){
-      const box=v[key],id='minecraft:'+key+'_box';
+    for(const key of ['selection','collision'])if(v.slab||own(v,key)){
+      const box=v.slab?slabBox():v[key],id='minecraft:'+key+'_box';
       if(typeof box==='boolean'){c[id]=box;continue}
       record(box,['origin','size'],id);
       if(![box.origin,box.size].every(a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite)))fail(id);
@@ -204,17 +242,17 @@ const tr=globalThis.BridgeLocale?.text||(s=>s);
       c[id]=key==='collision'&&r.cornerBoxes
         ?[{min,max}]:{origin:box.origin.slice(),size:box.size.slice()};
     }
-    const rotation=y=>({'minecraft:transformation':{rotation:[0,y,0]}});
-    if(v.rotation)Object.assign(c,rotation(v.rotation));
-    const permutations=[];
-    if(v.orientation){
-      description.traits={'minecraft:placement_direction':{enabled_states:['minecraft:cardinal_direction'],y_rotation_offset:180}};
-      for(const [i,dir] of directions.slice(0,4).entries())permutations.push({
-        condition:"q.block_state('minecraft:cardinal_direction') == '"+dir+"'",
-        components:rotation(((v.rotation||0)+360-90*i)%360)
-      });
-    }
-    let count=v.orientation?4:1;
+    const states=new Map(placementStates(v).map(s=>[s.id,values(s.values)]));
+    if(ways)description.traits={'minecraft:placement_direction':{
+      enabled_states:[ways===16?sixteen:cardinal],y_rotation_offset:v.yRotationOffset??180
+    }};
+    if(v.verticalHalf||v.blockFace)(description.traits??={})['minecraft:placement_position']={
+      enabled_states:[half,face].filter(id=>states.has(id))
+    };
+    // Count the Cartesian product before emitting rules. Reading a state any
+    // number of times in a condition adds no combinations.
+    let count=1;
+    for(const options of states.values())count*=options.length;
     for(const row of list(v.states,'states',16)){
       record(row,['id','values'],'states');
       if(!resource(row.id,true)||own(description.states||{},row.id))fail('states · '+row.id);
@@ -222,14 +260,24 @@ const tr=globalThis.BridgeLocale?.text||(s=>s);
       count*=options.length;
       if(count>65536)fail('states · 65536');
       (description.states??={})[row.id]=options;
+      states.set(row.id,options);
     }
+    const rotation=y=>({'minecraft:transformation':{rotation:[0,y,0]}});
+    if(v.rotation)Object.assign(c,rotation(v.rotation));
+    const permutations=[];
+    const condition=(id,value)=>"q.block_state('"+id+"') == "+(typeof value==='string'?"'"+value+"'":value);
+    if(turn&&ways===4)for(const [i,dir] of directions.slice(0,4).entries())permutations.push({
+      condition:condition(cardinal,dir),components:rotation(((v.rotation||0)+360-90*i)%360)
+    });
     for(const row of list(v.permutations,'permutations')){
       record(row,['state','value','texture','light','rotation'],'permutations');
-      const value=description.states?.[row.state]?.find(x=>String(x)===row.value);
+      const value=states.get(row.state)?.find(x=>String(x)===row.value);
       if(value===undefined)fail('permutations · '+row.state);
       const components={};
       if(row.texture){
-        components['minecraft:geometry']=geometry;
+        // Inherit the root geometry for N-way blocks. Repeating it would
+        // either override the link or put a root-only field in a permutation.
+        if(!(turn&&ways===16))components['minecraft:geometry']=geometry;
         components['minecraft:material_instances']={'*':material({texture:row.texture},'*')};
       }
       if(own(row,'light')){
@@ -241,7 +289,21 @@ const tr=globalThis.BridgeLocale?.text||(s=>s);
         Object.assign(components,rotation(row.rotation));
       }
       if(!Object.keys(components).length)fail('permutations · components');
-      permutations.push({condition:"q.block_state('"+row.state+"') == "+(typeof value==='string'?"'"+value+"'":value),components});
+      permutations.push({condition:condition(row.state,value),components});
+    }
+    if(v.slab||v.raiseTop){
+      // A later transformation replaces the whole component. Repeat only
+      // matching rotations in their original order, with the top translation
+      // already composed. N-way geometry never changes either box.
+      const top=condition(half,'top'),key='minecraft:transformation';
+      const lift=(test,base)=>({condition:test,components:{[key]:{...base,translation:[0,.5,0]}}});
+      for(let i=permutations.length-1;i>=0;i--){
+        const row=permutations[i],transform=row.components[key];
+        if(!transform||row.condition===condition(half,'bottom'))continue;
+        if(row.condition===top)transform.translation=[0,.5,0];
+        else permutations.splice(i+1,0,lift(top+' && '+row.condition,transform));
+      }
+      permutations.unshift(lift(top,c[key]));
     }
     if(permutations.length)body.permutations=permutations;
     return {format_version:version,'minecraft:block':body};
@@ -264,5 +326,6 @@ const tr=globalThis.BridgeLocale?.text||(s=>s);
     };
   }
   globalThis.BedrockBasics = {block:{textures:blocks,build:block,adapt,values,rules,full,directions,sounds,customId,
-    angles,methods,categories,tools,legacy:format},item:{textures:items,build:item}};
+    angles,methods,categories,tools,legacy:format,orientation,placementStates,slabId,slabBox,slabGeometry},
+    item:{textures:items,build:item}};
 })();

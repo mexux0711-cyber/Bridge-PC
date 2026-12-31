@@ -75,14 +75,36 @@ function contains(poly,x,y){
  }
  return inside;
 }
-function state(o,choices){
- const v=o.visual||{};
+const B=BedrockBasics.block;
+const slab=mesh(B.slabGeometry({id:'sb:preview',visual:{slab:true}})['minecraft:geometry'][0]);
+function state(o,choices={}){
+ const v=o.visual||{},ways=B.orientation(v),turn=ways&&v.rotateModel!==false;
  let light=o.light,rotation=v.rotation||0,texture='';
- if(v.orientation)rotation-=90*Math.max(0,BedrockBasics.block.directions.indexOf(choices['minecraft:cardinal_direction']));
- for(const p of v.permutations||[])if(choices[p.state]===p.value){
+ const cardinal=-90*Math.max(0,B.directions.slice(0,4).indexOf(choices['minecraft:cardinal_direction']));
+ if(turn&&ways===4&&!v.visualOnly)rotation+=cardinal;
+ for(const p of v.permutations||[])if(String(choices[p.state])===p.value){
   light=p.light??light;rotation=p.rotation??rotation;texture=p.texture||texture;
  }
- return {light,rotation,texture};
+ const result={light,rotation,texture};
+ if(turn&&ways===4&&v.visualOnly){
+  result.boxRotation=rotation;
+  result.rotation+=cardinal;
+ }
+ if(turn&&ways===16){
+  // A north-facing model points south at state 0. Positive state steps
+  // move clockwise. The player offset was already applied by placement.
+  const value=Number(choices['minecraft:sixteen_way_rotation']??0);
+  result.boxRotation=rotation;
+  if(Number.isInteger(value)&&value>=0&&value<16)result.rotation+=180-22.5*value;
+ }
+ if((v.slab||v.raiseTop)&&choices['minecraft:vertical_half']==='top')result.lift=8;
+ return result;
+}
+function boxCorners(v,key,variant){
+ const data=v.slab?B.slabBox():v[key];
+ if(data===false)return [];
+ const rotation=(variant.boxRotation??variant.rotation)*rad;
+ return corners(data&&data!==true?data:box).map(([x,y,z])=>rotate([x,y+(variant.lift||0),z],[0,rotation,0]));
 }
 function open({canvas,o,select,assets,notice}){
  const ctx=canvas.getContext('2d'),points=new Map(),images=new Map();
@@ -145,13 +167,13 @@ function open({canvas,o,select,assets,notice}){
   const v=o.visual||{},variant=state(o,choices),method=v.render_method||'opaque';
   const transparent=method==='blend'||method==='alpha_test';
   if(o.art!==art){art=o.art;artCanvas=art?MobileArt.canvasFor(art):null}
-  const custom=v.geometry&&v.geometry!==BedrockBasics.block.full;
-  const next=custom?assets.geometry.get(v.geometry):null;
-  if(next!==model){model=next;geometry=next?mesh(next):full}
+  const custom=v.slab||v.geometry&&v.geometry!==B.full;
+  const next=v.slab?slab:custom?assets.geometry.get(v.geometry):null;
+  if(next!==model){model=next;geometry=next===slab?slab:next?mesh(next):full}
   const missing=custom&&(!next||!geometry.length);
   const unit=Math.min(w,h)*scale/34;
-  function project([x,y,z]){
-   const [a,b,c]=rotate([x,y-8,z],[0,yaw+variant.rotation*rad,0]);
+  function project([x,y,z],world=false){
+   const [a,b,c]=rotate([x,y-8+(world?0:variant.lift||0),z],[0,yaw+(world?0:variant.rotation*rad),0]);
    return [w*.5+a*unit,h*.5-(b*Math.cos(pitch)-c*Math.sin(pitch))*unit,b*Math.sin(pitch)+c*Math.cos(pitch)];
   }
   function path(p){
@@ -161,7 +183,7 @@ function open({canvas,o,select,assets,notice}){
   }
   hits=[];
   for(const f of missing?[]:geometry){
-   const p=f.points.map(project),[a,b,,d]=p;
+   const p=f.points.map(point=>project(point)),[a,b,,d]=p;
    const det=(b[0]-a[0])*(d[1]-a[1])-(d[0]-a[0])*(b[1]-a[1]);
    if(!Number.isFinite(det)||Math.abs(det)<.01||det<0&&!transparent)continue;
    hits.push({...f,p,z:p.reduce((n,q)=>n+q[2],0)/4});
@@ -202,14 +224,24 @@ function open({canvas,o,select,assets,notice}){
    }
   }
   for(const [id,bitmap] of images)if(!needed.has(id)&&bitmap){bitmap.close();images.delete(id)}
-  for(const [active,data,color] of [[collision,v.collision,'#f79b23'],[selection,v.selection,'#19bdec']]){
-   if(!active||data===false)continue;
-   const p=corners(data&&data!==true?data:box).map(project);
+  for(const [active,key,color] of [[collision,'collision','#f79b23'],[selection,'selection','#19bdec']]){
+   if(!active)continue;
+   const p=boxCorners(v,key,variant).map(point=>project(point,true));
    if(!p.length)continue;
    ctx.lineWidth=1.7;ctx.strokeStyle=color;
    ctx.setLineDash(color==='#19bdec'?[5,4]:[]);
    for(const ids of Object.values(faces)){path(ids.map(i=>p[i]));ctx.stroke()}
    ctx.setLineDash([]);
+  }
+  // A fixed top-down compass stays legible even at a grazing camera angle.
+  if(B.orientation(v)&&v.rotateModel!==false){
+   ctx.save();ctx.translate(w-30,30);
+   ctx.fillStyle='#16171de6';ctx.beginPath();ctx.arc(0,0,24,0,Math.PI*2);ctx.fill();
+   ctx.lineWidth=1.5;ctx.strokeStyle='#b2b3ba';ctx.beginPath();ctx.moveTo(0,-24);ctx.lineTo(0,-19);ctx.stroke();
+   ctx.rotate(-variant.rotation*rad);
+   path([[0,-17],[9,0],[3,-2],[3,13],[-3,13],[-3,-2],[-9,0]]);
+   ctx.fillStyle='#ff4455';ctx.fill();ctx.strokeStyle='#fff';ctx.stroke();
+   ctx.restore();
   }
   notice(!!missing,swatches,!!model&&geometry.length>=1536);
  }
@@ -226,5 +258,5 @@ function open({canvas,o,select,assets,notice}){
   }
  };
 }
-globalThis.BlockPreview={open,state,mesh};
+globalThis.BlockPreview={open,state,mesh,boxCorners};
 })();

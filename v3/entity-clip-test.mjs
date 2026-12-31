@@ -323,3 +323,84 @@ test('legacy controller bindings remain typed and local through Library remappin
  assert.equal(alias,'controller.animation.legacy.brisa.bridge_motion');
  assert(get(dst.data,motion).animation_controllers[alias]);
 });
+
+test('relative rotation is protected before the first write and again when validating a staged file',async()=>{
+ for(const extra of [{},{rotation:{'1.00':[0,42,0]}}]){
+  const head={relative_to:{rotation:'entity'},position:[1,2,3],...extra};
+  const data=JSON.stringify({format_version:'1.8.0',animations:{[look]:{bones:{head}}}});
+  const pr=sample({...brisa,[entry]:data}),{c,m,prev}=await open(pr);
+  const original=P.animationFor(c,look),bad=clone(original);
+  bad.bones.head.rotation={'0.5':[0,10,0]};
+  const args={source:look,id:look,path:entry};
+  assert.throws(()=>P.stageClip(c,m,{...args,clip:bad}),/relative_to/);
+  assert(!c.added.size);
+  const good=A.key(original,'head','position',0,[1,2,4]);
+  P.stageClip(c,m,{...args,clip:good});
+  const staged=c.added.get(entry);
+  c.added.set(entry,JSON.stringify({format_version:'1.8.0',animations:{[look]:bad}}));
+  await assert.rejects(P.plan(c,m,prev),/relative_to/);
+  c.added.set(entry,staged);
+  await P.commit(c,(await P.plan(c,m,prev)).rows);
+  assert.deepEqual(get(pr.data,entry).animations[look].bones.head,{...head,position:{0:[1,2,4]}});
+  assert.equal(decode(pr.data.get(client)),raw(client));
+ }
+});
+
+test('panel, unchanged staged selection, templates and review reject new double activation atomically',async()=>{
+ const pr=sample(),{c,m,prev}=await open(pr);
+ const before=clone(m),id=m.animationSlots.idle;
+ assert.throws(()=>P.assign(m,'custom',id,c,()=>assert.fail('no undo snapshot for a rejected assignment')),/Idle.*twice/);
+ assert.deepEqual(m,before);
+ m.animationSlots.custom=id;
+ assert.throws(()=>P.stageClip(c,m,{id,path:c.clips.get(id).path,clip:P.animationFor(c,id),source:id,slot:'custom'}),/Idle.*twice/);
+ assert(!c.added.size);
+ await assert.rejects(P.plan(c,m,prev),/twice/);
+ assert.throws(()=>P.templateRow(c,m,'Duplicate'),/twice/);
+ const restored=P.fromTemplate(c,m);
+ assert(P.inspect(c,restored,null).some(x=>x.level==='error'&&x.message[0].includes('twice')));
+ delete m.animationSlots.custom;
+ P.assign(m,'walk',id,c);
+ const plan=await P.plan(c,m,prev);
+ const row=plan.rows.find(r=>r.label===client),ok=row.text;
+ row.text=ok.replace('"idle"', '"custom"');
+ await assert.rejects(P.commit(c,plan.rows),/other edits/);
+ row.text=ok;
+ await P.commit(c,plan.rows);
+ const d=get(pr.data,client)[rp].description;
+ assert.equal(d.animations.walk,id);
+ assert.equal(d.animations.idle,id);
+ assert.equal(decode(pr.data.get(motion)),raw(motion));
+ const reopened=await open(pr);
+ assert.throws(()=>P.assign(reopened.m,'custom',id,reopened.c),/twice/);
+});
+
+test('external aliases, co-active routes, exclusive states, dead-only animation, legacy backups and imports',async()=>{
+ const clientDoc=JSON.parse(raw(client)),d=clientDoc[rp].description;
+ const id=d.animations.idle,walk=d.animations.walk;
+ const model=JSON.parse(raw(motion));
+ const controller=model.animation_controllers[d.animations.bridge_motion];
+ const openFiles=()=>open(sample({...brisa,[client]:JSON.stringify(clientDoc),[motion]:JSON.stringify(model)}));
+ d.animations.custom=walk;
+ d.scripts.animate.push({custom:'query.is_alive'});
+ const active=await openFiles();
+ assert.throws(()=>P.assign(active.m,'custom',id,active.c),/twice/);
+ d.animations.custom=id;
+ const legacy=await openFiles();
+ legacy.m.health+=2;
+ assert(!(await P.plan(legacy.c,legacy.m,legacy.prev)).changes.has(client));
+ d.scripts.animate.pop();
+ controller.states.walk.animations.push('custom');
+ d.animations.custom=walk;
+ const isolated=await openFiles();
+ P.assign(isolated.m,'custom',id,isolated.c);
+ assert(!(await P.plan(isolated.c,isolated.m,isolated.prev)).changes.has(motion));
+ controller.states.idle.animations.push('custom');
+ const simultaneous=await openFiles();
+ assert.throws(()=>P.assign(simultaneous.m,'custom',id,simultaneous.c),/twice/);
+ const c=active.c,m=P.fresh(c,'peaceful');
+ Object.assign(m,{slug:'friend',name:'Friend',animationSlots:{custom:id,death:id}});
+ assert(!P.inspect(c,m,null).some(x=>x.message[0].includes('twice')));
+ P.associate(c,m,{clips:[id]});
+ assert(!m.animationSlots.idle);
+ assert.deepEqual(m.imports.choices.idle,[id]);
+});

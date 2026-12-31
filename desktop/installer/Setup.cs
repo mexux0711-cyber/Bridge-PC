@@ -13,7 +13,7 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("IMe and hirxs")]
 [assembly: AssemblyProduct("Superior Bridge")]
 [assembly: AssemblyVersion("0.1.0.1")]
-[assembly: AssemblyFileVersion("0.1.0.14")]
+[assembly: AssemblyFileVersion("0.1.0.15")]
 [assembly: AssemblyInformationalVersion("0.1.0-beta.1")]
 [assembly: AssemblyCopyright("IMe and hirxs · GPL-3.0")]
 #if UNINSTALLER
@@ -24,7 +24,7 @@ using System.Windows.Forms;
 
 namespace BridgePCSetup {
     static class Setup {
-        internal const string VersionText = "0.1.0-beta.1 r14";
+        internal const string VersionText = "0.1.0-beta.1 r15";
         static readonly bool Spanish = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "es";
         internal static string Text(string es, string en) { return Spanish ? es : en; }
 
