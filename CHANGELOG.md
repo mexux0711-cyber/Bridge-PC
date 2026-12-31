@@ -1,12 +1,16 @@
 # Superior Bridge for Windows changelog
 
-## Windows Beta 1 r17 · File version 0.1.0.17 · Review
+## Windows Beta 1 r17 · File version 0.1.0.17 · 31 December 2026
 
 - Keep script and manifest diagnostics in the export summary, including projects without custom components. Show incomplete coverage and separate source findings from output changes.
 - Check static entry paths, imports, registration callbacks and placement conditions. Keep dynamic and version-dependent results distinct from confirmed failures.
 - Compile into an isolated staging area. Require saved inputs and invalidate a review on changes to files, dependencies or project configuration.
 - Verify ZIP structure, checksums, file contents, manifests and pack links before writing. Keep project backups independent of the export gate.
 - Protect existing destinations and report unsuccessful handoffs without advancing the export version.
+
+[Release notes and checksums](desktop/COMPILER-21.md) · [Download Windows r17](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) · [Android Beta 21](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta21)
+
+[Compiler guide](quality/COMPILER-21.md) · [Verification results](quality/COMPILER-21-REVIEW.md)
 
 ## Windows Beta 1 r16 · File version 0.1.0.16 · 31 December 2026
 
@@ -18,7 +22,7 @@
 - Preserve the starting time and frame count when duplicating, moving or pasting keys. Ask before replacing occupied keys and preserve closely spaced timestamps in older clips.
 - Detect overlapping playback conditions on the same entity. Keep clips available across entities and in mutually exclusive controller states.
 
-[Release notes and checksums](desktop/MAINTENANCE-20.2.md) · [Download Windows r16](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) · [Android Beta 20.2](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta20.2)
+Superseded by r17. [Original release notes and checksums](desktop/MAINTENANCE-20.2.md) · [Android Beta 20.2](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta20.2)
 
 [Maintenance guide](quality/MAINTENANCE-20.2.md) · [Block placement](quality/PLACEMENT.md) · [Animation editing](v3/ANIMATION.md)
 

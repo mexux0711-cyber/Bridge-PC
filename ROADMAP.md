@@ -1,8 +1,13 @@
 # Superior Bridge for Windows roadmap
 
-## Windows Beta 1 r17 · File version 0.1.0.17 · Review
+## Windows Beta 1 r17 · Compiler and export reliability
 
-Focus on compiler reliability. Keep shared tests and real package checks in sync. Recheck high-memory projects, devices and third-party document providers. Use an isolated Bedrock world to verify rendering and interaction separately from server registration and placement tests.
+- [x] Check scripts, block registrations and placement states in the project and final export. Stop confirmed errors and flag incomplete checks.
+- [x] Isolate compilation and check the archive before replacing the destination. Test invalidation after edits, cancellation and interrupted writes.
+- [x] Verify r16 updates in an isolated Windows profile. Compare 288 application files and test project exchange with Android.
+- [ ] Check rendering and player interactions in a Bedrock client. Repeat storage checks with third-party document providers on physical devices.
+
+[Windows r17 notes and checksums](desktop/COMPILER-21.md) · [Android Beta 21](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta21) · [Compiler guide](quality/COMPILER-21.md) · [Verification results](quality/COMPILER-21-REVIEW.md)
 
 ## Windows Beta 1 r16 · Maintenance release
 

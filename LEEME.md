@@ -1,8 +1,19 @@
 # Superior Bridge · Guía para creadores
 
-[**Superior Bridge para Windows · 0.1.0-beta.1 r16**](README.es.md) · [Minecraft Live Sync (EN)](quality/LIVE-SYNC.md) · [Project Diagnostics & Content Log Analyzer (EN)](quality/GUIDE.md)
+[**Superior Bridge para Windows · 0.1.0-beta.1 r17**](README.es.md) · [Minecraft Live Sync (EN)](quality/LIVE-SYNC.md) · [Project Diagnostics & Content Log Analyzer (EN)](quality/GUIDE.md)
 
-[Instalador para Windows](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r16-setup.exe) · [ZIP portátil](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r16-portable.zip) · [Sumas de verificación (EN)](desktop/MAINTENANCE-20.2.md) · [Cinco ejemplos (ZIP)](https://github.com/mexux0711-cyber/Bridge-Movile/raw/refs/heads/main/examples/SuperiorBridge-UI-Designer-examples.zip)
+[Instalador para Windows](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r17-setup.exe) · [ZIP portátil](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r17-portable.zip) · [Sumas de verificación (EN)](desktop/COMPILER-21.md) · [Cinco ejemplos (ZIP)](https://github.com/mexux0711-cyber/Bridge-Movile/raw/refs/heads/main/examples/SuperiorBridge-UI-Designer-examples.zip)
+
+## Antes de exportar
+
+1. Guarda las pestañas abiertas y pulsa **Ctrl+Mayús+M**. Revisa el total del proyecto aunque hayas filtrado los resultados.
+2. Abre el primer error que bloquee la exportación. Comprueba la ruta y la línea indicadas. Si un script falla al iniciar, puede impedir que se registren varios componentes.
+3. Guarda la corrección y vuelve a comprobar el proyecto. Si cambias un archivo durante la revisión, empieza una exportación nueva. Puedes guardar una copia `.brproject` en cualquier momento.
+4. Si el análisis está incompleto, revisa los avisos antes de compartir el paquete. Prueba el aspecto y las interacciones en un mundo aparte de Minecraft.
+
+[Guía de compilación (EN)](quality/COMPILER-21.md) · [Pruebas y limitaciones (EN)](quality/COMPILER-21-REVIEW.md)
+
+## Gira la cabeza de Brisa
 
 Abre [Brisa](examples/Brisa.brproject) con **Crear → Proyectos → Abrir copia .brproject**. Abre **Crear → Entidad → Brisa → Animaciones**. Elige **Haz que mire a los lados** y pulsa **Crear animación**. Selecciona la cabeza, pulsa **Siguiente** y fija la primera clave en 0 s. Gira el aro verde hasta 20° en 0,50 s y pulsa **Fijar 20° → Bucle**. Las orejas deben acompañar el giro. Elige **Usar en reposo → Revisar y guardar → Guardar archivos**. Exporta el `.mcaddon` para Minecraft y conserva el `.brproject` para seguir editando. [Guía ilustrada (EN)](v3/ANIMATION.md) · [Ejemplo terminado](examples/Brisa-Look.brproject).
 
@@ -26,7 +37,7 @@ Consulta la [guía de exportación y recuperación (EN)](quality/STABILITY.md) s
 
 Para importar recursos, usa los botones de **Modelo**, **Texturas** o **Animaciones**. Elige **Todos los archivos** si el selector oculta el archivo que buscas. Cancela y vuelve a intentarlo sin cerrar el editor. [Guía de importación (EN)](quality/IMPORTS.md).
 
-Las instrucciones de instalación que siguen corresponden a la beta 20.2 para Android.
+Las instrucciones de instalación que siguen corresponden a la beta 21 para Android.
 
 [English guide](GUIDE.md) · **Español** · [Inicio del proyecto](README.es.md) · [Configuración del addon](#configuración-del-addon) · [Importar y reparar scripts](#importar-y-reparar-scripts)
 
@@ -36,11 +47,11 @@ Guía para crear add-ons de Minecraft Bedrock en Android. **IMe** creó esta ada
 
 Necesitas Android 8 o posterior, Android System WebView actualizado y al menos **3 GB de RAM física**. Recomendamos 4 GB. La ampliación virtual no cuenta. La beta 18.1 fue la última versión para 2 GB. En estos dispositivos, usa la recuperación de proyectos para guardar una copia y compruébala en un dispositivo compatible antes de cambiar la instalación.
 
-Descarga [`SuperiorBridge-2.7.54-beta20.2.apk`](https://github.com/mexux0711-cyber/Bridge-Movile/releases/download/v2.7.54-beta20.2/SuperiorBridge-2.7.54-beta20.2.apk) desde la [beta 20.2 para Android](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta20.2) · [SHA-256 de Android (EN)](https://github.com/mexux0711-cyber/Bridge-Movile/blob/v2.7.54-beta20.2/installation/RELEASE.md).
+Descarga [`SuperiorBridge-2.7.54-beta21.apk`](https://github.com/mexux0711-cyber/Bridge-Movile/releases/download/v2.7.54-beta21/SuperiorBridge-2.7.54-beta21.apk) desde la [beta 21 para Android](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta21) · [SHA-256 de Android (EN)](https://github.com/mexux0711-cyber/Bridge-Movile/blob/v2.7.54-beta21/installation/RELEASE.md).
 
 **Si ya tienes una versión de la beta 9 a la 20.1, mantenla instalada.** Guarda los archivos y eventos. Para cada proyecto, pulsa **Crear → Proyectos → Guardar copia .brproject** y elige una carpeta fuera de la app. [Exporta las plantillas privadas](#compartir-e-importar) por separado. Abre la APK oficial y elige **Actualizar**. Android exige el mismo identificador (`app.ime.bridgemobile`) y certificado. Si rechaza la actualización, conserva la instalación actual y sus datos. Al terminar, abre un proyecto y comprueba los eventos, las plantillas y el idioma.
 
-**Si vienes de la beta 8**, su identificador y su certificado son distintos. Mantén las dos instalaciones durante la transferencia. Guarda los eventos en la beta 8, crea las copias como se indica arriba y exporta cada plantilla privada en un archivo `.brtemplate.json`. En la beta 20.2 pulsa **Crear → Proyectos → Abrir copia .brproject** e importa las plantillas desde **Mis plantillas**. Los borradores sin guardar y las preferencias quedan en la instalación anterior.
+**Si vienes de la beta 8**, su identificador y su certificado son distintos. Mantén las dos instalaciones durante la transferencia. Guarda los eventos en la beta 8, crea las copias como se indica arriba y exporta cada plantilla privada en un archivo `.brtemplate.json`. En la beta 21 pulsa **Crear → Proyectos → Abrir copia .brproject** e importa las plantillas desde **Mis plantillas**. Los borradores sin guardar y las preferencias quedan en la instalación anterior.
 
 Abre Superior Bridge y toca **Crear** en la barra superior. El taller sigue el tema claro u oscuro de bridge. **Inicio rápido** prepara los dos paquetes vinculados y permite crear eventos de forma predeterminada. Para elegir opciones avanzadas usa **Proyectos → Nuevo proyecto**. Los proyectos nuevos usan el objetivo 1.26.70 y los existentes conservan su versión.
 

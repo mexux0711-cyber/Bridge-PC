@@ -1,8 +1,8 @@
 # Superior Bridge installer
 
-[Download the Windows x64 r16 installer](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r16-setup.exe) · [Checksums](../MAINTENANCE-20.2.md) · [Release notes](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1)
+[Download the Windows x64 r17 installer](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r17-setup.exe) · [Checksums](../COMPILER-21.md) · [Release notes](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1)
 
-Back up your projects and close the editor before updating. Check the SHA-256 of the unsigned installer against the published value. If you prefer the [portable ZIP](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r16-portable.zip), extract it into a new folder and open `BridgePC.exe`. Both editions share the same Windows profile.
+Back up your projects and close the editor before updating. Check the SHA-256 of the unsigned installer against the published value. If you prefer the [portable ZIP](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r17-portable.zip), extract it into a new folder and open `BridgePC.exe`. Both editions share the same Windows profile.
 
 ## Build the installer
 
@@ -27,7 +27,7 @@ The installer records the SHA-256 digest of each installed file and shortcut, th
 
 ### Updating from Bridge PC
 
-The r16 installer keeps the installation directory and uninstall key. It checks the previous inventory before replacing a matching Bridge PC shortcut with a Superior Bridge shortcut. Customized shortcuts stay untouched. A conflicting Start menu entry causes the update to roll back.
+The r17 installer keeps the installation directory and uninstall key. It checks the previous inventory before replacing a matching Bridge PC shortcut with a Superior Bridge shortcut. Customized shortcuts stay untouched. A conflicting Start menu entry causes the update to roll back.
 
 ## Isolated checks
 
