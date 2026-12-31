@@ -1,6 +1,6 @@
 # Superior Bridge for Windows changelog
 
-## Windows Beta 1 r16 · File version 0.1.0.16 · Review candidate
+## Windows Beta 1 r16 · File version 0.1.0.16 · 31 December 2026
 
 - Combine selected placement repairs per file. Keep direction and position states in their respective traits and check the proposed file before applying changes.
 - Reuse an unchanged sample slab at its original path. If a model conflicts, show its path and offer **Create separate model**.
@@ -9,6 +9,8 @@
 - Check and complete supported Molang state comparisons with parentheses, reversed operands or several conditions in one expression.
 - Preserve the starting time and frame count when duplicating, moving or pasting keys. Ask before replacing occupied keys and preserve closely spaced timestamps in older clips.
 - Detect overlapping playback conditions on the same entity. Keep clips available across entities and in mutually exclusive controller states.
+
+[Release notes and checksums](desktop/MAINTENANCE-20.2.md) · [Download Windows r16](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) · [Android Beta 20.2](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta20.2)
 
 [Maintenance guide](quality/MAINTENANCE-20.2.md) · [Block placement](quality/PLACEMENT.md) · [Animation editing](v3/ANIMATION.md)
 
@@ -19,7 +21,7 @@
 - Configure native placement traits, model rotation, height variants and a sample slab. Preserve hand-edited block files with reviewed, reversible source edits.
 - Complete simple placement comparisons in Monaco and report invalid traits, conditions and geometry links during diagnostics and export review.
 
-[Release notes and checksums](desktop/MAINTENANCE-RELEASE.md) · [Download Windows r15](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) · [Android Beta 20.1](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta20.1)
+Superseded by r16. [Original release notes and checksums](desktop/MAINTENANCE-RELEASE.md) · [Android Beta 20.1](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta20.1)
 
 ## Windows Beta 1 r14 · Animation editor · File version 0.1.0.14 · 30 December 2026
 

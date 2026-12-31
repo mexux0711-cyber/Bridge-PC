@@ -6,15 +6,19 @@
 
 Crea addons de Minecraft Bedrock en Windows con Superior Bridge. El editor, el taller y los esquemas funcionan sin conexión. Esta edición de escritorio comparte el editor con el [proyecto de Android](https://github.com/mexux0711-cyber/Bridge-Movile).
 
-## Windows beta 1 r15 · Animaciones y colocación de bloques
+## Windows beta 1 r16 · Bloques y animaciones
 
-[Instalador para Windows](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r15-setup.exe) · [ZIP portátil](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r15-portable.zip) · [Sumas de verificación y notas (EN)](desktop/MAINTENANCE-RELEASE.md) · [Android beta 20.1](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta20.1)
+`0.1.0-beta.1` · Versión de archivo `0.1.0.16`
 
-Avanza por fotogramas sin crear claves casi superpuestas. Si ya tienes dos rombos juntos, abre **Pose** para comparar sus tiempos y valores antes de editar. El editor protege la rotación relativa a la entidad y avisa si una animación puede activarse dos veces.
+[Instalador para Windows](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r16-setup.exe) · [ZIP portátil](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r16-portable.zip) · [Sumas de verificación y notas (EN)](desktop/MAINTENANCE-20.2.md) · [Android beta 20.2](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta20.2)
+
+Revisa juntas las correcciones de colocación antes de aplicarlas. Si restauras el modelo anterior y vuelves a crear la losa, el editor reutiliza el modelo de ejemplo intacto. Si lo modificaste, podrás conservarlo y crear una copia independiente.
+
+Si pulsas **Duplicar** y ya hay una clave en el destino, compara las dos poses antes de reemplazarla. Al cancelar se conservan la selección y el historial. Si ya tienes dos rombos juntos, abre **Pose** para comparar sus tiempos y valores antes de editar. El editor protege la rotación relativa a la entidad y avisa si una animación puede activarse dos veces.
 
 Elige una orientación fija, cuatro o dieciséis direcciones y activa la mitad superior o inferior por separado. Prueba las 32 combinaciones de giro y altura en la vista previa sin modificar la ficha. El giro de 16 direcciones es estable desde el formato 1.26.40.
 
-[Revisar claves cercanas (EN)](v3/ANIMATION.md) · [Colocación de bloques (EN)](quality/PLACEMENT.md)
+[Guía de mantenimiento (EN)](quality/MAINTENANCE-20.2.md) · [Revisar claves cercanas (EN)](v3/ANIMATION.md) · [Colocación de bloques (EN)](quality/PLACEMENT.md)
 
 ### Editor de animaciones
 
@@ -46,20 +50,20 @@ Comparte una creación con sus recursos en un archivo `.brresource.json`. Para t
 
 Elige los archivos en el Explorador de Windows o arrastra varios a Entity Designer. Puedes empezar por una textura, una animación o un modelo. Si cambias la geometría, se conservan las animaciones asignadas. Si faltan huesos, revisa sus nombres y decide si quieres conservar, cambiar o quitar la animación.
 
-[Guía de importación (EN)](quality/IMPORTS.md) · [Pruebas originales de importación (EN)](quality/IMPORT-RESULTS.md) · [Android beta 20.1](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta20.1)
+[Guía de importación (EN)](quality/IMPORTS.md) · [Pruebas originales de importación (EN)](quality/IMPORT-RESULTS.md) · [Android beta 20.2](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta20.2)
 
-## Descargas públicas · Windows x64 · 0.1.0 beta 1 · r15
+## Descargas públicas · Windows x64 · 0.1.0 beta 1 · r16
 
 Elige el instalador para actualizar Superior Bridge o el ZIP para usar la edición portátil.
 
-[**Descargar el instalador**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r15-setup.exe) · [**ZIP portátil**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r15-portable.zip) · [Sumas de verificación (EN)](desktop/MAINTENANCE-RELEASE.md) · [Notas de la versión](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1)
+[**Descargar el instalador**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r16-setup.exe) · [**ZIP portátil**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r16-portable.zip) · [Sumas de verificación (EN)](desktop/MAINTENANCE-20.2.md) · [Notas de la versión](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1)
 
 Necesitas Windows 10 u 11 x64, .NET Framework 4.8 y [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Los ejecutables de esta beta carecen de firma Authenticode. Windows puede mostrar un aviso de editor desconocido.
 
 - **El instalador** agrega Superior Bridge al menú Inicio de tu cuenta. Puedes quitarlo desde Aplicaciones instaladas.
 - **Para usar el ZIP portátil**, extrae la carpeta completa y abre **BridgePC.exe**. Conserva los demás archivos junto al ejecutable.
 
-Ambas descargas se compilaron a partir del [mismo código fuente](https://github.com/mexux0711-cyber/Bridge-PC/commit/be540fa97da24eb3d486d4f6b27a2d7c2c38cd4f).
+Ambas descargas se compilaron a partir del [mismo código fuente](https://github.com/mexux0711-cyber/Bridge-PC/commit/16f431fee2e5bf6c9ff848d9e14326d099f80540).
 
 ## Entity Designer
 
@@ -83,7 +87,7 @@ Abre un proyecto y pulsa **Ctrl+Alt+U** o elige **Crear → UI Designer**. Empie
 
 [Descargar cinco ejemplos (ZIP)](https://github.com/mexux0711-cyber/Bridge-Movile/raw/refs/heads/main/examples/SuperiorBridge-UI-Designer-examples.zip) · [Primer diseño (EN)](quality/UI-DESIGNER.md) · [Guía de los ejemplos (EN)](quality/UI-EXCHANGE.md) · [Pruebas y límites (EN)](quality/UI-RESULTS.md)
 
-Para seguir editando en [Android beta 20.1 (APK)](https://github.com/mexux0711-cyber/Bridge-Movile/releases/download/v2.7.54-beta20.1/SuperiorBridge-2.7.54-beta20.1.apk), guarda el proyecto y transfiere la copia completa `.brproject`. Usa el archivo compilado `.mcaddon` para probarlo en Minecraft.
+Para seguir editando en [Android beta 20.2 (APK)](https://github.com/mexux0711-cyber/Bridge-Movile/releases/download/v2.7.54-beta20.2/SuperiorBridge-2.7.54-beta20.2.apk), guarda el proyecto y transfiere la copia completa `.brproject`. Usa el archivo compilado `.mcaddon` para probarlo en Minecraft.
 
 ## Minecraft Live Sync
 
@@ -91,7 +95,7 @@ Guarda el proyecto, abre **Proyectos → Vincular con Minecraft** y elige Bedroc
 
 ## Revisión del addon
 
-Windows r15 y Android beta 20.1 comparten las mismas reglas de validación de Bedrock.
+Windows r16 y Android beta 20.2 comparten las mismas reglas de validación de Bedrock.
 
 Guarda los archivos y abre **Revisar → Diagnóstico del proyecto**. Revisa cada cambio antes de aplicarlo. Por ejemplo, los bloques con formato 1.26.20 o posterior usan una lista como `["dr:wood"]`. Los objetos y biomas conservan la lista dentro de un objeto.
 
@@ -101,11 +105,11 @@ En inglés · [Configuración de Windows](desktop/LIVE.md) · [Guía de herramie
 
 ## Actualizar Superior Bridge o Bridge PC
 
-Cierra el editor y ejecuta el instalador r15 con la misma cuenta de Windows. El instalador actualizará la aplicación en su ubicación actual. Busca **Superior Bridge** en Inicio. Tus proyectos, preferencias y plantillas personales se conservan en el mismo perfil. Si usas la edición portátil, extrae el ZIP en una carpeta nueva y abre **BridgePC.exe**.
+Cierra el editor y ejecuta el instalador r16 con la misma cuenta de Windows. El instalador actualizará la aplicación en su ubicación actual. Busca **Superior Bridge** en Inicio. Tus proyectos, preferencias y plantillas personales se conservan en el mismo perfil. Si usas la edición portátil, extrae el ZIP en una carpeta nueva y abre **BridgePC.exe**.
 
 ## Diagnóstico opcional de instalación de Android
 
-[Descarga la herramienta para Windows](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-Android-Diagnostics.zip) para consultar los códigos de instalación en español sin conexión. La [consulta opcional del teléfono](android-diagnostics/) requiere permiso de su propietario. La herramienta compara la versión instalada con la beta 15 (código 16). Es normal que la beta 20.1 (código 26) aparezca como una versión superior. El editor de Windows funciona sin ADB.
+[Descarga la herramienta para Windows](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-Android-Diagnostics.zip) para consultar los códigos de instalación en español sin conexión. La [consulta opcional del teléfono](android-diagnostics/) requiere permiso de su propietario. La herramienta compara la versión instalada con la beta 15 (código 16). Es normal que la beta 20.2 (código 27) aparezca como una versión superior. El editor de Windows funciona sin ADB.
 
 ## Importar y reparar scripts
 

@@ -1,8 +1,6 @@
 # Superior Bridge for Windows · Beta 1 r15
 
-**[Download the installer](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r15-setup.exe)** · **[Portable ZIP](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r15-portable.zip)**
-
-**Pre-release** · Windows x64 · File version 0.1.0.15 · IMe and Hirxs
+**Superseded by [r16](MAINTENANCE-20.2.md)** · Windows x64 · File version 0.1.0.15 · IMe and Hirxs
 
 Back up your projects and close the editor. On Windows 10 or 11 x64, use .NET Framework 4.8 and the Microsoft Edge WebView2 Evergreen Runtime. Update the same Windows account with the setup program or extract the complete portable ZIP into a new folder. The executables are unsigned. Windows may show an unknown publisher warning.
 
@@ -26,12 +24,12 @@ Both packages use the [r15 source](https://github.com/mexux0711-cyber/Bridge-PC/
 
 The preview cannot simulate all custom expressions or controller combinations. Check the result in a test world. Based on bridge. v2. Original licenses and attributions apply.
 
-## Verify the downloads
+## Archived checksums
 
 | File | Bytes | SHA-256 |
 | --- | ---: | --- |
-| [SuperiorBridge-0.1.0-beta.1-win-x64-r15-setup.exe](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r15-setup.exe) | 17,356,800 | `a5a45c07dbc68fa677beff028f8eccbe21a87cc8dcf4a8290210ec3358e092a5` |
-| [SuperiorBridge-0.1.0-beta.1-win-x64-r15-portable.zip](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r15-portable.zip) | 17,171,169 | `5006053c7d82d0ffbd2eba7b1245812d98d2030077387f31e16a953ca202b519` |
+| `SuperiorBridge-0.1.0-beta.1-win-x64-r15-setup.exe` | 17,356,800 | `a5a45c07dbc68fa677beff028f8eccbe21a87cc8dcf4a8290210ec3358e092a5` |
+| `SuperiorBridge-0.1.0-beta.1-win-x64-r15-portable.zip` | 17,171,169 | `5006053c7d82d0ffbd2eba7b1245812d98d2030077387f31e16a953ca202b519` |
 
 ## Optional Android diagnostics
 

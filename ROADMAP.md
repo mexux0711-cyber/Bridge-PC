@@ -1,12 +1,12 @@
 # Superior Bridge for Windows roadmap
 
-## Windows Beta 1 r16 · Maintenance review
+## Windows Beta 1 r16 · Maintenance release
 
-Review combined placement repairs, slab reuse and imported block previews alongside frame timing and clip assignment. Compare the exact saved animation keys in the editable project and the exported resource pack after transferring Brisa between Android and Windows.
+- [x] Review placement repairs together, reuse an unchanged sample slab and preview imported block overrides in order.
+- [x] Check occupied times before duplicating, pasting or moving animation keys. Warn about overlapping clip assignments.
+- [x] Verify r15 upgrades and rollback in an isolated Windows profile. Compare all 287 portable files with the installer payload and check Brisa transfers in both directions.
 
-Check the update from r15, compare the installer and portable files, and verify recovery after an interrupted update. Keep in-game placement and animation checks separate from browser results.
-
-[Maintenance guide](quality/MAINTENANCE-20.2.md) · [Block placement](quality/PLACEMENT.md) · [Animation editing](v3/ANIMATION.md)
+[Windows r16 notes and checksums](desktop/MAINTENANCE-20.2.md) · [Android Beta 20.2](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta20.2) · [Maintenance guide](quality/MAINTENANCE-20.2.md) · [Block placement](quality/PLACEMENT.md) · [Animation editing](v3/ANIMATION.md)
 
 ## Windows Beta 1 r15 · Maintenance release
 

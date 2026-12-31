@@ -1,8 +1,12 @@
 # Superior Bridge for Windows · Beta 1 r16
 
-**Review candidate** · Windows x64 · File version 0.1.0.16 · IMe and Hirxs
+**[Download the installer](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r16-setup.exe)** · **[Portable ZIP](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r16-portable.zip)**
 
-[Build source](https://github.com/mexux0711-cyber/Bridge-PC/tree/16f431fee2e5bf6c9ff848d9e14326d099f80540) · [Creator and test guide](../quality/MAINTENANCE-20.2.md)
+**Pre-release** · Windows x64 · File version 0.1.0.16 · IMe and Hirxs
+
+[Build source](https://github.com/mexux0711-cyber/Bridge-PC/tree/16f431fee2e5bf6c9ff848d9e14326d099f80540) · [Creator and test guide](https://github.com/mexux0711-cyber/Bridge-PC/blob/005296b7f99debd06f42c83a2a23c596d6729888/quality/MAINTENANCE-20.2.md)
+
+The installer and portable ZIP use the r16 source linked above. GitHub's automatic source archives still point to the original Beta 1 tag. Transfer your full `.brproject` backup to continue on [Android Beta 20.2](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta20.2) · [Signed APK](https://github.com/mexux0711-cyber/Bridge-Movile/releases/download/v2.7.54-beta20.2/SuperiorBridge-2.7.54-beta20.2.apk) · [Android source](https://github.com/mexux0711-cyber/Bridge-Movile/tree/4f44f7b9cb5663025c811a37d9d52a2c25c8b740).
 
 ## Animation keys
 
@@ -21,12 +25,12 @@ Check the final appearance in a separate Minecraft world. Based on bridge. v2. O
 
 ## Windows packages
 
-Use one distribution. The installer updates an existing per-user installation. Extract the portable ZIP to a separate folder. Back up projects before updating. Windows requires .NET Framework 4.8 and the WebView2 Runtime. The executables are unsigned. Verify the download against the matching SHA-256 below.
+Use one distribution. The installer updates an existing per-user installation. Extract the portable ZIP to a separate folder. Back up projects before updating. Windows 10 or 11 x64 requires .NET Framework 4.8 and the Microsoft Edge WebView2 Evergreen Runtime. The executables are unsigned. Verify the download against the matching SHA-256 below.
 
 | File | Bytes | SHA-256 |
 | --- | ---: | --- |
-| `SuperiorBridge-0.1.0-beta.1-win-x64-r16-setup.exe` | 17,366,016 | `e977e6b6f26f9393151864604768e6ccf27abbea5ae18c1e3f495eeff9542d46` |
-| `SuperiorBridge-0.1.0-beta.1-win-x64-r16-portable.zip` | 17,180,503 | `38d198815b09edc2dbc69b6ff454a47ba3c95f9df2c1a05c9923010a7c03bbf8` |
+| [SuperiorBridge-0.1.0-beta.1-win-x64-r16-setup.exe](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r16-setup.exe) | 17,366,016 | `e977e6b6f26f9393151864604768e6ccf27abbea5ae18c1e3f495eeff9542d46` |
+| [SuperiorBridge-0.1.0-beta.1-win-x64-r16-portable.zip](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r16-portable.zip) | 17,180,503 | `38d198815b09edc2dbc69b6ff454a47ba3c95f9df2c1a05c9923010a7c03bbf8` |
 
 ## Optional Android diagnostics
 
