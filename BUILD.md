@@ -1,5 +1,18 @@
 # Build and test Superior Bridge for Windows
 
+## Windows Beta 1 r15 · Review checks
+
+Use Python with assertions enabled, Node.js 22 or later, Playwright and a local Chromium executable in `CHROME`. From the Android checkout, pass the signed APK, portable ZIP and setup program. The old release filenames below are historical examples. [Placement tests](quality/PLACEMENT.md) and [animation support](v3/ANIMATION.md) describe expected outcomes.
+
+```sh
+python quality/shared.py --peer ../Bridge-PC
+python check_animation_20_1.py candidate.apk portable.zip
+python check_placement_20_1.py candidate.apk portable.zip --strict --addon placement.mcaddon
+python quality/placement-workshop.py candidate.apk portable.zip
+python v3/animation-maintenance.py candidate.apk portable.zip
+python quality/artifacts.py candidate.apk portable.zip setup.exe
+```
+
 Run the [packaged library checks](v3/LIBRARY.md#packaged-acceptance) and the [dimension matrix](v3/MEASURE.md#regression-checks) with the signed Android Beta 20 APK and the Windows r14 portable ZIP. The cross-platform commands below expect `SuperiorBridge-2.7.54-beta20.apk` in the Android checkout’s `build/` directory. Substitute local paths as needed.
 
 Run the [import and cancellation checks](quality/IMPORT-RESULTS.md#repeat-the-checks) with the final APK, ZIP and installer. Playwright verifies the packaged editor. The separate Android emulator job checks actual URI grants and the external chooser.

@@ -1,5 +1,11 @@
 # Superior Bridge for Windows roadmap
 
+## Windows Beta 1 r15 · Maintenance review
+
+The current work covers key timing, protected tracks, action conflicts and native block placement. Keep explicit review for high-precision keys and manual rules. The experimental 1.26.30 rotation path remains outside the supported generator until the matching client and schema can be verified.
+
+[Animation editing](v3/ANIMATION.md) · [Placement checks](quality/PLACEMENT.md)
+
 ## Windows Beta 1 r14 · Animation editor released
 
 - [x] Edit the [Brisa example](examples/Brisa-Look.brproject) using a searchable bone tree, a shared 3D view, numeric controls and a resizable timeline.

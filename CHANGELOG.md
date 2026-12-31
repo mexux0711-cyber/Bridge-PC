@@ -1,5 +1,12 @@
 # Superior Bridge for Windows changelog
 
+## Windows Beta 1 r15 · File version 0.1.0.15 · Review candidate
+
+- Keep key identities when stepping at 12, 20, 24, 25, 30, 48 and 60 FPS. Inspect close keys before editing. Preserve imported timing and pre/post values.
+- Protect entity-relative rotations before writing. Check the final assignment graph for duplicate playback paths and retain manual controllers.
+- Configure native placement traits, model rotation, height variants and a sample slab. Preserve hand-edited block files with reviewed, reversible source edits.
+- Complete simple placement comparisons in Monaco and report invalid traits, conditions and geometry links during diagnostics and export review.
+
 ## Windows Beta 1 r14 · Animation editor · File version 0.1.0.14 · 30 December 2026
 
 - Create a [one-second head turn](v3/ANIMATION.md) in Entity Designer or edit a project clip. Select a bone in the model or tree and adjust local rotation, translation and scale at the cursor.

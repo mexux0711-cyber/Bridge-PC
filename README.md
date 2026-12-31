@@ -2,6 +2,16 @@
 
 # Superior Bridge
 
+## Windows Beta 1 r15 · In review
+
+Fix overlapping keys after frame stepping. Keep exact key labels, inspect nearby poses, and avoid assigning the same animation twice on simultaneous paths. Protect entity-relative rotation from the first edit.
+
+Choose four or sixteen directions and top or bottom placement independently. Try all 32 combinations without changing the card. Review an imported block before saving a placement change.
+
+[Animation recovery](v3/ANIMATION.md) · [Block placement](quality/PLACEMENT.md)
+
+The public downloads below are the previous release until approval.
+
 **English** · [Español](README.es.md) · [Superior Bridge for Android](https://github.com/mexux0711-cyber/Bridge-Movile)
 
 Create Minecraft Bedrock add-ons on Windows with Superior Bridge. The editor, workshop and schemas work offline. This desktop edition shares its editor with the [Android project](https://github.com/mexux0711-cyber/Bridge-Movile).
