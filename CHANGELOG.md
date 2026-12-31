@@ -1,5 +1,17 @@
 # Superior Bridge for Windows changelog
 
+## Windows Beta 1 r16 · File version 0.1.0.16 · Review candidate
+
+- Combine selected placement repairs per file. Keep direction and position states in their respective traits and check the proposed file before applying changes.
+- Reuse an unchanged sample slab at its original path. If a model conflicts, show its path and offer **Create separate model**.
+- Preview supported texture and light overrides on imported blocks. A later matching transformation replaces the whole earlier transformation, including its translation.
+- Check references before removing a placement state. Count imported traits toward the workshop limit of 65,536 combinations.
+- Check and complete supported Molang state comparisons with parentheses, reversed operands or several conditions in one expression.
+- Preserve the starting time and frame count when duplicating, moving or pasting keys. Ask before replacing occupied keys and preserve closely spaced timestamps in older clips.
+- Detect overlapping playback conditions on the same entity. Keep clips available across entities and in mutually exclusive controller states.
+
+[Maintenance guide](quality/MAINTENANCE-20.2.md) · [Block placement](quality/PLACEMENT.md) · [Animation editing](v3/ANIMATION.md)
+
 ## Windows Beta 1 r15 · File version 0.1.0.15 · 30 December 2026
 
 - Keep key identities when stepping at 12, 20, 24, 25, 30, 48 and 60 FPS. Inspect close keys before editing. Preserve imported timing and pre/post values.

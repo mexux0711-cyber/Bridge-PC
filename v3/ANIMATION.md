@@ -35,6 +35,25 @@ Keep a separate `.brproject` backup. Choose **Export .mcaddon**, open it in Mine
 
 The preview plays one clip. Minecraft evaluates [controller transitions](https://learn.microsoft.com/en-us/minecraft/creator/documents/animations/animationcontroller?view=minecraft-bedrock-stable), blending, custom clocks and effects. Edit numeric keys visually. For custom expressions or unsupported curves, use **Open code** when available. The preview supports up to 16,384 keys. Saving stops if the animation file exceeds 2 MiB.
 
+## Duplicate a key after stepping through frames
+
+This example uses the [Android Beta 20.2 and Windows Beta 1 r16 review candidates](../quality/MAINTENANCE-20.2.md). Open a spare copy of [Brisa](../examples/Brisa.brproject). In **Animations**, choose **Empty animation → Create animation**, then select **head → Rotate**.
+
+1. Set **Duration (s)** to **2**. With **Auto key** on, enter **0.125** in the seconds field and choose **Add key** with Y at **0°**. At **0.375** set Y to **30°**.
+2. Choose **12 fps**, return to **0.125** and press **+1f** twice. Set Y to **14°**. Choose **Duplicate**. The next frame is exactly **0.375 s**, so the editor asks whether to replace **30°** with **14°**.
+3. Cancel to keep the selected source and the original target. Choose **Duplicate** again and confirm to keep the source and replace just the target. **Undo** restores **30°** at the target. **Redo** sets it back to **14°**.
+4. Choose **Save unassigned → Review & save**. Check for three rotation keys at `0.125`, `0.2916666666666667` and `0.375`. The last two should both have Y at **14°**. Choose **Save files**. Reopen the clip under **Animations → Project clips & presets → Edit** and check both poses.
+
+The editor counts whole frames from the starting time. A group drag on the frame grid moves the selection by whole frames, preserving each key’s offset. When pasting, the earliest copied key lands at the cursor. Changing the grid leaves the saved clip alone.
+
+If an older project contains both `0.375` and `0.37500000000000006`, opening it preserves both. Use **Nearby keys** as described below to compare their values before deciding which to keep.
+
+### Check compound playback conditions
+
+Two actions on one entity can activate the same clip together. For example, `query.is_sitting || query.is_moving` and `!query.is_sitting || query.is_moving` both allow playback while moving. The second expression negates only the sitting check. The opposite of the entire first condition is `!(query.is_sitting || query.is_moving)`.
+
+The assignment check reads a limited set of Boolean conditions without running project Molang. If the trigger is uncertain, choose **Save unassigned** and review the client entity and controller before assigning the clip. Different entities and separate states of the same controller can still share a clip.
+
 ## Recover closely spaced keys in Android Beta 20.1 and Windows r15
 
 In Beta 20 and Windows r14, stepping to 1 second could leave the cursor at `0.99999999999991`. Editing there could add a second key beside `1`. The update preserves both values so you can decide which keys to keep.
@@ -70,7 +89,10 @@ python v3/animation-browser.py mobile.apk portable.zip --interactions
 python v3/animation-browser.py mobile.apk portable.zip
 python -B -X utf8 v3/animation-maintenance.py mobile.apk portable.zip
 python -B -X utf8 check_animation_20_1.py mobile.apk portable.zip
+python -B -X utf8 duplicate.py mobile.apk portable.zip
 ```
+
+`duplicate.py` checks both choices in the replacement dialog, selection, undo and redo. It compares the saved rotation keys in the `.brproject` and resource `.mcpack`, then reopens the backup in a fresh profile.
 
 To reproduce the original issues, run `python -B -X utf8 check_animation_20_1.py beta20.apk r14-portable.zip --baseline` with the original packages. Omit `--baseline` when checking candidates so any remaining gap fails the run. The maintenance checks also exercise close-key selection, cancellation, unassigned saves, JSONC preservation and compiled client/controller references. These Chromium checks do not verify native pickers, hardware or in-game rendering.
 

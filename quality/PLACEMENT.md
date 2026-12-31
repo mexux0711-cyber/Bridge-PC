@@ -1,6 +1,6 @@
 # Block placement
 
-Android Beta 20.1 and Windows Beta 1 r15 share the same controls. Save a full `.brproject` backup before changing an existing block. It carries the behavior pack (BP), resource pack (RP) and supported workshop cards between platforms.
+This guide covers the Android Beta 20.2 and Windows Beta 1 r16 review candidates. Save a full `.brproject` backup before changing an existing block. It carries the behavior pack (BP), resource pack (RP) and supported workshop cards between platforms.
 
 ## Make a block turn
 
@@ -27,27 +27,44 @@ Use a model with a distinct front to check intermediate steps. An unmarked cube 
 - **Use an imported model.** Pick the model from the project. Fit the geometry and both enabled boxes within the bottom eight units first. Select **Raise the top variant by 8 units** only if the model needs this movement. Avoid adding a second translation in code.
 - **Test both halves.** Use **Preview only** and turn on **Collision** and **Selection** under **View settings**. With four directions, the workshop combines the last applicable rotation with the upper translation because a later transformation replaces the whole component. With sixteen directions, test all 32 direction and height pairs. The preview approximates cube models, materials and lighting. Verify final appearance, interaction and persistence in a separate Minecraft world.
 
-**Placement face** in the placement section's advanced options can also record `minecraft:block_face`. The workshop counts each enabled state's values once. Sixteen directions times two halves gives 32 combinations, or 192 with six placement faces. Custom states multiply that count. The card stops above 65,536 combinations before generating rules. Reading a state in another condition adds no combinations.
+### Reuse a sample model
+
+After **Restore previous model**, you can save, reopen the card and choose **Create sample slab** again. The workshop checks the model path, geometry ID and generated file contents even while the resource list loads. An identical model stays in place. Restoring the previous shape leaves the RP file available to other blocks.
+
+If a file has changed or another model declares the same ID, check the path in the warning. Choose **Cancel** to keep the files as they are, or **Create separate model** to propose a new model name. Check the new path and ID under **Review changes** before saving. The block keeps its original ID. If the model file is open in another tab, finish your edits and close it before reviewing again.
+
+### Check the combination count
+
+**Placement face** can also record `minecraft:block_face`. Sixteen directions times two halves gives 32 combinations, or 192 with six placement faces. Each state contributes its number of values once, however many rules read it. The workshop accepts 65,536 combinations and stops a save above that limit.
+
+The final count includes traits without their own controls. For example, three 16-value states, a Boolean and `minecraft:facing_direction` give 16 × 16 × 16 × 2 × 6 = 49,152. Adding **Top or bottom half** doubles this to 98,304. Cancel the change or reduce the number of independent states in a copy. You can still open the source and back up an older project.
 
 ## Open an imported or hand-written block
 
 Open **Create → Block · On placement**, search by file name and choose a JSON or JSONC file under the BP's `blocks` folder. A matching workshop card opens in the full editor. Other files open in a smaller placement view.
 
-The smaller view lets you adjust supported traits, the player offset and existing light levels in simple placement rules. **Rotate the model** here uses a root geometry link, including for a compatible cardinal model. This visual-only link leaves the boxes alone. Manual cardinal rotations or a custom rotation binding can lock the orientation controls. Open the file in the code editor to inspect those rules. The preview cannot interpret every condition, transformation or material.
+The smaller view lets you adjust supported traits, the player offset and existing light levels in simple placement rules. **Rotate the model** here uses a root geometry link, including for a compatible cardinal model. This visual-only link leaves the boxes alone. Manual cardinal rotations or a custom rotation binding can lock the orientation controls.
 
-Review the before and after text, then cancel or save. The editor patches supported properties in the source. It keeps unrelated components, comments and custom rules and refuses changes it cannot merge safely. If another rule uses a state you want to remove, cancel, review the uses and edit or reassign those rules first. Reopen the file if the source or BP manifest changed since review.
+Use **Preview only** to switch halves and directions. Check the texture, emitted light and model angle below the canvas. A top variant can change obsidian to `gold_block` and set the light to 12. Matching rules apply in file order. A later `minecraft:transformation` with only a 90° Y rotation replaces an earlier half-block translation, so the shape and boxes return to their original height. The visual turn of the model still adds to its physical angle.
+
+**Preview incomplete** identifies a rule or component the view cannot fully represent. Use **Open file in Superior Bridge** to inspect the original JSONC. The preview recognizes simple placement equalities and their conjunctions. It never runs project MoLang. A colored surface may stand in for a texture that has no local image.
+
+Review the before and after text, then cancel or save. The editor patches supported properties in the source. It keeps unrelated components, comments and custom rules and refuses changes it cannot merge safely. A display name such as `Decoration minecraft:vertical_half` does not require a placement state. If **Uses this state** lists a location such as `permutations[0].condition`, choose **Cancel** and review that query or visual binding before removing the state. Reopen the file if the source or BP manifest changed since review.
 
 ## Versions and code completion
 
 - Placement traits are stable from [1.20.20](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/blockreference/examples/traits/placement_position?view=minecraft-bedrock-stable). The workshop opens block projects targeting 1.20.80 or later. Vertical half works independently of sixteen-way support.
 - [1.26.30](https://learn.microsoft.com/en-us/minecraft/creator/documents/update1.26.30?view=minecraft-bedrock-stable) introduced experimental sixteen-way rotation. [1.26.40](https://learn.microsoft.com/en-us/minecraft/creator/documents/update1.26.40?view=minecraft-bedrock-stable) stabilized it, aligned orientation with the older direction traits and added offset support. The stable editor requires a compatible block `format_version`, project target and BP `min_engine_version` of at least 1.26.40 for new sixteen-way placement. It keeps the historical experimental route closed and leaves version numbers and experiments unchanged.
-- In the code editor, type `q.block_state('minecraft:vertical_half') == ` inside a permutation condition. Use completion to choose `'top'` or `'bottom'`. For `query.block_state('minecraft:sixteen_way_rotation') == `, choose an **unquoted integer** from 0 through 15. Suggestions use the enabled trait and compatible format. The checker handles simple comparisons without executing Molang. Dynamic conditions need manual review.
+- In the code editor, type `q.block_state('minecraft:vertical_half') == ` inside a permutation condition. Use completion to choose `'top'` or `'bottom'`. For `query.block_state('minecraft:sixteen_way_rotation') == `, choose an **unquoted integer** from 0 through 15. When editing a quoted value, place the cursor inside it and choose a suggestion to replace the value and its quotes. Suggestions depend on the enabled trait and compatible format.
+- The checker reads literal comparisons on either side of the operator. In `(q.block_state('minecraft:vertical_half')) == 'upper' || 16 == query.block_state('minecraft:sixteen_way_rotation')`, review both `'upper'` and `16`. Use `'top'` and choose the intended angle. Dynamic values need manual review.
 
 See Microsoft's [placement direction reference](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/blockreference/examples/traits/placement_direction?view=minecraft-bedrock-stable) for offset choices, the [geometry reference](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/blockreference/examples/blockcomponents/minecraftblock_geometry?view=minecraft-bedrock-stable) for visual links and the community [N-way rotation guide](https://wiki.bedrock.dev/blocks/n-way-rotation.html) for the model-front convention.
 
 ## Resolve placement findings
 
-Run **Project Diagnostics** and expand the finding to locate the file and property. Review any proposed edit before applying it. When the intent is uncertain, use the code example as a guide and keep your other traits and conditions. Run the check again before export.
+1. Run **Project Diagnostics** and expand the finding to locate the file and property. Choose **View changes**. Select the repairs you want and inspect the combined changes for each file.
+2. If both states are misplaced or missing, check the two destinations below. Keep any existing `y_rotation_offset`, placement face and unrelated traits. If the selection conflicts, change it or choose **Cancel**. A file changed since review needs a fresh check.
+3. Choose **Back up and apply** for saved files. For a tab with unsaved changes, choose **Apply to editor and undo there** and use the editor’s undo history. Review the resulting text before saving. Run **Check again** and review before export.
 
 | Finding | What to review |
 | --- | --- |
@@ -62,15 +79,14 @@ A logic-only direction and a block with just a bottom variant can both be valid.
 
 ## Reproduce the checks
 
-Run from the Android checkout root after following the [build instructions](../BUILD.md). Use Node.js 22 or later, Python 3.10 or later with assertions enabled, Python Playwright and `CHROME` set to a Chromium executable. Supply trusted packages. Replace the placeholder paths below. The baseline command needs archived Beta 20 and r14 packages. The optional `--addon` output must be a new path.
+Follow the [maintenance test procedure](MAINTENANCE-20.2.md) for the packaged modules, repair selections, slab conflicts, animation checks and native updates. From the Android checkout root, these focused checks use the current candidate APK and Windows r16 portable ZIP. Replace the placeholder paths. The optional `--addon` output must be a new path.
 
 ```sh
 node quality/block-visual.cjs
 node quality/placement-source.mjs
-python check_placement_20_1.py beta20.apk r14-portable.zip
-python check_placement_20_1.py candidate.apk r15-portable.zip --strict --addon candidate_placement.mcaddon
-python quality/placement-workshop.py candidate.apk r15-portable.zip
-python quality/block-visual-browser.py candidate.apk r15-portable.zip
+python check_placement_20_1.py candidate.apk portable.zip --strict --addon candidate_placement.mcaddon
+python quality/placement-workshop.py candidate.apk portable.zip
+python quality/block-visual-browser.py candidate.apk portable.zip
 ```
 
 The strict check inspects the four compiled blocks, injected losses, diagnostic cases and Monaco suggestions. The workshop check exercises placement controls, all 32 preview combinations, external JSONC edits, undo, reopening and complete project transfers in both directions. These are offline Chromium profiles with simulated file delivery. Native host and game behavior require separate checks.

@@ -44,7 +44,7 @@ try {
         $candidate = $setup
         try {
             $setup = (Get-Item -LiteralPath $PreviousSetup).FullName
-            Assert-BridgeSetupCheck ((Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash -eq '1d7e08a6e6d6d04642b2ed4bd8c9aee22941f4e6f2d35307da2635bee262c29a') 'Expected the public r15 setup'
+            Assert-BridgeSetupCheck ((Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash -eq 'a5a45c07dbc68fa677beff028f8eccbe21a87cc8dcf4a8290210ec3358e092a5') 'Expected the public r15 setup'
             Invoke-BridgeInstallerCheck $case '--test-install'
             Assert-BridgeSetupCheck ((Get-Item -LiteralPath $application).VersionInfo.FileVersion -eq '0.1.0.15') 'Expected r15 before update'
             [IO.File]::WriteAllText($project, 'saved project')

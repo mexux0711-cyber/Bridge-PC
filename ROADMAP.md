@@ -1,5 +1,13 @@
 # Superior Bridge for Windows roadmap
 
+## Windows Beta 1 r16 · Maintenance review
+
+Review combined placement repairs, slab reuse and imported block previews alongside frame timing and clip assignment. Compare the exact saved animation keys in the editable project and the exported resource pack after transferring Brisa between Android and Windows.
+
+Check the update from r15, compare the installer and portable files, and verify recovery after an interrupted update. Keep in-game placement and animation checks separate from browser results.
+
+[Maintenance guide](quality/MAINTENANCE-20.2.md) · [Block placement](quality/PLACEMENT.md) · [Animation editing](v3/ANIMATION.md)
+
 ## Windows Beta 1 r15 · Maintenance release
 
 This release covers key timing, protected tracks, action conflicts and native block placement. Keep explicit review for high-precision keys and manual rules. The experimental 1.26.30 rotation path remains outside the supported generator until the matching client and schema can be verified.

@@ -2,6 +2,18 @@
 
 # Superior Bridge
 
+## Windows Beta 1 r16 · In review
+
+`0.1.0-beta.1` · File version `0.1.0.16`
+
+Review placement repairs together before applying them. Recreate a sample slab after restoring the previous model. If the saved model has changed, you can keep it and create a separate one.
+
+When **Duplicate** lands on an occupied frame, compare the old and new poses before replacing the key. Cancelling keeps your selection and undo history.
+
+[Maintenance guide](quality/MAINTENANCE-20.2.md) · [Block placement](quality/PLACEMENT.md) · [Animation editing](v3/ANIMATION.md)
+
+**Previous release** · The public downloads below remain on Windows Beta 1 r15 until approval.
+
 **English** · [Español](README.es.md) · [Superior Bridge for Android](https://github.com/mexux0711-cyber/Bridge-Movile)
 
 Create Minecraft Bedrock add-ons on Windows with Superior Bridge. The editor, workshop and schemas work offline. This desktop edition shares its editor with the [Android project](https://github.com/mexux0711-cyber/Bridge-Movile).

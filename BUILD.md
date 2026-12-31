@@ -1,5 +1,14 @@
 # Build and test Superior Bridge for Windows
 
+## Windows Beta 1 r16 · Maintenance review
+
+Follow the [combined verification guide](quality/MAINTENANCE-20.2.md) with Android version code 27 and Windows file version 0.1.0.16. Run the package tests against the exact files intended for distribution. The Windows update test requires the public r15 installer and uses a temporary profile. Keep previous releases as comparison inputs. Substitute the current filenames when repeating older procedures.
+
+```powershell
+python quality/shared.py --peer ../Bridge-Movile
+.\desktop\installer\test-setup.ps1 -SetupFile .\build\desktop\SuperiorBridge-0.1.0-beta.1-win-x64-r16-setup.exe -PreviousSetup .\build\desktop\SuperiorBridge-0.1.0-beta.1-win-x64-r15-setup.exe
+```
+
 ## Windows Beta 1 r15 · Release checks
 
 Use Python with assertions enabled, Node.js 22 or later, Playwright and a local Chromium executable in `CHROME`. From the Android checkout, pass the signed APK, portable ZIP and setup program. Substitute your own file paths. The optional placement add-on needs a new output path. [Placement tests](quality/PLACEMENT.md) and [animation support](v3/ANIMATION.md) describe expected outcomes.
