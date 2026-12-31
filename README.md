@@ -2,27 +2,25 @@
 
 # Superior Bridge
 
-## Windows Beta 1 r15 · In review
-
-Fix overlapping keys after frame stepping. Keep exact key labels, inspect nearby poses, and avoid assigning the same animation twice on simultaneous paths. Protect entity-relative rotation from the first edit.
-
-Choose four or sixteen directions and top or bottom placement independently. Try all 32 combinations without changing the card. Review an imported block before saving a placement change.
-
-[Animation recovery](v3/ANIMATION.md) · [Block placement](quality/PLACEMENT.md)
-
-The public downloads below are the previous release until approval.
-
 **English** · [Español](README.es.md) · [Superior Bridge for Android](https://github.com/mexux0711-cyber/Bridge-Movile)
 
 Create Minecraft Bedrock add-ons on Windows with Superior Bridge. The editor, workshop and schemas work offline. This desktop edition shares its editor with the [Android project](https://github.com/mexux0711-cyber/Bridge-Movile).
 
-## Windows Beta 1 r14 · Animation editor
+## Windows Beta 1 r15 · Animation timing and block placement
+
+[Windows installer](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r15-setup.exe) · [Portable ZIP](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r15-portable.zip) · [Checksums and notes](desktop/MAINTENANCE-RELEASE.md) · [Android Beta 20.1](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta20.1)
+
+Step through frames without creating overlapping keys. If two diamonds already overlap, open **Pose** to compare their exact times and values before editing. The editor protects entity-relative rotation and flags assignments that could play a clip twice.
+
+Choose fixed orientation, four directions or sixteen directions. Enable top and bottom placement independently. Preview all 32 combinations without changing the card. Stable sixteen-way rotation requires format 1.26.40 or later.
+
+[Animation recovery](v3/ANIMATION.md) · [Block placement](quality/PLACEMENT.md)
+
+### Animation editor
 
 Open the [editable Brisa example](examples/Brisa-Look.brproject) using **Create → Projects → Open .brproject backup**. Choose **Entity Designer → Animations → Idle → Edit**. Click the head in the model or bone tree, select a diamond on the timeline and turn the green Y ring. Drag the background to orbit. The wheel zooms the scene. Check the files in **Review & save** before writing.
 
 For your first clip, choose **Make it look around** under **Start with**, then **Create animation**. Follow the [one-second loop guide](v3/ANIMATION.md). Save a clip on its own or assign it to an action. Use a separate Minecraft world to check transitions and effects.
-
-[Windows installer](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r14-setup.exe) · [Portable ZIP](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r14-portable.zip) · [Checksums and tests](desktop/ANIMATION-RELEASE.md) · [Android Beta 20](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta20)
 
 ## Custom block components
 
@@ -48,18 +46,18 @@ Use Explorer or drop multiple files in Entity Designer. Choose geometry, animati
 
 [File selection guide](quality/IMPORTS.md) · [Original import checks](quality/IMPORT-RESULTS.md)
 
-## Public downloads · Windows x64 · 0.1.0 Beta 1 · r14
+## Public downloads · Windows x64 · 0.1.0 Beta 1 · r15
 
 Choose the installer to update Superior Bridge or the ZIP to run the portable edition.
 
-[**Download the installer**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r14-setup.exe) · [**Portable ZIP**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r14-portable.zip) · [Checksums](desktop/ANIMATION-RELEASE.md) · [Release notes](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1)
+[**Download the installer**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r15-setup.exe) · [**Portable ZIP**](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r15-portable.zip) · [Checksums](desktop/MAINTENANCE-RELEASE.md) · [Release notes](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1)
 
 Use Windows 10 or 11 x64 with .NET Framework 4.8 and the [Microsoft Edge WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). These beta executables do not have an Authenticode signature. Windows may show an unknown publisher warning.
 
 - **The installer** adds Superior Bridge to the current user's Start menu. Remove it from Installed apps.
 - **Portable ZIP** needs no setup. Extract the entire folder and open **BridgePC.exe**. Keep the support files beside the executable.
 
-Both downloads were built from [the same source commit](https://github.com/mexux0711-cyber/Bridge-PC/commit/cd0836936411c65d183491c920a4198ccf884e70).
+Both downloads were built from [the same source commit](https://github.com/mexux0711-cyber/Bridge-PC/commit/be540fa97da24eb3d486d4f6b27a2d7c2c38cd4f).
 
 ## Entity Designer
 
@@ -67,13 +65,13 @@ Both downloads were built from [the same source commit](https://github.com/mexux
 
 Open a project with a behavior pack and a resource pack. Press **Ctrl+Alt+E** or choose **Create → Entity**. Follow the [Brisa walkthrough](quality/ENTITY-DESIGNER.md) to paint her texture, preview her walk and set her to follow a player holding an apple.
 
-Drag to turn the model, use the wheel to zoom and scrub the timeline to inspect one animation at a time. Test movement, collisions and interaction in a separate Bedrock world. Transfer the complete `.brproject` backup to continue editing in [Android Beta 20](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta20).
+Drag to turn the model, use the wheel to zoom and scrub the timeline to inspect one animation at a time. Test movement, collisions and interaction in a separate Bedrock world. Transfer the complete `.brproject` backup to continue editing in [Android Beta 20.1](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta20.1).
 
 ## Save and export safely
 
 Automatic exports and Quick Deploy share the last issued version for each pack on this device. Check individual faces, states and permutations before exporting. If a text save fails, keep the tab open and use **Save As** to keep a copy of the current edits.
 
-[Recovery and export guide](quality/STABILITY.md) · [Test results](quality/STABILITY-RESULTS.md) · [Downloads and checksums](desktop/ANIMATION-RELEASE.md) · [Windows measurements](desktop/checks/MEASURE.md) · [Build and test](BUILD.md)
+[Recovery and export guide](quality/STABILITY.md) · [Test results](quality/STABILITY-RESULTS.md) · [Downloads and checksums](desktop/MAINTENANCE-RELEASE.md) · [Windows measurements](desktop/checks/MEASURE.md) · [Build and test](BUILD.md)
 
 ## Custom blocks
 
@@ -87,7 +85,7 @@ Open a project and press **Ctrl+Alt+U** or choose **Create → UI Designer**. St
 
 [Download five examples (ZIP)](https://github.com/mexux0711-cyber/Bridge-Movile/raw/refs/heads/main/examples/SuperiorBridge-UI-Designer-examples.zip) · [First design](quality/UI-DESIGNER.md) · [Example walkthroughs](quality/UI-EXCHANGE.md) · [Checks and limits](quality/UI-RESULTS.md)
 
-To continue editing on [Android Beta 20 (APK)](https://github.com/mexux0711-cyber/Bridge-Movile/releases/download/v2.7.54-beta20/SuperiorBridge-2.7.54-beta20.apk), save your work and transfer the complete `.brproject` backup. Use the compiled `.mcaddon` to try it in Minecraft.
+To continue editing on [Android Beta 20.1 (APK)](https://github.com/mexux0711-cyber/Bridge-Movile/releases/download/v2.7.54-beta20.1/SuperiorBridge-2.7.54-beta20.1.apk), save your work and transfer the complete `.brproject` backup. Use the compiled `.mcaddon` to try it in Minecraft.
 
 ## Minecraft Live Sync
 
@@ -95,7 +93,7 @@ Save your project, open **Projects → Link to Minecraft** and choose Bedrock or
 
 ## Checking your add-on
 
-Windows r14 and Android Beta 20 share the same Bedrock validation rules.
+Windows r15 and Android Beta 20.1 share the same Bedrock validation rules.
 
 Save your files, then open **Review → Project Diagnostics**. Check the suggested edits before applying a fix. For example, a block in format 1.26.20 or later needs a tag list such as `["dr:wood"]`. The same component on an item or biome keeps its nested list.
 
@@ -105,11 +103,11 @@ Save your files, then open **Review → Project Diagnostics**. Check the suggest
 
 ## Updating Superior Bridge or Bridge PC
 
-Close the editor and run the r14 installer under the same Windows account. It updates the existing installation in place. Look for **Superior Bridge** in Start. Your projects, settings and personal templates stay in the same profile. If you use the portable edition, extract the ZIP into a new folder and run **BridgePC.exe**.
+Close the editor and run the r15 installer under the same Windows account. It updates the existing installation in place. Look for **Superior Bridge** in Start. Your projects, settings and personal templates stay in the same profile. If you use the portable edition, extract the ZIP into a new folder and run **BridgePC.exe**.
 
 ## Optional Android installation checker
 
-[Download the Windows checker](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-Android-Diagnostics.zip) to look up Android installer codes offline. The [optional device check](android-diagnostics/) requires the owner's permission. The checker compares installed versions with Android Beta 15 (code 16). A higher version is expected for Beta 20 (code 25). The Windows editor works without ADB.
+[Download the Windows checker](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-Android-Diagnostics.zip) to look up Android installer codes offline. The [optional device check](android-diagnostics/) requires the owner's permission. The checker compares installed versions with Android Beta 15 (code 16). A higher version is expected for Beta 20.1 (code 26). The Windows editor works without ADB.
 
 ## Import and repair scripts
 

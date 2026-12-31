@@ -1,8 +1,6 @@
 # Superior Bridge for Windows · Beta 1 r14
 
-**[Download the installer](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r14-setup.exe)** · **[Portable ZIP](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r14-portable.zip)**
-
-**Pre-release** · Windows x64 · File version 0.1.0.14 · IMe and Hirxs
+**Superseded by [r15](MAINTENANCE-RELEASE.md)** · Windows x64 · File version 0.1.0.14 · IMe and Hirxs
 
 Use Windows 10 or 11 x64, .NET Framework 4.8 and the Microsoft Edge WebView2 Evergreen Runtime. Save a `.brproject` backup and close the editor. Run the installer under your existing Windows account or extract the entire portable ZIP into a new folder and open `BridgePC.exe`. These beta executables are unsigned. Windows may display an unknown publisher warning.
 
@@ -28,12 +26,12 @@ Open the starter project through **Create → Projects → Open .brproject backu
 
 The viewport plays one clip in isolation. Effects, controller blending, custom clocks, expressions and unsupported interpolation may differ in Minecraft. Use code for protected tracks. The scene previews up to 16,384 keys. Clip editing has a 2 MiB file limit. If the controller has no matching condition for an action, you may need to edit it in code.
 
-## Verify the downloads
+## Archived checksums
 
 | File | Bytes | SHA-256 |
 | --- | ---: | --- |
-| [SuperiorBridge-0.1.0-beta.1-win-x64-r14-setup.exe](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r14-setup.exe) | 17,331,712 | `1d7e08a6e6d6d04642b2ed4bd8c9aee22941f4e6f2d35307da2635bee262c29a` |
-| [SuperiorBridge-0.1.0-beta.1-win-x64-r14-portable.zip](https://github.com/mexux0711-cyber/Bridge-PC/releases/download/v0.1.0-beta.1/SuperiorBridge-0.1.0-beta.1-win-x64-r14-portable.zip) | 17,145,843 | `886bfa542504ada69c36638624072c6bb931b7550410fdf98300ce085218f273` |
+| `SuperiorBridge-0.1.0-beta.1-win-x64-r14-setup.exe` | 17,331,712 | `1d7e08a6e6d6d04642b2ed4bd8c9aee22941f4e6f2d35307da2635bee262c29a` |
+| `SuperiorBridge-0.1.0-beta.1-win-x64-r14-portable.zip` | 17,145,843 | `886bfa542504ada69c36638624072c6bb931b7550410fdf98300ce085218f273` |
 
 Based on bridge. v2. Original licenses and attributions apply.
 

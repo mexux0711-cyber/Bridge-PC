@@ -1,10 +1,10 @@
 # Superior Bridge for Windows roadmap
 
-## Windows Beta 1 r15 · Maintenance review
+## Windows Beta 1 r15 · Maintenance release
 
-The current work covers key timing, protected tracks, action conflicts and native block placement. Keep explicit review for high-precision keys and manual rules. The experimental 1.26.30 rotation path remains outside the supported generator until the matching client and schema can be verified.
+This release covers key timing, protected tracks, action conflicts and native block placement. Keep explicit review for high-precision keys and manual rules. The experimental 1.26.30 rotation path remains outside the supported generator until the matching client and schema can be verified.
 
-[Animation editing](v3/ANIMATION.md) · [Placement checks](quality/PLACEMENT.md)
+[Windows r15 notes and checksums](desktop/MAINTENANCE-RELEASE.md) · [Android Beta 20.1](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta20.1) · [Animation editing](v3/ANIMATION.md) · [Placement checks](quality/PLACEMENT.md)
 
 ## Windows Beta 1 r14 · Animation editor released
 
@@ -13,7 +13,7 @@ The current work covers key timing, protected tracks, action conflicts and nativ
 - [x] Exercise the guided and imported animations in fresh Windows and Android browser profiles. Compare the project, add-on and resource pack payloads in both directions.
 - [x] Check early returns and suspension before custom block registrations in source and deployment diagnostics.
 - [x] Confirm idle, walking toward an apple and the return to idle in Minecraft for Windows 26.71 with only Brisa's packs in the test world.
-- [x] Complete the [release checks](BUILD.md#animation-editor-verification) and update the [Windows Beta 1 downloads](desktop/ANIMATION-RELEASE.md) alongside [Android Beta 20](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta20).
+- [x] Complete the [release checks](BUILD.md#animation-editor-verification) and update the [Windows r14 packages](desktop/ANIMATION-RELEASE.md) alongside [Android Beta 20](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta20).
 - [ ] Check multi-touch gestures, pause and resume on a physical Android device and replay the exported animation in Minecraft for Android.
 
 ## Windows Beta 1 r13 · Custom block components

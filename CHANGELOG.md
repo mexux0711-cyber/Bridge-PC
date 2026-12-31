@@ -1,11 +1,13 @@
 # Superior Bridge for Windows changelog
 
-## Windows Beta 1 r15 · File version 0.1.0.15 · Review candidate
+## Windows Beta 1 r15 · File version 0.1.0.15 · 30 December 2026
 
 - Keep key identities when stepping at 12, 20, 24, 25, 30, 48 and 60 FPS. Inspect close keys before editing. Preserve imported timing and pre/post values.
 - Protect entity-relative rotations before writing. Check the final assignment graph for duplicate playback paths and retain manual controllers.
 - Configure native placement traits, model rotation, height variants and a sample slab. Preserve hand-edited block files with reviewed, reversible source edits.
 - Complete simple placement comparisons in Monaco and report invalid traits, conditions and geometry links during diagnostics and export review.
+
+[Release notes and checksums](desktop/MAINTENANCE-RELEASE.md) · [Download Windows r15](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) · [Android Beta 20.1](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta20.1)
 
 ## Windows Beta 1 r14 · Animation editor · File version 0.1.0.14 · 30 December 2026
 
@@ -15,7 +17,7 @@
 - Keep the [Brisa project](examples/Brisa-Look.brproject) editable across Windows and Android Beta 20. The isolated preview cannot reproduce all Molang, controller and game conditions.
 - Follow early exits and nested `await` expressions in block registration checks. An uncertain path now requests review and stays out of the verified list without blocking export.
 
-[Release notes and checksums](desktop/ANIMATION-RELEASE.md) · [Download Windows r14](https://github.com/mexux0711-cyber/Bridge-PC/releases/tag/v0.1.0-beta.1) · [Android Beta 20](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta20)
+Superseded by r15. [Original release notes and checksums](desktop/ANIMATION-RELEASE.md) · [Android Beta 20](https://github.com/mexux0711-cyber/Bridge-Movile/releases/tag/v2.7.54-beta20)
 
 ## Windows Beta 1 r13 · Custom block components · 30 December 2026
 
