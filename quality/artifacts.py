@@ -69,7 +69,10 @@ def verify(archive,prefix):
                      'quality/placement-source.mjs','quality/block-review.mjs','quality/block-rules.mjs','quality/test.mjs','quality/definitions-test.cjs',
                      'v3/entity-loading-test.mjs','v3/entity-client-test.mjs','v3/entity-existing-test.mjs','v3/entity-view-test.cjs','v3/animation-keys-test.mjs',
                      'v3/entity-strings-test.cjs','v3/entity-rules-test.cjs','v3/entity-resources-test.cjs']:
-            result.append(subprocess.check_output(['node',test,temp],timeout=60))
+            # The script matrix builds real TypeScript programs from the bundled
+            # declarations for each synthetic project and repair.
+            limit=180 if test=='quality/script-compiler21.mjs' else 60
+            result.append(subprocess.check_output(['node',test,temp],timeout=limit))
     return result
 
 if __name__=='__main__':

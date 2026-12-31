@@ -107,3 +107,59 @@ const pending=ScriptDiagnostics.scan({files:new Map([[entry,good]]),manifest:{mo
 cancel.abort();
 await assert.rejects(pending,{name:'AbortError'});
 console.log('PASS script compiler paths, isolation, startup, forms, parameter references and block states');
+
+// Exercise the global export gate as well as the lower-level analyzers.
+// This is a synthetic pack. Keep the same context, block identity and cache
+// through edits so that an earlier result cannot survive a repaired input.
+for(const n of ['pack-rules','validate','compat','script-files','definitions'])await load(n);
+const {analyze}=await load('quality-core'),{audit}=await load('block-review');
+const tools=globalThis.ScriptDiagnostics;
+globalThis.ScriptDiagnostics={...tools,scan:params=>tools.scan({...params,loader})};
+const base={format_version:2,header:{name:'Gate test',uuid:'51c219da-6617-4909-9c38-969a2d03854f',version:[1,0,0],min_engine_version:[1,26,70]},
+ modules:[{type:'data',uuid:'7f4317e3-9064-4398-905c-0e02cddf6f00',version:[1,0,0]},
+ {type:'script',uuid:'48662b91-c69b-49d7-b192-026da1057d76',language:'javascript',entry:'scripts/main.js',version:[1,0,0]}],
+ dependencies:[{module_name:'@minecraft/server',version:'2.0.0'}]};
+const ctx={files:new Map([['BP/manifest.json',JSON.stringify(base)]]),bp:'BP',roots:['BP'],config:{targetVersion:'1.26.70'}};
+const cache=new Map(),path='BP/blocks/light.json';
+function fixture(id='demo:gate',miss=false){
+ const state='minecraft:sixteen_way_rotation';
+ return JSON.stringify({format_version:'1.26.70','minecraft:block':{
+  description:{identifier:'demo:light',traits:{'minecraft:placement_direction':{enabled_states:[state]}}},
+  components:id?{[id]:{}}:{},permutations:[4,9].map(i=>({
+   condition:"q.block_state('"+(miss?(i===4?state.replace('craft','craf'):state.replace('rotation','rotateon')):state)+"') == "+i,
+   components:{'minecraft:light_emission':i}}))}},null,2);
+}
+const first=fixture(),plain=fixture(null);
+const matrix=[
+ ['control',first,good,[]],
+ ['states',fixture(undefined,true),good,['block.placement.state','block.placement.state'],true],
+ ['near match',fixture('demo:gates'),good,['custom.block.missing']],
+ ['event',first,good.replace('sys.beforeEvents.startup','w.beforeEvents.worldInitialize'),['script.event.2339'],true],
+ ['syntax',first,good+'\nconst broken=;',['script.syntax.1109'],true],
+ ['module',first,'export * from "./gone.js";\n'+good,['script.relative.2307'],true],
+ ['scope',first,good+'\nfunction read(){return UNKNOWN_VALUE}', ['script.name.2304']],
+ ['declared',first,good+'\nfunction read(){const UNKNOWN_VALUE=1;return UNKNOWN_VALUE}',[]],
+ ['dependency',first,'import {ActionFormData} from "@minecraft/server-ui";\n'+good,['script.dependency'],true],
+ ['plain',plain,'const count=1;',[]],
+ ['plain syntax',plain,'const count=;',['script.syntax.1109'],true],
+ ['truncated','{"format_version":',good,['json'],true],
+ ['repaired',first,good,[]]
+];
+for(const [name,json,code,want,blocked=false] of matrix){
+ ctx.files.set(entry,code);
+ ctx.files.set(path,json);
+ const output=new Map([...ctx.files].map(([p,s])=>[p,new TextEncoder().encode(s)]));
+ const project=await analyze(ctx,{cache});
+ const report=await audit(ctx,output,{cache,source:project});
+ const ids=r=>r.findings.map(x=>x.diagnosticId).sort();
+ assert.deepEqual(ids(report),ids(project),name);
+ for(const r of [project,report]){
+  const codes=r.findings.map(x=>x.code);
+  for(const code of want)assert.ok(codes.includes(code),JSON.stringify({name,codes,want}));
+  assert.equal(r.blocked,blocked,JSON.stringify({name,codes,blocked,rows:r.findings.map(x=>[x.severity,x.partial,x.component])}));
+  assert.equal(r.clean,!want.length,JSON.stringify({name,codes,want}));
+  if(name==='states')assert.equal(new Set(r.findings.filter(x=>x.code===want[0]).map(x=>x.line)).size,2);
+  if(name==='plain syntax')assert.deepEqual(codes,want);
+ }
+}
+console.log('PASS 13 project and export outcomes, blocking, locations and same-project repair');

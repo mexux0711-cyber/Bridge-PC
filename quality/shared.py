@@ -17,7 +17,7 @@ def checksum(p):
     data=p.read_bytes()
     return hashlib.sha256(data if b'\0' in data else data.replace(b'\r\n',b'\n')).hexdigest()
 def snapshot(base):
-    return {'format':1,'version':'2026.12.31.2','files':{p:checksum(base/p) for p in tracked(base)}}
+    return {'format':1,'version':'2026.12.31.3','files':{p:checksum(base/p) for p in tracked(base)}}
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     modes=parser.add_mutually_exclusive_group()

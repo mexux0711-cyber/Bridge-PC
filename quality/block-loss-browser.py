@@ -64,7 +64,9 @@ def exercise(page, pc, out, locale):
     row.locator('details summary').click()
     assert 'dr_top' in row.locator('pre').inner_text()
     assert row.locator('button').count() == 2
-    dialog.locator('.tools button').nth(-2).click()
+    # A confirmed loss removes delivery. Find the action by meaning, not position.
+    assert not dialog.locator('[data-deliver]').count()
+    dialog.locator('.tools').get_by_role('button',name='Check again' if pc else 'Volver a comprobar',exact=True).click()
     assert page.evaluate('btest.pending') == 'recheck'
     page.evaluate('btest.review()')
     row.locator('summary').first.click()

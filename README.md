@@ -6,6 +6,8 @@
 
 [Compiler and export checks](quality/COMPILER-21.md) cover project diagnostics, Script API startup, block placement and the final archive. Download links below still point to the previous public release during review.
 
+[Review evidence and SHA-256](quality/COMPILER-21-REVIEW.md) · [Windows r17 notes](desktop/COMPILER-21.md)
+
 **English** · [Español](README.es.md) · [Superior Bridge for Android](https://github.com/mexux0711-cyber/Bridge-Movile)
 
 Create Minecraft Bedrock add-ons on Windows with Superior Bridge. The editor, workshop and schemas work offline. This desktop edition shares its editor with the [Android project](https://github.com/mexux0711-cyber/Bridge-Movile).
