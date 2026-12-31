@@ -2,7 +2,7 @@
 
 **Review candidate** · Windows x64 · File version 0.1.0.16 · IMe and Hirxs
 
-[Build source](https://github.com/mexux0711-cyber/Bridge-PC/tree/0e9e1362a0504bd31b2619f8617ac28cbe2f7b3c) · [Creator and test guide](../quality/MAINTENANCE-20.2.md)
+[Build source](https://github.com/mexux0711-cyber/Bridge-PC/tree/16f431fee2e5bf6c9ff848d9e14326d099f80540) · [Creator and test guide](../quality/MAINTENANCE-20.2.md)
 
 ## Animation keys
 
@@ -25,8 +25,8 @@ Use one distribution. The installer updates an existing per-user installation. E
 
 | File | Bytes | SHA-256 |
 | --- | ---: | --- |
-| `SuperiorBridge-0.1.0-beta.1-win-x64-r16-setup.exe` | 17,365,504 | `074720c3f1aa4c507a9872987184e000e9fe9b3c2b180e111cf3ac28299ffc84` |
-| `SuperiorBridge-0.1.0-beta.1-win-x64-r16-portable.zip` | 17,179,508 | `6e613c85882321b24cff0f0f48ca62122581c38bfff1eaf101b77264e29a38ce` |
+| `SuperiorBridge-0.1.0-beta.1-win-x64-r16-setup.exe` | 17,366,016 | `e977e6b6f26f9393151864604768e6ccf27abbea5ae18c1e3f495eeff9542d46` |
+| `SuperiorBridge-0.1.0-beta.1-win-x64-r16-portable.zip` | 17,180,503 | `38d198815b09edc2dbc69b6ff454a47ba3c95f9df2c1a05c9923010a7c03bbf8` |
 
 ## Optional Android diagnostics
 
