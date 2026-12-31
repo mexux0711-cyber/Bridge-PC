@@ -148,3 +148,38 @@ for(const fps of [12,20,24,25,30,48,60]){
  assert.equal(sample.time,1.125);
 }
 console.log('Frame-based duplicate, move and group paste retain exact offsets and occupied labels');
+
+// Copy an off-grid pair onto a stepped destination whose grid origin has a
+// repeating decimal. Its second key must land on the occupied grid tick.
+for(const [fps,origin,gap,label] of [[12,4,1,'0.50'],[30,1,1,'0.10'],[60,2,3,'0.10']]){
+ const source=point(.125),second=K.shiftFrame(source,gap,fps);
+ const before={bones:{head:{rotation:{'0.125':[0,1,0],[label]:[0,30,0],
+  '0.5000000000000001':{pre:[1,2,3],post:[4,5,6]}},position:['query.anim_time',0,0]}}};
+ const original=K.key(before,'head','rotation',second.time,[0,14,0],'post',second.frame);
+ const copied=K.read(original,[source,second]);
+ const destination=K.shiftFrame(point(origin/fps),1,fps);
+ const proposed=K.relocate(copied,copied[0],destination,fps);
+ assert.equal(proposed[1].time,Number(label));
+ assert.equal(K.shiftFrame(proposed[1],-gap,fps).time,destination.time);
+ const denied=K.transfer(original,[],proposed,2);
+ assert.equal(denied.clip,undefined);
+ assert.deepEqual(denied.collisions,[{item:proposed[1],label,prior:[0,30,0]}]);
+ const saved=K.transfer(original,[],proposed,2,true).clip;
+ assert.deepEqual(saved.bones.head,{...original.bones.head,rotation:{...original.bones.head.rotation,
+  [destination.time]:[0,1,0],[label]:[0,14,0]}});
+ assert.deepEqual(original.bones.head.rotation[label],[0,30,0]);
+}
+
+// On a fresh import an exact grid key still has an integer frame number.
+// Adjacent authored timestamps must never be mistaken for that grid key.
+for(const fps of [12,20,24,25,30,48,60]){
+ for(let i=1;i<fps;i++){
+  const dest=point(.125),anchor=point(0),grid=point(i/fps);
+  const pasted=K.relocate([anchor,grid],anchor,dest,fps);
+  assert.equal(pasted[1].time,K.shiftFrame(dest,i,fps).time);
+  assert.equal(K.translate(grid.time,anchor.time,dest.time,fps),pasted[1].time);
+ }
+}
+const adjacent=K.relocate([point(.5),point(.5000000000000001)],point(0),point(.125),12);
+assert.deepEqual(adjacent.map(p=>p.time),[.625,.6250000000000001]);
+console.log('Group paste exact grid destinations, imported offsets and collision cancellation passed');

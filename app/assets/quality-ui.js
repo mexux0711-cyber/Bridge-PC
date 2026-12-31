@@ -334,7 +334,8 @@ function preview(s,edits,all){
    apply.disabled=!reviewed.length;
    status(s,t('Ver cambios')+' · '+chosen.size);
   }catch(error){
-   status(s,bt('conflict')+' '+(error.path||''));
+   const reason=error.message==='combinations'?bt('stateLimit')+' '+error.count+' / 65536':bt('conflict');
+   status(s,reason+' '+(error.path||''));
   }
  }
  for(const item of rows){

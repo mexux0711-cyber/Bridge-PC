@@ -58,21 +58,32 @@ function stringOffset(text,loc,index){
  }
  return i;
 }
+// Only a comma token separates JSONC members. Never let a pattern backtrack
+// into a line comment or read past the containing object.
+function separator(text,parsed,at,until){
+ for(const [start,end] of parsed.comments){
+  if(end<=at)continue;
+  if(start>=until||/\S/.test(text.slice(at,start)))break;
+  at=end;
+ }
+ while(at<until&&/\s/.test(text[at]))at++;
+ return at<until&&text[at]===','?at:-1;
+}
 function removeProperty(text,parsed,path,keepComments=false){
  const loc=parsed.spans.get(key(path));
  if(loc?.property===undefined)return;
  let start=loc.property,end=loc.end;
- const comma=/^(?:\s|\/\*[\s\S]*?\*\/|\/\/[^\r\n]*)*,/.exec(text.slice(end));
- if(comma)end+=comma[0].length;
+ const parent=path.slice(0,-1);
+ const comma=separator(text,parsed,end,parsed.spans.get(key(parent)).end-1);
+ if(comma>=0)end=comma+1;
  else {
   // The preceding sibling may have a trailing comment before the comma.
-  const parent=path.slice(0,-1),container=parent.reduce((v,k)=>v?.[k],parsed.doc);
+  const container=parent.reduce((v,k)=>v?.[k],parsed.doc);
   const prev=Object.keys(container).map(k=>parsed.spans.get(key(parent.concat(k))).end)
    .filter(n=>n<start).sort((a,b)=>b-a)[0];
   if(prev===undefined)return;
-  const separator=/^(?:\s|\/\*[\s\S]*?\*\/|\/\/[^\r\n]*)*,/.exec(text.slice(prev,start));
-  if(!separator)return;
-  start=prev+separator[0].length-1;
+  start=separator(text,parsed,prev,start);
+  if(start<0)return;
  }
  const comments=parsed.comments.filter(([x,y])=>x<end&&y>start);
  if(comments.length&&!keepComments)return;
@@ -251,6 +262,15 @@ export function plan(files,selected,preview){
    const text=replaceSpans(source,edits),after=parse(text);
    if(after.errors.length)throw Error('invalid');
    if(before)validate(before.doc,after.doc,items);
+   // Match the placement workshop. A relocation can legitimately preserve
+   // a legacy count, and imported traits can have an unknown cardinality.
+   const combinations=globalThis.BedrockBasics?.block?.combinations;
+   if(fixes.length&&combinations){
+    const prior=combinations(before.doc[block].description);
+    const count=combinations(after.doc[block].description);
+    if(Number.isFinite(prior)&&Number.isFinite(count)&&count>65536&&count>prior)
+     throw Object.assign(Error('combinations'),{count});
+   }
    preview?.(path,edits.reverse());
    return {path,text};
   }catch(error){

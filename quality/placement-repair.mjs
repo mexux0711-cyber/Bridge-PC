@@ -5,7 +5,7 @@ import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 async function test(name,fn){await fn();console.log('PASS',name)}
 const load=name=>import(pathToFileURL(resolve(process.argv[2]||'app/assets',name+'.js')));
-for(const file of ['script-files','bedrock-rules','block-assist'])await load(file);
+for(const file of ['script-files','bedrock-rules','blocks','block-assist'])await load(file);
 const {parse,plan,analyze}=await load('quality-core');
 const root='minecraft:block',path='BP/blocks/probe.json',half='minecraft:vertical_half',
  turn='minecraft:sixteen_way_rotation',face='minecraft:block_face',
@@ -80,6 +80,40 @@ await test('JSONC, offsets, additional traits, duplicate target, and unrelated e
  assert.throws(()=>unsafe.proposed(),/conflict/);
  assert.deepEqual(traits(unsafe.proposed(unsafe.rows.filter(row=>row.component===turn))),
   {[pos]:{enabled_states:'invalid'},[dir]:enabled(turn)});
+});
+await test('removing a final misplaced trait never activates JSON inside a comment',async()=>{
+ const source=make({[pos]:enabled(face),[dir]:enabled(half)});
+ delete source[root].components['minecraft:geometry'].n_way_visual_rotation;
+ source[root].description.states={'lab:keep':[1,2],'lab:second':[3,4]};
+ for(const comment of ['// keep, "lab:fake":{"enabled_states":["lab:test"]}','// keep, this comment','/* keep */']){
+  const text=JSON.stringify(source)
+   .replace('"'+half+'"]}','"'+half+'"]} '+comment+'\r\n')
+   .replace('[1,2],','[1,2] /* later comment */,');
+  const {rows,proposed}=await review(text);
+  assert.equal(rows.length,1);
+  const after=proposed();
+  assert.deepEqual(traits(after),{[pos]:enabled(face,half)});
+  assert.equal(after.split(comment).length,2);
+  assert(after.includes('"lab:keep":[1,2] /* later comment */,"lab:second":[3,4]'));
+ }
+});
+await test('placement repairs reject an increase beyond the combination limit only',async()=>{
+ const states=Object.fromEntries(['a','b','c'].map(k=>['lab:'+k,Array.from({length:16},(_,i)=>i)]));
+ const doc=make({[dir]:enabled('minecraft:facing_direction')});
+ delete doc[root].components['minecraft:geometry'].n_way_visual_rotation;
+ const d=doc[root].description;
+ d.states={...states,'lab:d':[true,false]};
+ assert.equal(BedrockBasics.block.combinations(d),49152);
+ const text=JSON.stringify(doc),{files,proposed}=await review(text);
+ assert.throws(()=>proposed(),e=>e.message==='combinations'&&e.count===98304&&e.path===path);
+ assert.equal(files.get(path),text);
+ d.traits={[dir]:enabled('minecraft:cardinal_direction')};
+ const exact=(await review(JSON.stringify(doc))).proposed();
+ assert.equal(BedrockBasics.block.combinations(parse(exact).doc[root].description),65536);
+ d.traits={[dir]:enabled('minecraft:facing_direction',half)};
+ const legacy=(await review(JSON.stringify(doc))).proposed();
+ assert.equal(BedrockBasics.block.combinations(parse(legacy).doc[root].description),98304);
+ assert.deepEqual(traits(legacy),{[dir]:enabled('minecraft:facing_direction'),[pos]:enabled(half)});
 });
 await test('nested and reversed comparisons report both values, with exact separate locations',async()=>{
  for(const expr of ["("+q+") == 'upper'","'upper' != (("+q+"))","16 == "+r,r+" == ((16))"]){

@@ -34,9 +34,7 @@ export function frameTime(origin,index,fps){
 export function translate(time,anchor,destination,fps){
  if(time===anchor)return destination;
  if(anchor===destination)return time;
- if(fps&&onGrid(anchor,fps)&&onGrid(destination,fps))
-  return frameTime(time,Math.round(destination*fps)-Math.round(anchor*fps),fps);
- return offset([time,-anchor,destination]);
+ return relocate([{time}],{time:anchor},{time:destination},fps)[0].time;
 }
 // A frame coordinate belongs to an operation, never to a nearby timestamp.
 // Keep it off the saved clip, including when a group is copied or undone.
@@ -49,8 +47,17 @@ export function shiftFrame(point,delta,fps){
  const time=frameTime(origin,index,fps);
  return {...point,time,frame:{time,origin,index,fps}};
 }
+// Compose grid origins as integer ticks before adding any off-grid offsets.
+// For instance, 4/12 plus two frames is 6/12 even when the source group
+// started between ticks. Only an exact grid match qualifies after import.
+function coordinate(point,fps){
+ if(!fps)return;
+ const frame=active(point.frame,point.time,fps),origin=frame?.origin??point.time;
+ if(!onGrid(origin,fps))return frame;
+ return {origin:0,index:Math.round(origin*fps)+(frame?.index??0),time:point.time,fps};
+}
 export function relocate(items,anchor,destination,fps){
- const a=active(anchor.frame,anchor.time,fps),b=active(destination.frame,destination.time,fps);
+ const a=coordinate(anchor,fps),b=coordinate(destination,fps);
  let frames;
  if(b?.origin===anchor.time)frames=b.index;
  else if(a?.origin===destination.time)frames=-a.index;
@@ -61,8 +68,8 @@ export function relocate(items,anchor,destination,fps){
  return items.map(p=>{
   if(p.time===anchor.time)return {...p,time:destination.time,frame:b};
   if(frames!==undefined)return shiftFrame(p,frames,fps);
-  const source=active(p.frame,p.time,fps);
-  if(!source&&!a&&!b)return {...p,time:translate(p.time,anchor.time,destination.time,fps),frame:undefined};
+  const source=coordinate(p,fps);
+  if(!source&&!a&&!b)return {...p,time:offset([p.time,-anchor.time,destination.time]),frame:undefined};
   const seconds=[source?.origin??p.time,-(a?.origin??anchor.time),b?.origin??destination.time];
   const index=(source?.index??0)-(a?.index??0)+(b?.index??0);
   const time=offset(seconds,index,fps);
