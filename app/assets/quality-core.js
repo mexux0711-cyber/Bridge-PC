@@ -896,7 +896,7 @@ export async function analyze(ctx,{signal,progress=()=>{},target='',cache=new Ma
    customIndex=await inspect(ctx,{signal,target,get,catalog:true,compiled,known,scriptIssues:results})
    for(const row of customIndex.results)add(row.path,row)
    for(const r of customIndex.records)if(r.eligible&&r.pack===bp)resources.add('custom:'+r.id)
-   for(const p of customIndex.packs)if(p.incomplete&&!customIndex.results.some(x=>x.pack===p.pack&&x.status==='unverified')){
+   for(const p of customIndex.packs)if(p.incomplete&&customIndex.uses.some(u=>u.pack===p.pack&&!u.legacy)&&!customIndex.results.some(x=>x.pack===p.pack&&x.status==='unverified')){
     add(p.pack+'/manifest.json',{code:'registration.partial',severity:'warning',partial:true,message:globalThis.SBBlockText?.('incomplete')||'Some files could not be checked.'})
    }
   }catch(e){

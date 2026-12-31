@@ -229,7 +229,8 @@ function compareBlock(body,target,report){
 // Match the same occurrence by pack, block and condition. JSON object order,
 // harmless Molang spacing, generated filenames and bundled JS are irrelevant.
 const slot=u=>JSON.stringify([u.pack,u.blockId,u.permutation<0?null:condition(u.condition),u.id])
-const location=u=>JSON.stringify([u.path,u.pointer,u.customId||u.id,...(u.scriptPath?[u.code,u.scriptPath,u.scriptLine,u.scriptColumn,u.component]:[])])
+const location=u=>JSON.stringify([u.path,u.pointer,u.customId||u.id,u.code||'custom.block.'+u.status,
+ u.scriptPath,u.scriptLine,u.scriptColumn,u.scriptPath?u.component:undefined])
 function firstChange(a,b,keys=[]){
  if(a===b)return
  if(obj(a)&&obj(b)||Array.isArray(a)&&Array.isArray(b)){
@@ -433,7 +434,14 @@ export async function audit(ctx,output,{signal,cache=new Map(),source,selection}
 // A suffix conversion, omitted file or changed dependency requires a fresh pass.
 function sameScripts(source,output,root){
  const path=root+'/manifest.json'
- if(source.files.get(path)!==output.files.get(path))return false
+ if(source.files.get(path)!==output.files.get(path)){
+  const a=read(source.files.get(path)),b=read(output.files.get(path))
+  // An export bump changes header.version and linked pack versions only.
+  // Type selection still depends on every declared Script API module.
+  const contract=m=>JSON.stringify([m.format_version,m.header?.min_engine_version,m.modules,
+   list(m.dependencies).filter(d=>d?.module_name)])
+  if(!a||!b||contract(a)!==contract(b))return false
+ }
  const match=p=>p.startsWith(root+'/')&&/\.[jt]s$/i.test(p)
  for(const [p,text] of source.files)if(match(p)&&(text===null||/\.ts$/i.test(p)||text!==output.files.get(p)))return false
  for(const p of output.files.keys())if(match(p)&&!source.files.has(p))return false
