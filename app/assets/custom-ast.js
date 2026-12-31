@@ -19,13 +19,10 @@ function incompatible(name,server){
  return +m[2]<=12&&(name==='onPlayerDestroy'||since.has(name)&&+m[2]<since.get(name));
 }
 
-export function registrationIndex(ts,{files,entries,compiled=false,server=''}){
- const records=[],missing=[],active=new Set(),sources=new Map(),reasons=new Set(),extensions=new Set();
- let extensionUnknown=false;
- const fail=why=>reasons.add(why);
- const finish=()=>({records,paths:[...active],missing,incomplete:reasons.size>0,
-  extensions:[...extensions],extensionUnknown,
-  reason:['limit','parse','ambiguous','dynamic','external','entry','import'].find(x=>reasons.has(x))||''});
+// Use the same case-sensitive runtime graph for the type checker and the
+// registration index. A type-only import cannot activate code in another file.
+export function scriptGraph(ts,{files,entries,compiled=false,root=''},read,fail=()=>{}){
+ const active=new Set(),missing=[],edges=new Map();
  const exists=p=>files.has(p)&&(!compiled||!isTS(p))&&!p.endsWith('.d.ts');
  function resolve(path,source,required){
   const names=exists(path)?[path]:[];
@@ -40,6 +37,56 @@ export function registrationIndex(ts,{files,entries,compiled=false,server=''}){
   }
   return names[0];
  }
+ function runtimeEdge(stmt){
+  if(ts.isImportDeclaration(stmt)){
+   const clause=stmt.importClause,names=clause?.namedBindings?.elements;
+   return !clause?.isTypeOnly&&(!!clause?.name||!names?.length||!names.every(n=>n.isTypeOnly));
+  }
+  if(ts.isExportDeclaration(stmt)){
+   const names=stmt.exportClause?.elements;
+   return !stmt.isTypeOnly&&(!names?.length||!names.every(n=>n.isTypeOnly));
+  }
+  return false;
+ }
+ function target(path,id,required){
+  if(!/^\.\.?\//.test(id))return;
+  const parts=path.split('/');parts.pop();
+  for(const n of id.split('/')){
+   if(n==='..'){
+    if(parts.length<=(root?root.split('/').length:0))return;
+    parts.pop();
+   }else if(n&&n!=='.')parts.push(n);
+  }
+  if(id.includes('\\'))return;
+  return resolve(parts.join('/'),path,required);
+ }
+ const queue=new Set(entries.map(path=>resolve(path,'',true)).filter(Boolean));
+ for(const path of queue){
+  active.add(path);
+  const file=read(path);
+  if(!file){fail('parse');continue}
+  for(const s of file.statements){
+   const spec=s.moduleSpecifier;
+   if(!spec||!runtimeEdge(s)||!ts.isStringLiteralLike(spec))continue;
+   const id=spec.text;
+   if(id.startsWith('@minecraft/'))continue;
+   if(!/^\.\.?\//.test(id)){fail('external');continue}
+   const linked=target(path,id,true);
+   edges.set(s,linked);
+   if(linked)queue.add(linked);else fail('import');
+  }
+ }
+ return {active,missing,edges,runtimeEdge,target};
+}
+
+export function registrationIndex(ts,{files,entries,compiled=false,server='',root=''}){
+ const records=[],sources=new Map(),reasons=new Set(),extensions=new Set();
+ let extensionUnknown=false;
+ const fail=why=>reasons.add(why);
+ const finish=()=>({records,paths:[...active],missing,incomplete:reasons.size>0,
+  extensions:[...extensions],extensionUnknown,
+  reason:['limit','parse','startup','ambiguous','dynamic','external','entry','import'].find(x=>reasons.has(x))||''});
+ const exists=p=>files.has(p)&&(!compiled||!isTS(p))&&!p.endsWith('.d.ts');
  const sourceName=file=>file.fileName.slice(1);
  const options={target:ts.ScriptTarget.Latest,module:ts.ModuleKind.ESNext,
   allowJs:true,checkJs:false,noLib:true,types:[],noEmit:true,moduleResolution:ts.ModuleResolutionKind.NodeJs};
@@ -54,42 +101,7 @@ export function registrationIndex(ts,{files,entries,compiled=false,server=''}){
   getDirectories:()=>[],getNewLine:()=>'\n',fileExists:file=>exists(file.slice(1)),
   readFile:file=>files.get(file.slice(1)),writeFile(){throw Error('Read-only analysis')}
  };
- function runtimeEdge(stmt){
-  if(ts.isImportDeclaration(stmt)){
-   const clause=stmt.importClause,names=clause?.namedBindings?.elements;
-   return !clause?.isTypeOnly&&(!!clause?.name||!names?.length||!names.every(n=>n.isTypeOnly));
-  }
-  if(ts.isExportDeclaration(stmt)){
-   const names=stmt.exportClause?.elements;
-   return !stmt.isTypeOnly&&(!names?.length||!names.every(n=>n.isTypeOnly));
-  }
-  return false;
- }
- // Walk the actual manifest entries first. A single visited set prevents
- // cyclic imports and multiple re-exports from duplicating registrations.
- const queue=entries.map(path=>resolve(path,'',true)).filter(Boolean);
- for(let i=0;i<queue.length;i++){
-  const path=queue[i];
-  if(active.has(path))continue;
-  active.add(path);
-  const file=host.getSourceFile('/'+path,options.target);
-  for(const s of file.statements){
-   const spec=s.moduleSpecifier;
-   if(!spec||!runtimeEdge(s)||!ts.isStringLiteralLike(spec))continue;
-   const id=spec.text;
-   if(id.startsWith('@minecraft/'))continue;
-   if(!/^\.\.?\//.test(id)){fail('external');continue}
-   const parts=path.split('/');parts.pop();
-   let valid=true;
-   for(const n of id.split('/')){
-    if(n==='..'){if(!parts.length)valid=false;else parts.pop()}
-    else if(n&&n!=='.')parts.push(n);
-   }
-   if(!valid||id.includes('\\')){fail('ambiguous');continue}
-   const target=resolve(parts.join('/'),path,true);
-   if(target)queue.push(target);
-  }
- }
+ const {active,missing}=scriptGraph(ts,{files,entries,compiled,root},path=>host.getSourceFile('/'+path,options.target),fail);
  const filesToParse=[...files.keys()].filter(exists).map(n=>'/'+n);
  const program=ts.createProgram(filesToParse,options,host);
  // Use lexical symbols for scope, local constants, shorthand properties and
@@ -155,7 +167,60 @@ export function registrationIndex(ts,{files,entries,compiled=false,server=''}){
   return n;
  }
  function lit(v){return v&&typeof v!=='string'&&ts.isStringLiteralLike(v)?v.text:undefined}
- function callback(kind,node,ctx){
+ // Extract only direct reads tied to this registration. Dynamic keys,
+ // optional paths and accesses to unrelated blocks cannot prove a mismatch.
+ let contracts=0;
+ function contract(fn,ctx,out){
+  if(!fn.body||!fn.parameters.length||stopped)return;
+  const args=new Map(ctx.args),scope={...ctx,args};
+  bind(args,fn.parameters[0],'component');
+  if(fn.parameters[1])bind(args,fn.parameters[1],'options');
+  function scalar(expr){
+   const v=value(expr,scope);
+   if(!v)return;
+   if(typeof v==='string'){
+    if(v.startsWith('options.params.'))return {keys:v.slice(15).split('.')};
+    return;
+   }
+   if(ts.isStringLiteralLike(v))return {literal:v.text};
+   if(ts.isNumericLiteral(v))return {literal:Number(v.text)};
+   if(ts.isPrefixUnaryExpression(v)&&v.operator===ts.SyntaxKind.MinusToken&&ts.isNumericLiteral(v.operand))
+    return {literal:-Number(v.operand.text)};
+   if([ts.SyntaxKind.TrueKeyword,ts.SyntaxKind.FalseKeyword].includes(v.kind))return {literal:v.kind===ts.SyntaxKind.TrueKeyword};
+  }
+  function add(n,fields){
+   if(++contracts>3000){stopped=true;fail('limit');return}
+   const src=n.getSourceFile(),pos=src.getLineAndCharacterOfPosition(n.getStart(src));
+   out.push({...fields,path:sourceName(src),line:pos.line+1,column:pos.character+1});
+  }
+  function visit(n){
+   if(stopped)return;
+   if(++visits>300000){stopped=true;fail('limit');return}
+   if(ts.isFunctionLike(n)||ts.isTypeNode(n)||ts.isConditionalExpression(n)||ts.isIfStatement(n)||
+     ts.isTryStatement(n)||ts.isSwitchStatement(n)||ts.isOptionalChain(n)||
+     ts.isBinaryExpression(n)&&[ts.SyntaxKind.QuestionQuestionToken,ts.SyntaxKind.AmpersandAmpersandToken,
+      ts.SyntaxKind.BarBarToken].includes(n.operatorToken.kind))return;
+   if(ts.isCallExpression(n)){
+    const method=value(n.expression,scope);
+    if(typeof method==='string'&&/^component\.(?:block\.permutation|permutationToPlace|brokenBlockPermutation|previousBlockPermutation)\.(?:getState|withState)$/.test(method)){
+     const key=scalar(n.arguments[0]);
+     if(key){
+      const assigned=method.endsWith('.withState')?scalar(n.arguments[1]):undefined;
+      add(n,{key,assigned});
+      // Parameters already checked by the state operation need no second diagnostic.
+      if(n.arguments.length===(assigned?2:1))return;
+     }
+    }
+   }
+   if((ts.isPropertyAccessExpression(n)||ts.isElementAccessExpression(n))&&n.parent.expression!==n){
+    const param=scalar(n);
+    if(param?.keys?.length)add(n,{read:param});
+   }
+   ts.forEachChild(n,visit);
+  }
+  visit(fn.body);
+ }
+ function callback(kind,node,ctx,checks){
   let obj=value(node,ctx);
   if(!node)return 'invalid';
   if(!obj||typeof obj==='string')return 'unknown';
@@ -177,7 +242,10 @@ export function registrationIndex(ts,{files,entries,compiled=false,server=''}){
    let fn=ts.isShorthandPropertyAssignment(p)?
     checker.getShorthandAssignmentValueSymbol(p)?.valueDeclaration:ts.isMethodDeclaration(p)?p:value(p.initializer,ctx);
    if(fn&&typeof fn!=='string'&&ts.isVariableDeclaration(fn)&&fn.parent.flags&ts.NodeFlags.Const)fn=value(fn.initializer,ctx);
-   if(isFn(fn))valid=true;
+   if(isFn(fn)){
+    valid=true;
+    if(kind==='block'&&checks)contract(fn,ctx,checks);
+   }
    else if(fn&&typeof fn!=='string'&&(ts.isLiteralExpression(fn)||fn.kind===ts.SyntaxKind.NullKeyword||
       fn.kind===ts.SyntaxKind.FalseKeyword||fn.kind===ts.SyntaxKind.TrueKeyword))return 'invalid';
    else unknown=true;
@@ -245,8 +313,9 @@ export function registrationIndex(ts,{files,entries,compiled=false,server=''}){
   const {line,character}=file.getLineAndCharacterOfPosition(n.arguments[0].getStart(file));
   const reachable=ctx.active&&active.has(path);
   const phase=ctx.uncertain?'unknown':name.startsWith('event.')?ctx.phase:'invalid';
+  const checks=[];
   records.push({id,kind,path,line:line+1,column:character+1,reachable,phase,
-   callback:callback(kind,n.arguments[1],ctx)});
+   callback:callback(kind,n.arguments[1],ctx,reachable?checks:null),...(checks.length?{checks}:{})});
   if(records.length>=800){stopped=true;fail('limit')}
  }
  function call(n,ctx){
@@ -375,7 +444,8 @@ export function registrationIndex(ts,{files,entries,compiled=false,server=''}){
    if(!active.has(file))continue;
   }
   if(!src||src.parseDiagnostics.length){if(active.has(file))fail('parse');continue}
-  walk(src,{active:active.has(file),args:new Map(),phase:'invalid'});
+  const exits=walk(src,{active:active.has(file),args:new Map(),phase:'invalid'});
+  if(active.has(file)&&exits&THROW)fail('startup');
   if(stopped)break;
  }
  return finish();

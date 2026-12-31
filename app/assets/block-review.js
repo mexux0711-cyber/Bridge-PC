@@ -1,6 +1,6 @@
 // Superior Bridge • IMe and Hirxs • GPL-3.0
 // Compare saved project data to the actual bytes about to be zipped or deployed.
-import {parse,analyze,snapshot} from './quality-core.js'
+import {parse,analyze,snapshot,summarize,fingerprint} from './quality-core.js'
 const t=k=>globalThis.SBBlockText?.(k)||k
 function abort(signal){if(signal?.aborted)throw new DOMException('Cancelled','AbortError')}
 const delay=()=>new Promise(r=>setTimeout(r,0))
@@ -229,7 +229,7 @@ function compareBlock(body,target,report){
 // Match the same occurrence by pack, block and condition. JSON object order,
 // harmless Molang spacing, generated filenames and bundled JS are irrelevant.
 const slot=u=>JSON.stringify([u.pack,u.blockId,u.permutation<0?null:condition(u.condition),u.id])
-const location=u=>JSON.stringify([u.path,u.pointer,u.customId||u.id])
+const location=u=>JSON.stringify([u.path,u.pointer,u.customId||u.id,...(u.scriptPath?[u.code,u.scriptPath,u.scriptLine,u.scriptColumn,u.component]:[])])
 function firstChange(a,b,keys=[]){
  if(a===b)return
  if(obj(a)&&obj(b)||Array.isArray(a)&&Array.isArray(b)){
@@ -252,11 +252,7 @@ function scriptTrace(ctx,u){
   return path+(line?':'+line:'')+'\n'+start.split(/\r?\n/,1)[0].slice(0,240)
  }).join('\n')
 }
-async function customReview(ctx,compiled,findings,signal,cache,compiledCache){
- const {inspect}=await import('./custom-block.js')
- const source=await inspect(ctx,{signal,get:path=>cache.get(path)?.parsed||parse(ctx.files.get(path))})
- abort(signal)
- const target=await inspect(compiled,{signal,compiled:true,known:new Set(source.uses.map(u=>u.id)),get:path=>compiledCache.get(path)?.parsed||parse(compiled.files.get(path))})
+async function customReview(ctx,compiled,findings,signal,source,target){
  abort(signal)
  const indexed=new Map(),emitted=new Set(),handled=new Set(),verified=[]
  const status={verified,used:!!(source.uses.length||target.uses.length),handled,records:source.records}
@@ -322,7 +318,7 @@ async function customReview(ctx,compiled,findings,signal,cache,compiledCache){
 }
 export async function audit(ctx,output,{signal,cache=new Map(),source,selection}={}){
  abort(signal)
- const raw=source||await analyze(ctx,{signal,cache,scripts:false})
+ const raw=source||await analyze(ctx,{signal,cache,scripts:selection?.kind!=='RP',enhanced:true})
  const roots=packs(output,ctx),files=new Map(),from=new Map(),to=new Map(),findings=[],skipped=new Set(),scripts=[]
  const rpOnly=selection?.kind==='RP'
  let size=0,tick=performance.now()
@@ -343,7 +339,7 @@ export async function audit(ctx,output,{signal,cache=new Map(),source,selection}
    const relative=p.slice(pack.prefix.length),dst=root+'/'+relative
    files.set(dst,null)
    if(kind==='BP'&&/\.[jt]s$/i.test(relative))scripts.push([dst,data])
-   if(!/\.jsonc?$/i.test(relative))continue
+   if(!/\.(?:jsonc?|lang|material)$/i.test(relative))continue
    if(data.byteLength>2097152||(size+=data.byteLength)>67108864){skipped.add(dst);add('partial',dst,'','warning');continue}
    try{files.set(dst,decode(data))}catch{skipped.add(dst);add('encoding',dst)}
    if(performance.now()-tick>12){abort(signal);await delay();tick=performance.now()}
@@ -358,11 +354,16 @@ export async function audit(ctx,output,{signal,cache=new Map(),source,selection}
  }
  for(const [path,s] of ctx.files)if(blockPath(path,ctx.bp)&&s)readBlock(cache.get(path)?.parsed.doc||read(s),from,path)
  const compiled={...ctx,files,skipped,opacity:new Map()}
- if(globalThis.SBEntities&&!selection?.kind)findings.push(...await SBEntities.diagnose(ctx,compiled))
- const compiledCache=new Map()
- const built=await analyze(compiled,{signal,cache:compiledCache,scripts:false})
+ if(globalThis.SBEntities&&!selection?.kind){
+  try{findings.push(...await SBEntities.diagnose(ctx,compiled))}
+  catch(e){if(e.name==='AbortError')throw e;add('partial',ctx.bp+'/manifest.json','Entity Designer','warning')}
+ }
+ const compiledCache=new Map(),scriptReuse=new Map()
+ for(const [root,rows] of raw.scriptResults||[])if(sameScripts(ctx,compiled,root))scriptReuse.set(root,rows)
+ const built=await analyze(compiled,{signal,cache:compiledCache,scripts:!rpOnly,compiled:true,scriptReuse,
+   known:new Set((raw.custom?.uses||[]).map(u=>u.id))})
  for(const row of built.results)if(['depth','json','duplicate.key'].includes(row.code))skipped.add(row.path)
- const custom=rpOnly||!ctx.bp?null:await customReview(ctx,compiled,findings,signal,cache,compiledCache)
+ const custom=rpOnly||!ctx.bp||!raw.custom||!built.custom?null:await customReview(ctx,compiled,findings,signal,raw.custom,built.custom)
  for(const [path,s] of files)if(blockPath(path,ctx.bp)&&s)readBlock(compiledCache.get(path)?.parsed.doc||read(s),to,path)
  const atlas=ctx.rp+'/textures/terrain_texture.json'
  const entries=read(ctx.files.get(atlas))?.texture_data||{},final=read(files.get(atlas))?.texture_data||{}
@@ -418,30 +419,99 @@ export async function audit(ctx,output,{signal,cache=new Map(),source,selection}
    add(code,path,keys.join(' → '),severity,before,after,images.get(alias),loc)
   })
  }
- const seen=new Set()
- for(const [compiled,list] of [[false,raw.results],[true,built.results]])for(const row of list){
+ for(const [isOutput,rows] of [[false,raw.results],[true,built.results]])for(const row of rows){
   if(rpOnly&&!row.path.startsWith(ctx.rp+'/'))continue
-  if(row.code.startsWith('custom.block.'))continue
-  if(!blockPath(row.path,ctx.bp)&&!row.path.endsWith('/manifest.json')&&!row.path.endsWith('/blocks.json')&&row.path!==atlas)continue
-  const key=JSON.stringify([row.path,row.code,row.keys||row.component,row.message,row.literalOffset])
-  if(seen.has(key))continue
-  seen.add(key)
-  findings.push({...row,compiled,openable:ctx.files.has(row.path),edit:compiled?null:row.edit})
+  if(custom&&row.code.startsWith('custom.block.'))continue
+  findings.push({...row,compiled:isOutput,openable:ctx.files.has(row.path),edit:isOutput?null:row.edit})
  }
  abort(signal)
- return {blocks:from.size,count:raw.count,findings,errors:findings.filter(x=>x.severity==='error').length,
-  warnings:findings.filter(x=>x.severity!=='error').length,fixes:findings.filter(x=>x.edit).length,
-  blocked:findings.some(x=>x.blocked),custom:custom&&{verified:custom.verified,used:custom.used},
+ return {...summarize(findings,ctx),blocks:from.size,count:raw.count,
+  custom:custom&&{verified:custom.verified,used:custom.used},
   reused:raw.reused,index:inventory(ctx,{...raw,custom:custom||raw.custom})}
 }
-const caches=new WeakMap()
-export async function check(pr,output,signal,selection){
+// Reuse type checking only when every input to the language worker is identical.
+// A suffix conversion, omitted file or changed dependency requires a fresh pass.
+function sameScripts(source,output,root){
+ const path=root+'/manifest.json'
+ if(source.files.get(path)!==output.files.get(path))return false
+ const match=p=>p.startsWith(root+'/')&&/\.[jt]s$/i.test(p)
+ for(const [p,text] of source.files)if(match(p)&&(text===null||/\.ts$/i.test(p)||text!==output.files.get(p)))return false
+ for(const p of output.files.keys())if(match(p)&&!source.files.has(p))return false
+ return true
+}
+const caches=new WeakMap(),revisions=new WeakMap()
+const current=(pr,tx)=>pr===pr.app.project&&revisions.get(pr)===tx&&tx.ctx.definitions===globalThis.SuperiorDefinitions?.current
+const sameMap=(a,b)=>a.size===b.size&&[...a].every(([k,v])=>b.has(k)&&v===b.get(k))
+export async function assertCurrent(pr,tx,signal){
+ abort(signal)
+ if(!current(pr,tx))throw Error('changed')
+ const now=await snapshot(pr,{delivery:true,signal}),then=tx.ctx
+ if(!current(pr,tx)||now.dirty.size||now.bp!==then.bp||now.rp!==then.rp||
+  JSON.stringify(now.config)!==JSON.stringify(then.config)||!sameMap(now.files,then.files)||
+  !sameMap(now.fingerprints,then.fingerprints))throw Error('changed')
+}
+export async function prepare(pr,signal,selection){
  if(pr!==pr.app.project)throw Error('changed')
- const ctx=await snapshot(pr,{signal})
+ const tx={}
+ revisions.set(pr,tx)
+ const ctx=tx.ctx=await snapshot(pr,{signal,delivery:true})
+ if(!current(pr,tx))throw Error('changed')
  if(!caches.has(pr))caches.set(pr,new Map())
- const report=await audit(ctx,output,{signal,cache:caches.get(pr),selection})
- if(pr!==pr.app.project)throw Error('changed')
- return report
+ tx.cache=caches.get(pr)
+ const full=selection?.kind!=='RP'
+ const src=tx.source=await analyze(ctx,{signal,cache:tx.cache,scripts:full,enhanced:true})
+ if(!current(pr,tx))throw Error('changed')
+ const rows=src.results.filter(row=>full||row.path.startsWith(ctx.rp+'/')).map(row=>({...row,openable:ctx.files.has(row.path)}))
+ for(const path of ctx.dirty)rows.push({code:'editor.unsaved',severity:'warning',blocked:true,path,openable:true,message:t('saveFirst')})
+ tx.report={...summarize(rows,ctx),count:src.count,blocks:0,index:inventory(ctx,src)}
+ return tx
+}
+// The compiler reports the hashes of the files it actually opened. A rapid
+// change and revert between the two editor reads must also invalidate delivery.
+export async function comparePlan(ctx,output,selection,job,signal){
+ const plan={excluded:[],transformed:[],generated:[],matched:0}
+ const findings=[],expected=new Set(),roots=packs(output,ctx)
+ for(const [path,digest] of job.sources||[]){
+  if(ctx.fingerprints.get(path)!==digest)throw Object.assign(Error('changed'),{path})
+ }
+ for(const [path] of ctx.files){
+  abort(signal)
+  const root=ctx.roots.find(r=>path.startsWith(r+'/')),pack=roots.get(root)
+  if(!pack||selection?.kind&&selection.kind!==pack.kind)continue
+  const relative=path.slice(root.length+1)
+  if(relative.split('/').some(p=>p.startsWith('.')||/^(?:builds|node_modules|extensions)$/i.test(p))||
+     /(?:\.crswap|\.d\.ts)$/.test(path)){
+   plan.excluded.push(path);continue
+  }
+  if(job.sources&&!job.sources.has(path))throw Object.assign(Error('changed'),{path})
+  const key=pack.prefix+relative.replace(/\.ts$/,'.js')
+  expected.add(key)
+  const data=output.get(key)
+  const asset=/\.(?:png|tga|jpg|jpeg|ogg|wav|fsb|mcstructure|dds|ttf|otf|webp)$/i.test(path)
+  const transformed=/^(?:components|commands|generators|molang|scripts-src)\//.test(relative)||/\.jsonc$/i.test(path)
+  if(!data){
+   if(transformed){plan.excluded.push(path);continue}
+   const hard=asset||/^scripts\/.*\.[jt]s$/i.test(relative)||/\.(?:mcfunction|lang)$/i.test(path)
+   findings.push({path,openable:true,compiled:true,code:'dist.inventory',partial:!hard,severity:hard?'error':'warning',
+    message:t('missingFile'),solution:t('incomplete')})
+  }else if(ctx.fingerprints?.has(path)&&await fingerprint(new Blob([data]),signal)!==ctx.fingerprints.get(path)){
+   plan.transformed.push(path)
+   if(asset)findings.push({path,openable:true,compiled:true,code:'dist.assetBytes',severity:'error',message:t('archiveFailed')})
+  }else plan.matched++
+ }
+ for(const key of output.keys())if(!expected.has(key))plan.generated.push(key)
+ for(const detail of job.warnings||[])findings.push({path:'config.json',code:'dist.compiler',severity:'warning',
+  partial:true,message:t('incomplete'),component:'Dash',detail,rule:detail,compiled:true,openable:true})
+ return {plan,findings}
+}
+export async function check(pr,output,signal,selection,tx){
+ tx??=await prepare(pr,signal,selection)
+ if(!current(pr,tx))throw Error('changed')
+ if(tx.ctx.dirty.size)return tx.report
+ const report=await audit(tx.ctx,output,{signal,cache:tx.cache,source:tx.source,selection})
+ const extra=await comparePlan(tx.ctx,output,selection,tx,signal)
+ await assertCurrent(pr,tx,signal)
+ return {...report,plan:extra.plan,...summarize([...report.findings,...extra.findings],tx.ctx)}
 }
 
 // Keep the existing "increment on export" preference scoped to the export.

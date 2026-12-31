@@ -32,7 +32,8 @@ def check_desktop(setup,portable):
 
 def verify(archive,prefix):
     common=['custom-block','custom-block-ui','custom-guide','custom-ast','assets/ts.worker-84318135','script-detect','code-rescue','placement-source','block-visual','block-preview','blocks','block-review','block-assist','template-ui','template-model','creator-ui','creation-files','art-files','pixel-art','workshop','live-sync','live-state','live-ui','live-compile','bedrock-rules','definitions','content-log','quality-core','quality-ui','script-diagnostics',
-            'script-worker','script-journal','script-files','pack-rules','validate','compat','assets/jsoncParser-9d3282e2']
+            'script-worker','script-index','script-journal','script-files','pack-rules','pack-integrity','validate','compat',
+            'assets/vendor-c4bd9d6f','assets/jsoncParser-9d3282e2']
     common+=['entity']+['entity-designer','animation-editor','animation-keys','animation-timeline','entity-clips','entity-strings','entity-rules','entity-resources','entity-view','entity-project','entity-paint','entity-editor','entity-panels','entity-measure', 'library-core', 'library-core-graph', 'library-core-plan', 'library-store', 'library-ui', 'entity-ai-machine', 'entity-ai-model', 'entity-ai-output', 'entity-ai-runtime', 'entity-ai-ui', 'entity-ai-ui-canvas', 'entity-ai-ui-inspector', 'entity-ai-ui-test', 'entity-ai-ui-tools', 'library-ai']
     result=[]
     with TemporaryDirectory() as temp, ZipFile(archive) as pkg:
@@ -56,9 +57,14 @@ def verify(archive,prefix):
         main=root/'main-eeb31a7b.js'
         main.write_bytes(pkg.read(prefix+'assets/main-eeb31a7b.js'))
         require(b'superiorCodeRescue.persist' in main.read_bytes(),'Missing guarded Monaco save')
+        require(b'SBBlockAssist.compile(' in main.read_bytes(),'Missing reviewed export')
+        for entry in ('block-assist.js','live-sync.js'):
+            caller=(root/entry).read_bytes()
+            require(b'pack-integrity.js' in caller and b'.verifyArchive(' in caller,'Missing ZIP verification in '+entry)
         subprocess.run(['node','quality/write-queue.cjs',main],check=True,timeout=60)
         subprocess.run(['node','quality/live-test.cjs',temp],check=True,timeout=60)
         for test in ['diagnostic_20_1.mjs','matrix.mjs','quality/placement-repair.mjs','quality/slab-reuse.mjs',
+                     'quality/compiler21.mjs','quality/pack-integrity21.mjs','quality/placement-compiler21.mjs','quality/script-compiler21.mjs',
                      'quality/custom-support.mjs','quality/custom-ast-test.mjs','quality/custom-block-test.mjs','quality/custom-dist.mjs','quality/custom-guide-test.mjs',
                      'quality/placement-source.mjs','quality/block-review.mjs','quality/block-rules.mjs','quality/test.mjs','quality/definitions-test.cjs',
                      'v3/entity-loading-test.mjs','v3/entity-client-test.mjs','v3/entity-existing-test.mjs','v3/entity-view-test.cjs','v3/animation-keys-test.mjs',

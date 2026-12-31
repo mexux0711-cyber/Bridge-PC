@@ -26,10 +26,22 @@
   const [,url,state]=data.split('\t');
   settle(url,state);
  });
+ // Use bounded chunks so verification never allocates another whole pack.
+ // The host reopens the temporary download and verifies the same sequence.
+ async function proof(blob){
+  const block=4*1024*1024;
+  let result=blob.size+':';
+  for(let i=0;i<blob.size;i+=block){
+   const digest=await crypto.subtle.digest('SHA-256',await blob.slice(i,i+block).arrayBuffer());
+   result+=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+  }
+  return result;
+ }
  async function saveDownload(bytes,name){
   if(pending)throw Error(tr('Espera a que termine la operación anterior.'));
   const link=document.createElement('a');
-  const url=URL.createObjectURL(bytes instanceof Blob?bytes:new Blob([bytes],{type:'application/octet-stream'}));
+  const blob=bytes instanceof Blob?bytes:new Blob([bytes],{type:'application/octet-stream'});
+  const url=URL.createObjectURL(blob);
   link.href=url;
   link.download=name;
   if(!channel){
@@ -38,8 +50,13 @@
    return true;
   }
   return new Promise((resolve,reject)=>{
-   pending={url,resolve,reject,timer:setTimeout(()=>settle(url,'error'),30000)};
-   try{link.click()}catch{settle(url,'error')}
+   pending={url,resolve,reject};
+   proof(blob).then(value=>{
+    if(pending?.url!==url)return;
+    pending.proof=value;
+    pending.timer=setTimeout(()=>settle(url,'error'),30000);
+    link.click();
+   }).catch(()=>settle(url,'error'));
   });
  }
  const ready=async()=>{
@@ -104,7 +121,7 @@
   });
  }
  globalThis.BridgePC=Object.freeze({
-  ...(channel?{saveDownload}:{}),
+  ...(channel?{saveDownload,downloadProof:url=>pending?.url===url?pending.proof:'-'}:{}),
   openProject,saveBackup,openFolder:()=>exclusive(()=>BridgeWorkspace.openFolder()),
   closeState:()=>busy()||app?.fileSystem?.savingQueue?.size||window.LiveState?.busy?.()
    ?'busy':edited()||workshopOpen()||app?.taskManager?.hasRunningTasks?'unsaved':'ready'

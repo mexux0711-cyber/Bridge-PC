@@ -1,5 +1,9 @@
 # Superior Bridge for Windows roadmap
 
+## Windows Beta 1 r17 · File version 0.1.0.17 · Review
+
+Focus on compiler reliability. Keep shared tests and real package checks in sync. Recheck high-memory projects, devices and third-party document providers. Use an isolated Bedrock world to verify rendering and interaction separately from server registration and placement tests.
+
 ## Windows Beta 1 r16 · Maintenance release
 
 - [x] Review placement repairs together, reuse an unchanged sample slab and preview imported block overrides in order.

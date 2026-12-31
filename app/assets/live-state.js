@@ -169,7 +169,8 @@ async function exportPack(project,enabled,compile,write){
    catch(err){if(err.message==='recheck')continue;throw err}
    if(!bytes)return false;
    if(bytes.length<25||project.app.project!==project)throw Error('changed');
-   return deliver(tx?.versions,()=>{
+   return deliver(tx?.versions,async()=>{
+    await tx.verify?.();
     if(project.app.project!==project)throw Error('changed');
     return write(bytes);
    });
@@ -197,6 +198,7 @@ async function send(io,key,link,payload,valid){
  let state;
  const status=await deliver(payload.versions,async()=>{
   if(!valid())throw Error('changed');
+  await payload.verify?.();
   state=await update(key,add(link,'prepared',payload.files.size,detail));
   if(!valid())throw Error('changed');
   if(io?.deploy&&await io.deploy(blob,name))return 'sent';

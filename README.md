@@ -2,6 +2,10 @@
 
 # Superior Bridge
 
+## Windows Beta 1 r17 · File version 0.1.0.17 · Review
+
+[Compiler and export checks](quality/COMPILER-21.md) cover project diagnostics, Script API startup, block placement and the final archive. Download links below still point to the previous public release during review.
+
 **English** · [Español](README.es.md) · [Superior Bridge for Android](https://github.com/mexux0711-cyber/Bridge-Movile)
 
 Create Minecraft Bedrock add-ons on Windows with Superior Bridge. The editor, workshop and schemas work offline. This desktop edition shares its editor with the [Android project](https://github.com/mexux0711-cyber/Bridge-Movile).

@@ -39,7 +39,7 @@ globalThis.SBEndWorkshop=()=>{if(dialog.open&&!creator.locked())close()}
 async function exportPack(pr,kind){
  await creator.protect(async()=>{
   const {mobileDeliver}=await import('/assets/main-eeb31a7b.js')
-  await mobileDeliver(pr,kind)
+  status(await mobileDeliver(pr,kind)?tr('Archivo exportado')+SBBlockAssist.notices(pr):tr('Cancelar'))
  })
 }
 $('#close').onclick=()=>{if(!creator.locked())close()};

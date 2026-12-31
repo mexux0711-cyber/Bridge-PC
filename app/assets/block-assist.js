@@ -7,7 +7,12 @@ const labels=new Map()
 for(const row of `
 reference|Unverified reference|Referencia sin verificar|Referência não verificada|Référence à vérifier|Ungeprüfter Verweis|Непроверенная ссылка|未验证的引用|未驗證的參照|未確認の参照|미확인 참조|Ongeverifieerde verwijzing
 buffer|Apply to editor and undo there|Aplicar al editor y deshacer allí|Aplicar no editor e desfazer lá|Appliquer et annuler dans l’éditeur|Im Editor anwenden und rückgängig machen|Применить и отменять в редакторе|在编辑器中应用和撤销|在編輯器中套用和復原|エディターで適用と取り消し|편집기에서 적용 및 실행 취소|Toepassen en ongedaan maken in de editor
-review|Check blocks|Revisar bloques|Revisar blocos|Vérifier les blocs|Blöcke prüfen|Проверить блоки|检查方块|檢查方塊|ブロックを確認|블록 검사|Blokken controleren
+review|Review export|Revisar exportación|Revisar exportação|Vérifier l’export|Export prüfen|Проверить экспорт|检查导出|檢查匯出|書き出しを確認|내보내기 검토|Export controleren
+saveFirst|Save changes and check again.|Guarda los cambios y vuelve a revisar.|Salve as alterações e verifique novamente.|Enregistrez et vérifiez à nouveau.|Änderungen speichern und erneut prüfen.|Сохраните изменения и повторите проверку.|请保存更改后重新检查。|請儲存變更後重新檢查。|保存して再確認してください。|저장 후 다시 검사하세요.|Sla wijzigingen op en controleer opnieuw.
+stopped|Export stopped. Review these files and try again.|Exportación detenida. Revisa estos archivos e inténtalo de nuevo.|Exportação interrompida. Revise estes arquivos e tente de novo.|Export arrêté. Vérifiez les fichiers et réessayez.|Export gestoppt. Dateien prüfen und erneut versuchen.|Экспорт остановлен. Проверьте файлы и повторите попытку.|已停止导出。请检查文件并重试。|已停止匯出。請檢查檔案後重試。|書き出しを停止しました。ファイルを確認してください。|내보내기가 중단되었습니다. 파일을 확인하세요.|Export gestopt. Controleer de bestanden en probeer opnieuw.
+incomplete|Review incomplete|Revisión incompleta|Revisão incompleta|Vérification incomplète|Prüfung unvollständig|Проверка не завершена|检查未完成|檢查未完成|未確認の項目があります|검사 미완료|Controle onvolledig
+archiveFailed|Package verification failed. Check paths and manifests.|Falló la verificación del paquete. Revisa rutas y manifiestos.|Falha na verificação. Confira caminhos e manifestos.|Échec de vérification. Vérifiez les chemins et manifestes.|Paket ungültig. Pfade und Manifeste prüfen.|Проверьте пути и манифесты пакета.|验证失败，请检查路径和清单。|驗證失敗，請檢查路徑與清單。|検証失敗。パスとマニフェストを確認してください。|검증 실패. 경로와 매니페스트를 확인하세요.|Controle mislukt. Controleer paden en manifesten.
+changed|Files changed. Review again.|Los archivos cambiaron. Repite la revisión.|Os arquivos mudaram. Revise novamente.|Fichiers modifiés. Vérifiez à nouveau.|Dateien geändert. Erneut prüfen.|Файлы изменены. Повторите проверку.|文件已更改，请重新检查。|檔案已變更，請重新檢查。|変更後に再確認してください。|파일이 변경되었습니다. 다시 검사하세요.|Bestanden gewijzigd. Controleer opnieuw.
 run|Review issues|Revisar problemas|Revisar problemas|Examiner les problèmes|Probleme prüfen|Проверить проблемы|查看问题|檢視問題|問題を確認|문제 검토|Problemen bekijken
 files|Files|Archivos|Arquivos|Fichiers|Dateien|Файлы|文件|檔案|ファイル|파일|Bestanden
 errors|Errors|Errores|Erros|Erreurs|Fehler|Ошибки|错误|錯誤|エラー|오류|Fouten
@@ -114,22 +119,33 @@ function suggest(pr,doc,path){
 }
 function texture(pr,doc){return state(pr)?.opaque.get(doc?.['minecraft:block']?.description?.identifier)}
 function summary(r){
- return [[r.count,'files'],[r.errors,'errors'],[r.warnings,'warnings'],[r.fixes,'fixes']].map(([n,k])=>t(k)+' '+n).join(' · ')
+ return [[r.count,'files'],[r.errors,'errors'],[r.warnings,'warnings'],[r.fixes,'fixes']].map(([n,k])=>t(k)+' '+n).join(' · ')+(r.complete===false?' · '+t('incomplete'):'')
 }
-async function check(pr,output,selection){
+function saveReview(pr,report){
+ const {blocks,count,errors,warnings,fixes,complete,blocked}=report
+ const findings=report.findings.map(({record,edit,...row})=>row)
+ last.set(pr,{plan:report.plan,findings,blocks,count,errors,warnings,fixes,complete,blocked})
+ if(report.custom?.used)remember(pr,report.index)
+ return report
+}
+async function scan(pr,fn){
  const ctrl=new AbortController()
  scans.get(pr)?.abort()
  last.delete(pr)
  scans.set(pr,ctrl)
  try{
-  const report=await (await review()).check(pr,output,ctrl.signal,selection)
+  const result=await fn(await review(),ctrl.signal)
   if(ctrl.signal.aborted)throw new DOMException('Cancelled','AbortError')
-  const findings=report.findings.map(({code,path,severity,message,blockId,customId,pointer,component,line,column,detail,compiled,before,after})=>
-   ({code,path,severity,message,blockId,customId,pointer,component,line,column,detail,compiled,before,after}))
-  last.set(pr,{findings,blocks:report.blocks})
-  if(!ctrl.signal.aborted&&report.custom?.used)remember(pr,report.index)
-  return report
+  saveReview(pr,result.report||result)
+  return result
  }finally{if(scans.get(pr)===ctrl)scans.delete(pr)}
+}
+const prepare=(pr,selection)=>scan(pr,(m,signal)=>m.prepare(pr,signal,selection))
+const check=(pr,output,selection,tx)=>scan(pr,(m,signal)=>m.check(pr,output,signal,selection,tx))
+const assertCurrent=async(pr,tx)=>(await review()).assertCurrent(pr,tx)
+function notices(pr){
+ const r=last.get(pr)
+ return r?.findings.length?' · '+summary(r):''
 }
 async function open(pr,path){
  if(!pr||pr!==pr.app.project||!ScriptFiles.valid(path))return
@@ -148,9 +164,7 @@ async function follow(pr,path,action,row){
 function display(parent,report,go,recheck){
  const append=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;parent.append(n);return n}
  append('strong',summary(report))
- if(report.blocked)append('p',tr('Export stopped. A block component or its script changed during compilation. Review the difference and check again.',
-   'Exportación detenida. Un componente de bloque o su script cambió al compilar. Revisa la diferencia y vuelve a comprobar.')).className='warning'
- else if(report.errors)append('p',report.findings.some(x=>x.entity)?SBEntities.text('Minecraft may skip incomplete entities. Review their resources before export.','Minecraft puede omitir entidades incompletas. Revisa sus recursos antes de exportar.'):t('risk')).className='warning'
+ if(report.blocked)append('p',t('stopped')).className='warning'
  const priority=x=>x.blocked?3:x.severity==='error'?2:x.customId?1:0
  const order=report.findings.slice().sort((a,b)=>priority(b)-priority(a))
  const action=(node,key,fn)=>{
@@ -161,13 +175,13 @@ function display(parent,report,go,recheck){
   const d=append('details','')
   d.dataset.code=row.code
   const h=document.createElement('summary')
-  h.textContent=(row.compiled||row.code.startsWith('dist.')?t('compiled')+' · ':row.customId?t('source')+' · ':'')+
-   row.path+(row.line?':'+row.line:'')+' · '+(row.customId?row.customId+' · ':'')+row.message
-  d.append(h,document.createTextNode([row.component,row.solution].filter(Boolean).join(' · ')))
+  h.textContent=(row.compiled||row.code.startsWith('dist.')?t('compiled')+' · ':t('source')+' · ')+
+   row.path+(row.line?':'+row.line+':'+(row.column||1):'')+' · '+(row.customId?row.customId+' · ':'')+row.message
+  d.append(h,document.createTextNode([row.code,row.pointer,row.component,row.version,row.solution].filter(Boolean).join(' · ')))
   d.ontoggle=()=>{
    if(!d.open)return
    d.ontoggle=null
-   if(row.customId&&row.detail){
+   if(row.detail){
     const detail=document.createElement('p')
     detail.textContent=row.detail
     detail.style.overflowWrap='anywhere'
@@ -230,8 +244,7 @@ function display(parent,report,go,recheck){
  }
  if(recheck)action(parent,'recheck',recheck)
 }
-async function allow(pr,output,selection){
- const report=await check(pr,output,selection)
+async function allow(pr,report){
  if(!report.blocks&&!report.findings.length)return true
  const host=document.createElement('div')
  host.toggleAttribute('data-dark',document.body.classList.contains('dark'))
@@ -259,12 +272,12 @@ async function allow(pr,output,selection){
    setTimeout(()=>{if(pr===pr.app.project){globalThis.SBEndWorkshop?.();QualityUI.open(pr)}},0)
   }).className='primary'
    button('recheck',()=>finish('recheck'))
-   if(!report.blocked)button(report.errors?'skip':'continue',()=>finish(true))
+   if(!report.blocked)button(report.errors?'skip':'continue',()=>finish(true)).dataset.deliver=''
   d.oncancel=e=>{if(e.target!==e.currentTarget)return;e.preventDefault();finish(false)}
   d.showModal()
  })
 }
-async function packageReview(pr,table,kind,bump=false){
+async function packageReview(pr,table,kind,bump=false,tx){
  let output=new Map(Object.entries(table))
  const selection={kind}
  if(bump){
@@ -274,11 +287,41 @@ async function packageReview(pr,table,kind,bump=false){
   output=mod.increment(output,bump,history,kind)
   LiveState.bind(bump)
  }
- const answer=await allow(pr,output,selection)
+ const answer=await allow(pr,await check(pr,output,selection,tx))
  if(answer==='recheck')throw Error('recheck')
  if(!answer)return null
  if(!kind)return bump?Object.fromEntries(output):table
  return (await review()).selectPack(output,kind)
+}
+async function compile(pr,kind,bump,zip){
+ const tx=await prepare(pr,{kind})
+ if(tx.report.blocked){
+  if(await allow(pr,tx.report)==='recheck')throw Error('recheck')
+  return null
+ }
+ const built=await LiveCompiler.build(true,pr)
+ tx.sources=built.sources
+ tx.warnings=built.warnings
+ const table=Object.create(null)
+ for(const [path,bytes] of built){
+  const folder=built.folders.get(path.slice(0,2))
+  if(!folder)throw Error('integrity')
+  const key=folder+path.slice(2)
+  if(Object.hasOwn(table,key))throw Error('integrity')
+  table[key]=bytes
+ }
+ const plan=await packageReview(pr,table,kind,bump,tx)
+ if(!plan)return null
+ const verify=()=>assertCurrent(pr,tx)
+ await verify()
+ const bytes=await new Promise((resolve,reject)=>zip(plan,{level:6},(err,data)=>err?reject(err):resolve(data)))
+ await (await import('./pack-integrity.js')).verifyArchive(bytes,plan)
+ if(bump)bump.verify=verify
+ else await verify()
+ return bytes
+}
+function failure(e){
+ return t(e.message==='changed'?'changed':e.message==='integrity'?'archiveFailed':'stopped')+(e.path?' · '+e.path:'')
 }
 // Native placement comparisons live *inside* a Molang string. The general
 // JSON provider replaces whole values, which would discard the condition.
@@ -345,7 +388,7 @@ function editor(monaco,getApp){
    return QualityUI.open(pr,0,{model,path:relative,tab})
   }})
 }
-globalThis.SBBlockAssist=Object.freeze({editor,check,display,open,summary,packageReview,remember,suggest,texture,diagnose,follow,
+globalThis.SBBlockAssist=Object.freeze({editor,compile,prepare,assertCurrent,notices,failure,check,display,open,summary,packageReview,remember,suggest,texture,diagnose,follow,
  markers,lastReview:pr=>last.get(pr),
  use(pr){
   invalidate(active);active=pr

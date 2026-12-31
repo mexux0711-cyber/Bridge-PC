@@ -117,7 +117,7 @@ async function archive(files){
   const entries=Object.fromEntries([...files].filter(([path])=>path.startsWith(key+'/')).map(([path,data])=>[path.slice(3),data]));
   packs[key+'.mcpack']=await zip(entries,4);
  }
- return new Blob([await zip(packs,0)],{type:'application/octet-stream'});
+ return new Blob([await (await import('./pack-integrity.js')).verifyArchive(await zip(packs,0),files,{nested:true})],{type:'application/octet-stream'});
 }
 function reload(paths,game=''){
  if(!paths.length)return {kind:'same'};

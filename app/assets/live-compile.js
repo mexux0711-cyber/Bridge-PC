@@ -13,12 +13,16 @@ async function eachBatch(paths,action){
  for(let i=0;i<paths.length;i+=12)await Promise.all(paths.slice(i,i+12).map(action));
 }
 
-// Unlike the normal export, this compile cannot read a previous builds/dist
+// Normal export and live deployment share one isolated compile. It cannot read a previous builds/dist
 // tree, clear a development directory or mutate the project manifest.
 if(typeof document==='undefined'){
  const digest=async file=>{
-  const d=new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer()));
-  return Array.from(d,b=>b.toString(16).padStart(2,'0')).join('');
+  const chunks=[];
+  for(let i=0;i<file.size;i+=4194304){
+   const hash=await crypto.subtle.digest('SHA-256',await file.slice(i,i+4194304).arrayBuffer());
+   chunks.push(Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join(''));
+  }
+  return file.size+':'+chunks.join('.');
  };
  async function inputs(fs,project,config,parse){
   const source=new Map(),hashes=new Map(),packs=new Map();
@@ -86,9 +90,9 @@ if(typeof document==='undefined'){
  }
  function staging(fs,snap,project,parse,cache){
   const output=project+'/builds/', writes=new Map(),statePath=project+'/.bridge/.dash.production.json';
-  const errors=[];
+  const errors=[],warnings=[];
   const report={superior:true,error(...details){errors.push(details[0])},
-   log(){},warn(){},info(){},time(){},timeEnd(){}};
+   log(){},warn(value){if(warnings.length<50)warnings.push(String(value).slice(0,400))},info(){},time(){},timeEnd(){}};
   const deny=()=>{report.error('Invalid compiler destination');fail()};
   const extra=path=>path.startsWith('extensions/')||path.startsWith(project+'/.bridge/extensions/');
   const input={
@@ -134,7 +138,7 @@ if(typeof document==='undefined'){
    async directoryHasAnyFile(path){return !!(await input.allFiles(path)).length},
    async lastModified(path){return (await input.readFile(path)).lastModified}
   };
-  return {input,report,errors,writes};
+  return {input,report,errors,warnings,writes};
  }
  async function collect(staged,snap,cache,parse,validateScript){
   const folders=cache?new Map(cache.folders):new Map();
@@ -179,7 +183,9 @@ if(typeof document==='undefined'){
   const result=await collect(staged,snapshot,cache,parse,validateScript);
   host.snapshot={folders:result.folders,paths:cache?.paths||new Set(result.output.keys()),
    state:staged.input.state,hashes:snapshot.hashes};
-  return {files:[...result.output],incremental:!!changed};
+  const names=[...result.folders].map(([folder,type])=>[type,folder.split('/').filter(Boolean).pop()]);
+  const sources=[...snapshot.hashes].map(([path,digest])=>[path.slice(project.length+1),digest]);
+  return {files:[...result.output],names,sources,warnings:staged.warnings,incremental:!!changed};
  };
  return;
 }
@@ -242,11 +248,11 @@ function notify(project,reason){
 function legacy(){
  return !!(current?.app.comMojang.hasComMojang||current?.app.comMojang.hasComMojangHandle);
 }
-async function build(full=false){
+async function build(full=false,exportProject=null){
  if(running)fail('busy');
  const project=current;
- if(!project||!key)fail('changed');
- if(legacy())fail('conflict');
+ if(!project||(exportProject?exportProject!==project:!key))fail('changed');
+ if(!exportProject&&legacy())fail('conflict');
  clearTimeout(idle);
  const rev=revision;
  running=true;
@@ -267,13 +273,13 @@ async function build(full=false){
    active.worker.onerror=()=>reject(Error('compile'));
   })]);
   if(current!==project||revision!==rev||!project.isActiveProject)fail('changed');
-  if(legacy())fail('conflict');
+  if(!exportProject&&legacy())fail('conflict');
   incremental=result.incremental;
   // Hot deployments keep unchanged bytes on the editor side of the channel.
   // The returned map is a snapshot. The caller treats its byte views as read-only.
   if(!incremental)active.output=new Map();
   for(const [path,bytes] of result.files)active.output.set(path,bytes);
-  return new Map(active.output);
+  return Object.assign(new Map(active.output),{folders:new Map(result.names),sources:new Map(result.sources),warnings:result.warnings||[]});
  }catch(e){
   reset();
   if(['manifest','conflict','changed','limit'].includes(e.message))throw e;

@@ -280,11 +280,41 @@ export function plan(files,selected,preview){
  });
 }
 function abort(signal){if(signal?.aborted)throw new DOMException('Cancelled','AbortError')}
-export async function snapshot(pr,{signal,progress=()=>{}}={}){
+// Diagnostics read editor text. Delivery requires a saved, unchanged revision,
+// because production plugins read files from the project filesystem.
+function openChanges(pr){
+ const changed=new Map(),base=pr.absolutePath?.('')?.replace(/\/?$/,'/')
+ for(const system of pr.tabSystems||[])for(const tab of system.tabs?.value||[]){
+  if(!tab?.isUnsaved||tab.isForeignFile)continue
+  const path=tab.getPath?.()
+  if(typeof path!=='string'||!base||!path.startsWith(base))continue
+  const rel=path.slice(base.length)
+  if(changed.has(rel))throw Error('changed')
+  changed.set(rel,tab)
+ }
+ return changed
+}
+export async function fingerprint(file,signal){
+ const parts=[]
+ for(let offset=0;offset<file.size;offset+=4194304){
+  abort(signal)
+  const data=await file.slice(offset,offset+4194304).arrayBuffer()
+  const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',data))
+  parts.push(Array.from(hash,x=>x.toString(16).padStart(2,'0')).join(''))
+ }
+ return file.size+':'+parts.join('.')
+}
+export async function snapshot(pr,{signal,progress=()=>{},delivery=false}={}){
  const fs=pr.fileSystem,files=new Map(),dirs=new Set(),skipped=new Set();
  const bp=CreationFiles.root(pr,'BP'),rp=CreationFiles.root(pr,'RP');
  const roots=[...new Set([bp,rp].filter(Boolean))];
- const config=pr.config.get();
+ const config=JSON.parse(JSON.stringify(pr.config.get()));
+ const fingerprints=new Map(),dirty=new Set(),buffers=openChanges(pr);
+ const definitions=globalThis.SuperiorDefinitions?.current;
+ if(delivery&&fs.readFile){
+  const file=await fs.readFile('config.json')
+  fingerprints.set('config.json',await fingerprint(file,signal))
+ }
  // Additional explicitly configured packs are independent scopes. Never
  // enumerate unrelated project folders or infer packs from a device path.
  for(const candidate of [...list(config.packs?.behaviorPack),...list(config.packs?.behaviorPacks)]){
@@ -306,17 +336,38 @@ export async function snapshot(pr,{signal,progress=()=>{}}={}){
    const p=dir+'/'+h.name;
    if(h.kind==='directory'){await scan(p);continue}
    files.set(p,null);
-   if(!/\.(?:jsonc?|lang|js|ts|material)$/i.test(p))continue;
+   const text=/\.(?:jsonc?|lang|js|ts|material)$/i.test(p)
+   if(!text&&!delivery)continue;
    try{
     const f=await h.getFile();
-    if(f.size>limit||size+f.size>64*1024*1024){skipped.add(p);continue}
+    if(!text){fingerprints.set(p,await fingerprint(f,signal));continue}
+    if(f.size>limit||size+f.size>64*1024*1024){
+     skipped.add(p)
+     if(delivery)fingerprints.set(p,await fingerprint(f,signal))
+     continue
+    }
     size+=f.size;
-    files.set(p,ScriptFiles.decode(await f.arrayBuffer()));
-   }catch{skipped.add(p)}
+    const bytes=await f.arrayBuffer()
+    files.set(p,ScriptFiles.decode(bytes));
+    if(delivery)fingerprints.set(p,await fingerprint(new Blob([bytes]),signal))
+   }catch(e){abort(signal);if(delivery)throw Object.assign(Error("changed"),{path:p});skipped.add(p)}
   }
  }
  for(const root of roots)await scan(root);
- return {roots,files,dirs,skipped,bp,rp,config,projectKey:identity(pr),opacity:new Map(),readImage:path=>fs.readFile(path)};
+ for(const [p,tab] of buffers){
+  if(!files.has(p)&&p!=='config.json'&&!roots.some(r=>p.startsWith(r+'/')))continue
+  dirty.add(p)
+  if(p==='config.json')continue
+  try{
+   const model=tab.editorModel
+   const text=model&&!model.isDisposed?.()?model.getValue():await (await tab.getFile()).text()
+   if(typeof text!=='string'||text.length>limit||size+text.length>64*1024*1024)throw Error('limit')
+   size+=text.length
+   files.set(p,text);skipped.delete(p)
+  }catch{skipped.add(p);files.set(p,null)}
+ }
+ abort(signal)
+ return {roots,files,dirs,skipped,bp,rp,config,dirty,definitions,fingerprints,projectKey:identity(pr),opacity:new Map(),readImage:path=>fs.readFile(path)};
 }
 const projects=new WeakMap();
 let serial=0;
@@ -526,7 +577,41 @@ function indexBlockResources(doc,resources){
  for(const k of [block,'minecraft:entity','minecraft:item'])for(const [id] of entries(doc[k]?.events))resources.add('event:'+id);
  for(const [id] of entries(doc.sound_definitions))resources.add('sound:'+id);
 }
-export async function analyze(ctx,{signal,progress=()=>{},target='',cache=new Map(),scripts=true,custom=scripts}={}){
+// All views use the same rule identity. A JSON pointer survives reformatting.
+// Plain text diagnostics must keep distinct columns, including on a single line.
+export function diagnostic(row,ctx,compiled=false){
+ const {path='',code='',line=1,column=1,keys,component='',literalOffset}=row
+ const pack=ctx.roots?.find(root=>path.startsWith(root+'/'))||path.split('/')[0]
+ const pointer=row.pointer??(keys?'/'+keys.map(v=>String(v).replaceAll('~','~0').replaceAll('/','~1')).join('/'):undefined)
+ const at=pointer??[line,column]
+ const id=JSON.stringify([pack,path,code,at,literalOffset,component,row.scriptPath,row.scriptLine,row.scriptColumn,row.rule||row.field])
+ const partial=!!(row.partial||row.incomplete||/(?:^|\.)(?:partial|unavailable|skipped|depth|unverified|provisional|dynamic)$/.test(code))
+ const blocked=row.blocked??(row.severity==='error'&&!partial)
+ const origin=compiled||row.compiled||code.startsWith('dist.')?'output':'source'
+ return {...row,diagnosticId:id,path,pack,pointer,line,column,partial,blocked,origin,compiled:origin==='output'}
+}
+export function summarize(rows,ctx){
+ const unique=new Map()
+ for(const item of rows){
+  const row=diagnostic(item,ctx)
+  const prior=unique.get(row.diagnosticId)
+  if(!prior)unique.set(row.diagnosticId,row)
+  else{
+   prior.partial||=row.partial
+   prior.blocked||=row.blocked
+   if(row.severity==='error')prior.severity='error'
+   if(row.compiled&&!prior.compiled)prior.alsoInOutput=true
+  }
+ }
+ const findings=[...unique.values()]
+ const errors=findings.filter(x=>x.severity==='error').length
+ const complete=!findings.some(x=>x.partial)
+ const blocked=findings.some(x=>x.blocked)
+ return {findings,errors,warnings:findings.length-errors,fixes:findings.filter(x=>x.edit).length,complete,blocked,
+  clean:complete&&!blocked&&!findings.length}
+}
+export async function analyze(ctx,{signal,progress=()=>{},target='',cache=new Map(),scripts=true,custom=scripts,
+ compiled=false,known,scriptReuse,enhanced=false}={}){
  const {files,roots,bp,rp,config={},skipped=new Set()}=ctx;
  const results=[],ids=new Map(),allPaths=new Map(),resources=new Set(ctx.resources),refs=[],packs=[];
  const textures=new Map(),images=localImages(ctx),clientPath=rp+'/blocks.json',atlasPath=rp+'/textures/terrain_texture.json';
@@ -582,7 +667,13 @@ export async function analyze(ctx,{signal,progress=()=>{},target='',cache=new Ma
   if(!files.has(path))add(path,{code:'manifest.missing',severity:'error',message:label('Missing pack manifest.','Falta el manifiesto del paquete.')});
   if(typeof s==='string')try{
    const {doc,errors}=get(path);
-   if(!errors.length)packs.push({path,data:doc,exists:p=>files.has(root+'/'+p)});
+   if(!errors.length){
+    packs.push({path,data:doc,exists:p=>files.has(root+'/'+p)||(!compiled&&p.endsWith('.js')&&files.has(root+'/'+p.slice(0,-3)+'.ts'))})
+    if(compiled)for(const mod of list(doc?.modules)){
+     if(mod?.type==='script'&&typeof mod.entry==='string'&&!files.has(root+'/'+mod.entry.replace(/^(?:\.\/)+/,'')))
+      add(path,{code:'manifest.entry',severity:'error',component:mod.entry,message:globalThis.SBBlockText?.('missingFile')||'Missing script entry.'})
+    }
+   }
   }catch{}
  }
  const manifest=packs.find(p=>p.path===bp+'/manifest.json')?.data;
@@ -776,24 +867,57 @@ export async function analyze(ctx,{signal,progress=()=>{},target='',cache=new Ma
    label('No local match. This may come from another pack or vanilla.','Sin coincidencia local. Puede proceder de otro paquete o del juego base.')},'reference');
  }
  try{
-  for(const m of await validatePacks(packs))add(m.path,{severity:m.level==='info'?'compatibility':m.level,code:'manifest',component:'manifest',message:m.message});
+  for(const m of await validatePacks(packs))add(m.path,{severity:m.level==='info'?'compatibility':m.level,code:'manifest',component:'manifest',rule:m.field||m.message,message:m.message,partial:m.partial});
  }catch{
   for(const m of packs)add(m.path,{severity:'warning',code:'manifest.partial',component:'manifest',message:label('Could not finish checking malformed manifest values.','No se pudieron comprobar algunos valores del manifiesto.')});
  }
  abort(signal);
- if(scripts&&bp&&globalThis.ScriptDiagnostics){
+ const scriptResults=new Map()
+ if(scripts)for(const root of roots){
+  if(root===rp)continue
+  const path=root+'/manifest.json',pack=packs.find(p=>p.path===path)?.data
+  if(!list(pack?.modules).some(m=>m?.type==='script')&&![...files.keys()].some(p=>p.startsWith(root+'/scripts/')&&/\.[jt]s$/i.test(p)))continue
   try{
-   for(const item of await ScriptDiagnostics.scan({files,manifest,root:bp,signal,target:target||config.targetVersion}))add(item.path,item);
-  }catch(e){abort(signal);add(bp+'/manifest.json',{code:'scripts.unavailable',severity:'warning',message:label('Script checks could not finish.','El análisis de scripts no pudo terminar.')})}
+   const rows=scriptReuse?.get(root)??await ScriptDiagnostics.scan({files,manifest:pack,root,signal,target:target||config.targetVersion,compiled})
+   if(!Array.isArray(rows))throw Error('analysis')
+   scriptResults.set(root,rows)
+   for(const item of rows)add(item.path,item)
+  }catch(e){
+   abort(signal)
+   if(e.name==='AbortError')throw e
+   add(path,{code:'scripts.unavailable',severity:'warning',partial:true,message:label('Script checks could not finish.','El análisis de scripts no pudo terminar.')})
+  }
  }
- abort(signal);
- let customIndex;
+ abort(signal)
+ let customIndex
  if(custom&&bp){
-  const {inspect}=await import('./custom-block.js');
-  customIndex=await inspect(ctx,{signal,target,get,catalog:true});
-  for(const row of customIndex.results)add(row.path,row);
-  for(const r of customIndex.records)if(r.eligible&&r.pack===bp)resources.add('custom:'+r.id)
+  try{
+   const {inspect}=await import('./custom-block.js')
+   customIndex=await inspect(ctx,{signal,target,get,catalog:true,compiled,known,scriptIssues:results})
+   for(const row of customIndex.results)add(row.path,row)
+   for(const r of customIndex.records)if(r.eligible&&r.pack===bp)resources.add('custom:'+r.id)
+   for(const p of customIndex.packs)if(p.incomplete&&!customIndex.results.some(x=>x.pack===p.pack&&x.status==='unverified')){
+    add(p.pack+'/manifest.json',{code:'registration.partial',severity:'warning',partial:true,message:globalThis.SBBlockText?.('incomplete')||'Some files could not be checked.'})
+   }
+  }catch(e){
+   abort(signal)
+   if(e.name==='AbortError')throw e
+   add(bp+'/manifest.json',{code:'registration.unavailable',severity:'warning',partial:true,message:globalThis.SBBlockText?.('incomplete')||'Some files could not be checked.'})
+  }
  }
- abort(signal);
- return {results,count,reused,reusedChecks,manifest,info,ids,resources,textures,custom:customIndex};
+ if(enhanced&&!target){
+  for(const [name,service] of [['entities',globalThis.SBEntities],['ui',globalThis.SBDesigner]]){
+   if(!service?.diagnose)continue
+   abort(signal)
+   try{results.push(...await service.diagnose(ctx))}
+   catch(e){
+    abort(signal)
+    if(e.name==='AbortError')throw e
+    add(roots[0]+'/manifest.json',{code:name+'.unavailable',severity:'warning',partial:true,component:name,message:globalThis.SBBlockText?.('incomplete')||'Some files could not be checked.'})
+   }
+  }
+ }
+ abort(signal)
+ const summary=summarize(results,ctx)
+ return {...summary,results:summary.findings,count,reused,reusedChecks,manifest,info,ids,resources,textures,custom:customIndex,scriptResults}
 }

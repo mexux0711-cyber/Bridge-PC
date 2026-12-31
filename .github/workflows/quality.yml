@@ -45,6 +45,10 @@ jobs:
           node v3/ui-canvas-test.cjs
           node quality/live-test.cjs
           node quality/test.mjs
+          node quality/compiler21.mjs
+          node quality/pack-integrity21.mjs
+          node quality/placement-compiler21.mjs
+          node quality/script-compiler21.mjs
           node quality/block-review.mjs
           node quality/custom-support.mjs
           node quality/custom-ast-test.mjs

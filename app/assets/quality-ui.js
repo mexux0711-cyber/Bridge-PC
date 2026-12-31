@@ -102,7 +102,7 @@ async function open(pr,tab=0,buffer=null,help=null){
   }else await scan(s);
  }catch(e){warning(s,e)}
 }
-function rowKey(x){return [x.path,x.line,x.column,x.code,x.message,x.version].join('|')}
+function rowKey(x){return x.diagnosticId||[x.path,x.line,x.column,x.code,x.message,x.version].join('|')}
 const missingBlock=()=>lang('My block is missing','Mi bloque no aparece');
 async function assist(s,report,id,rows=[]){
  const view=await import('./custom-block-ui.js');
@@ -112,23 +112,25 @@ async function assist(s,report,id,rows=[]){
  view.render(s,report,id,{add,button,select,jump,open,logs:rows,refresh:()=>open(s.pr,0,s.buffer)});
 }
 async function scan(s,target=''){
+ const ticket=s.scanTicket=Symbol()
+ const current=()=>session===s&&ticket===s.scanTicket
  s.body.replaceChildren();s.target=target;
  const signal=s.ctrl.signal;
  status(s,t('Analizando')+'…');
- const result=await s.api.analyze(s.ctx,{signal,target,cache:s.cache,progress:n=>status(s,t('Analizando')+' · '+n)});
- if(!target&&globalThis.SBEntities)result.results.push(...await SBEntities.diagnose(s.ctx));
- if(!target&&globalThis.SBDesigner)try{result.results.push(...await SBDesigner.diagnose(s.ctx))}catch{ /* Keep other diagnostics available. */ }
- if(s!==session)return;
+ const result=await s.api.analyze(s.ctx,{signal,target,cache:s.cache,enhanced:!target,progress:n=>current()&&status(s,t('Analizando')+' · '+n)});
+ if(!current())return;
+ const report=s.api.summarize(result.results,s.ctx)
+ result.results=report.findings
  if(!target&&s.buffer&&!s.buffer.model.isDisposed()&&s.bufferVersion===s.buffer.model.getVersionId?.()){
   globalThis.SBBlockAssist?.markers?.(s.buffer.model,result.custom?.results.filter(x=>x.path===s.buffer.path)||[]);
  }
  if(!target){
   const {inventory}=await import('./block-review.js')
-  if(session!==s)return
+  if(!current())return
   SBBlockAssist.remember(s.pr,inventory(s.ctx,result))
  }
  const journal=await DiagnosticsJournal.history(s.pr);
- if(session!==s)return
+ if(!current())return
  if(!target&&s.help){
   status(s,s.pr.displayName);
   return assist(s,result,s.help.block);
@@ -165,7 +167,7 @@ async function scan(s,target=''){
   reset.hidden=!s.ignored.size;list.replaceChildren();
   const rows=result.results.filter(x=>!s.ignored.has(rowKey(x))&&(!filter.value||x.severity===filter.value)&&
    [x.message,x.path,x.component,x.code].join(' ').toLowerCase().includes(search.value.toLowerCase()));
-  status(s,s.pr.displayName+' · '+result.count+' '+t('archivos revisados')+' · '+rows.length+' '+t('resultados')+(target?' · '+target:''));
+  status(s,s.pr.displayName+' · '+result.count+' '+t('archivos revisados')+' · '+rows.length+' / '+result.results.length+' '+t('resultados')+(report.complete?'':' · '+bt('incomplete'))+(target?' · '+target:''));
   const fixes=rows.filter(x=>x.edit);
   if(fixes.length)button(list,t('Ver cambios')+' · '+fixes.length,()=>preview(s,fixes,result.results),'primary');
   if(!rows.length)add(list,'p',lang('No matching issues in the saved files checked.','Sin incidencias coincidentes en los archivos guardados analizados.'));

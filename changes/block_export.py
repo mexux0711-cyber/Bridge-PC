@@ -9,12 +9,8 @@ def patch(name, source):
             raise ValueError('Review upstream block export anchor: ' + old[:80])
         source = source.replace(old, new)
 
-    replace('async package(e,cards,portable=false){', 'async package(e,cards,portable=false,review){')
-    anchor='portable&&superiorPortableNames(Object.keys(t)),new Promise((i,n)=>Ro(t,{level:6}'
-    replace(anchor, 'portable&&superiorPortableNames(Object.keys(t)),review&&(t=await review(t)),t===null?null:new Promise((i,n)=>Ro(t,{level:6}')
-    replace('async function mobileCompile(project){', 'async function mobileCompile(project,review=false,kind,tx){')
-    replace('return new rn(folder).package()}',
-            'return new rn(folder).package(undefined,undefined,false,review?table=>SBBlockAssist.packageReview(project,table,kind,tx):null)}')
+    replace('async function mobileCompile(project){',
+            'async function mobileCompile(project,review=false,kind,tx){if(review)return SBBlockAssist.compile(project,kind,tx,Ro);')
     # Delay the original opt-in version increment until the export has been reviewed.
     # Bump the copies in the output only. Cancel leaves both project manifests untouched.
     start=source.index('async function Rr(){')
@@ -29,7 +25,7 @@ def patch(name, source):
  if(!("behaviorPack" in available||"resourcePack" in available))return superiorOtherExport();
  app.windows.loadingWindow.open();
  try{
-  await LiveState.exportPack(project,superiorAuto(),tx=>mobileCompile(project,true,null,tx),async bytes=>{
+  const ok=await LiveState.exportPack(project,superiorAuto(),tx=>mobileCompile(project,true,null,tx),async bytes=>{
    const i=project.config.resolvePackPath(void 0,`builds/${project.name}.mcaddon`);
    if(!bn&&!j.value){await Ji(i,bytes,app.fileSystem);return true}
    const saved=await LiveState.download(new Blob([bytes],{type:"application/octet-stream"}),se(i));
@@ -38,7 +34,8 @@ def patch(name, source):
    }
    return saved;
   });
- }catch(err){console.error(err);new z({description:BridgeLocale.text("No se pudo exportar. Abre Revisar y comprueba los archivos del proyecto.")})}
+  if(ok&&SBBlockAssist.notices(project))new z({description:SBBlockAssist.summary(SBBlockAssist.lastReview(project))})
+ }catch(err){console.error(err);new z({description:SBBlockAssist.failure(err)})}
  finally{app.windows.loadingWindow.close()}
 }
 function superiorAuto(){return b?.projects?.incrementVersionOnExport??j.value}

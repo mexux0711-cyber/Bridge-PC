@@ -12,12 +12,12 @@ globalThis.validatePacks = async function validatePacks(packs) {
   const semver = v => typeof v === 'string' && /^\d+\.\d+\.\d+(?:-[\w-]+(?:\.[\w-]+)*)?(?:\+[\w-]+(?:\.[\w-]+)*)?$/.test(v);
   const version = v => vector(v) ? v.join('.') : semver(v) ? v : null;
   for (const {path, data, exists} of packs) {
-    const add = (level, message) => issues.push({level, path, message});
+    const add = (level, message, partial=false) => issues.push({level, path, message, ...(partial?{partial:true}:{})});
     const error = message => add('error', message);
     if (!obj(data)) { error(tr('El manifiesto debe ser un objeto JSON.')); continue; }
     const {header, modules, dependencies, format_version: fmt} = data;
     if (!Number.isInteger(fmt) || fmt < 1) error(tr('Usa un número entero positivo en format_version.'));
-    if (fmt > rules.format) { add('info', tr('Formato más reciente que el validador. Se omite esta revisión.')); continue; }
+    if (fmt > rules.format) { add('info', tr('Formato más reciente que el validador. Se omite esta revisión.'),true); continue; }
     const modern = fmt === rules.format;
     const types = Array.isArray(modules) ? modules.map(m => m?.type) : [];
     const pack = types.some(t => t === 'skin_pack' || t === 'world_template') ? 'other' :
@@ -105,7 +105,7 @@ globalThis.validatePacks = async function validatePacks(packs) {
       if (typeof exists === 'function') {
         try {
           if (!await exists(entry)) add('warning', tr('No se encontró ') + entry + tr('. Revisa ') + k + tr('.entry o confirma que la compilación genera ese archivo.'));
-        } catch { add('info', tr('No se pudo comprobar el archivo ') + entry + '.'); }
+        } catch { add('info', tr('No se pudo comprobar el archivo ') + entry + '.',true); }
       }
     }
     if (dependencies === undefined) continue;

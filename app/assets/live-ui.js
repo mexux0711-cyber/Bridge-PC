@@ -158,9 +158,10 @@ function renderPreview(parent){
   SBBlockAssist.display(box,report,(path,action,row)=>{
    const pr=project
    if(!running&&close()&&pr)SBBlockAssist.follow(pr,path,action,row).catch(()=>{if(pr===project)QualityUI.open(pr)})
-  },()=>run(()=>preview.payload?planQuick(preview.minimum):planSync(true)))
+  },()=>run(()=>preview.quick?planQuick(preview.minimum):planSync(true)))
   if(report.findings.length)button(box,'reviewBlocks',()=>{setTimeout(()=>{if(close())QualityUI.open(project)},0)},false,SBBlockText('run'))
  }
+ if(preview.failed){button(parent,'back',back);return}
  create(parent,'h3',payload?'Quick Deploy':t('preview'));
  packList(parent,plan||payload);
  if(plan){
@@ -279,7 +280,7 @@ function render(){
  body.replaceChildren();
  body.setAttribute('aria-busy',String(running));
  if(problem)alertRow(body,t(problem.code)+' '+problem.path);
- if(notice)create(body,'p',t(notice),'notice');
+ if(notice)create(body,'p',t(notice)+(project?SBBlockAssist.notices(project):''),'notice');
  if(running)return void create(body,'progress');
  if(mode==='history')renderHistory(body);
  else if(preview)renderPreview(body);
@@ -307,36 +308,44 @@ async function connect(root){
 function check(ticket){
  if(key!==service.project()||ticket!==serial||!key)throw Error('changed');
 }
+async function reviewBuild(ticket,full,auto,quick,minimum){
+ const tx=await SBBlockAssist.prepare(project)
+ check(ticket)
+ if(tx.report.blocked){
+  if(auto)throw Object.assign(Error('compile'),{path:SBBlockAssist.summary(tx.report)})
+  preview={ticket,report:tx.report,failed:true,quick,minimum}
+  return null
+ }
+ const compiled=await service.build(full)
+ check(ticket)
+ tx.sources=compiled.sources
+ tx.warnings=compiled.warnings
+ return {tx,compiled}
+}
 async function planQuick(minimum){
  const ticket=serial;
- const compiled=await service.build(true);
+ const stage=await reviewBuild(ticket,true,false,true,minimum)
+ if(!stage)return
+ const {tx,compiled}=stage
  const payload=await store.prepareDeploy(compiled,minimum);
  check(ticket);
- const report=await verifyBlocks(payload.files,false)
- check(ticket);preview={ticket,payload,minimum,report,rev:link.rev};
-}
-let checked
-async function verifyBlocks(files,auto){
- // A hot build is only possible when the compiler compared all project inputs
- // and found JS-only changes. All unchanged bytes in the map keep their identity.
- // Even a JS-only save can disconnect a registration by removing an import.
- if(auto&&service.incremental()&&checked?.project===project&&!checked.report.custom?.used&&checked.files.size===files.size&&
-  [...files].every(([p,b])=>p.endsWith('.js')||b===checked.files.get(p)?.deref()))return checked.report
- const pr=project,report=await SBBlockAssist.check(pr,files)
- checked=typeof WeakRef==='function'?{project:pr,report,files:new Map([...files].map(([p,b])=>[p,new WeakRef(b)]))}:null
- return report
+ const report=await SBBlockAssist.check(project,payload.files,null,tx)
+ check(ticket)
+ payload.verify=()=>SBBlockAssist.assertCurrent(project,tx)
+ preview={ticket,tx,quick:true,payload,minimum,report,rev:link.rev};
 }
 async function planSync(full,auto=false){
  if(!link.root||link.pending)return;
  const ticket=serial;
- const compiled=await service.build(full);
- check(ticket);
- const report=await verifyBlocks(LiveSync.output(compiled).files,auto)
+ const stage=await reviewBuild(ticket,full,auto,false)
+ if(!stage)return
+ const {tx,compiled}=stage
+ const report=await SBBlockAssist.check(project,LiveSync.output(compiled).files,null,tx)
  check(ticket)
- if(auto&&report.errors)throw Object.assign(Error('compile'),{path:SBBlockAssist.summary(report)})
+ if(auto&&(report.errors||report.blocked||!report.complete))throw Object.assign(Error('compile'),{path:SBBlockAssist.summary(report)})
  const plan=await LiveSync.preview(io(),link.root.id,compiled,link.prior);
  check(ticket);
- const candidate={ticket,plan,report,rev:link.rev};
+ const candidate={ticket,tx,plan,report,rev:link.rev};
  if(auto){
   if(!link.prior||plan.worlds.length!==(link.worlds||0))throw Error('changed');
   if(plan.external.length)throw Error('dependency');
@@ -349,6 +358,8 @@ async function confirmPlan(candidate=preview){
  check(ticket);
  if(candidate.report?.blocked)throw Object.assign(Error('compile'),{path:SBBlockAssist.summary(candidate.report)})
  if(candidate.report?.errors&&!confirm(SBBlockText('risk')+' '+SBBlockText('skip')+'?'))return
+ await SBBlockAssist.assertCurrent(project,candidate.tx)
+ check(ticket)
  if(link.rev!==rev)throw Error('changed');
  const valid=()=>key===service.project()&&ticket===serial;
  if(payload){
@@ -366,7 +377,7 @@ async function select(){
  service.watch(false);
  if(session){session.dialog.close();session.host.remove();session=null}
  back();notice=null;problem=null;
- checked=null;key=service.project();link=null;project=null;indicate();
+ key=service.project();link=null;project=null;indicate();
  if(!key)return;
  const {A}=await import('/assets/main-eeb31a7b.js');
  const app=await A.getApp();
@@ -393,8 +404,8 @@ async function run(action){
  }catch(err){
   back();
   if(err?.name!=='AbortError'){
-   const code=Object.hasOwn(words,err.message)?err.message:'unrecognized';
-   problem={code,path:String(err.path||'')};
+   const code=err.message==='integrity'?'compile':Object.hasOwn(words,err.message)?err.message:'unrecognized';
+   problem={code,path:err.message==='integrity'?SBBlockAssist.failure(err):String(err.path||'')};
    try{
     link=await store.get(current);
     if(link.mode!=='watch')service.watch(false);

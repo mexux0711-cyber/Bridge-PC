@@ -144,6 +144,20 @@
       '本地未找到。请检查其他包或原版游戏。','本機找不到。請檢查其他套件或原版遊戲。','ローカルにありません。他のパックや基本ゲームを確認してください。',
       '로컬에 없습니다. 다른 팩 또는 기본 게임을 확인하세요.','Geen lokale overeenkomst. Controleer andere pakketten en het basisspel.']]
   ])
+  const stateMessages={
+    unknown:['State not found on this block','Este bloque no tiene este estado','Estado ausente neste bloco','État absent de ce bloc','Zustand für diesen Block nicht gefunden','Состояние блока не найдено','此方块没有这个状态','此方塊沒有這個狀態','このブロックにない状態','이 블록에 없는 상태','Toestand ontbreekt op dit blok'],
+    check:['Check the spelling and the states or traits of this block.','Revisa la ortografía, los estados y los rasgos del bloque.','Confira a grafia, os estados e as características do bloco.','Vérifiez le nom, les états et les traits du bloc.','Schreibweise, Zustände und Merkmale des Blocks prüfen.','Проверьте имя, состояния и свойства блока.','检查名称、方块状态和特性。','檢查名稱、方塊狀態和特性。','名前、状態、ブロックの特性を確認してください。','블록의 이름, 상태 및 특성을 확인하세요.','Controleer de spelling, toestanden en kenmerken van het blok.'],
+    query:['Check this query','Revisa esta consulta','Verifique esta consulta','Vérifiez cette requête','Diese Abfrage prüfen','Проверьте запрос','检查此查询','檢查此查詢','このクエリを確認してください','이 쿼리를 확인하세요','Controleer deze query'],
+    value:['Value outside the declared state','Valor fuera del estado declarado','Valor fora do estado declarado','Valeur hors de l’état déclaré','Wert außerhalb des definierten Zustands','Значение вне заданного состояния','值超出已声明的状态范围','值超出已宣告的狀態範圍','宣言された状態の範囲外です','선언된 상태 범위를 벗어난 값','Waarde buiten de opgegeven toestand'],
+    allowed:['Allowed values','Valores permitidos','Valores permitidos','Valeurs autorisées','Erlaubte Werte','Допустимые значения','允许的值','允許的值','使用可能な値','허용되는 값','Toegestane waarden'],
+    domain:['Use a list of values of one type or an integer range.','Usa una lista de valores del mismo tipo o un intervalo de enteros.','Use uma lista de valores do mesmo tipo ou um intervalo de inteiros.','Utilisez des valeurs de même type ou une plage d’entiers.','Gleichartige Werte oder einen Ganzzahlbereich verwenden.','Используйте значения одного типа или диапазон целых чисел.','使用相同类型的值列表或整数范围。','使用相同類型的值清單或整數範圍。','同じ型の値のリストまたは整数範囲を使用してください。','같은 유형의 값 목록이나 정수 범위를 사용하세요.','Gebruik waarden van hetzelfde type of een bereik van gehele getallen.'],
+    impossible:['This condition can never match.','Esta condición nunca se cumple.','Esta condição nunca é atendida.','Cette condition est impossible.','Diese Bedingung trifft nie zu.','Это условие невыполнимо.','此条件永远不成立。','此條件永遠不成立。','この条件は成立しません。','충족할 수 없는 조건입니다.','Deze voorwaarde geldt nooit.'],
+    overlap:['The same condition sets different values. The later rule takes priority.','La misma condición asigna valores distintos. La última regla tiene prioridad.','A mesma condição define valores diferentes. Prevalece a última regra.','La même condition définit des valeurs différentes. La dernière règle prévaut.','Gleiche Bedingung mit mehreren Werten. Die spätere Regel gilt.','При одном условии заданы разные значения. Последнее правило важнее.','相同条件设置了不同值。后面的规则优先。','相同條件設定了不同值。後面的規則優先。','同じ条件で異なる値が設定されています。後の規則が優先されます。','같은 조건에 다른 값이 있습니다. 나중 규칙이 우선합니다.','Dezelfde voorwaarde stelt andere waarden in. De laatste regel heeft voorrang.'],
+    partial:['Could not check the entire condition.','No se pudo comprobar toda la condición.','Não foi possível verificar toda a condição.','La condition n’a pas pu être vérifiée en entier.','Die Bedingung konnte nicht vollständig geprüft werden.','Не удалось проверить всё условие.','无法完整检查条件。','無法完整檢查條件。','条件の一部を確認できませんでした。','조건 전체를 검사하지 못했습니다.','De voorwaarde kon niet volledig worden gecontroleerd.'],
+    compare:['Compare the conditions and their values in the code editor.','Compara las condiciones y sus valores en el editor de código.','Compare as condições e os valores no editor de código.','Comparez les conditions et les valeurs dans l’éditeur de code.','Bedingungen und Werte im Code-Editor vergleichen.','Сравните условия и значения в редакторе кода.','在代码编辑器中比较条件及其值。','在程式碼編輯器中比較條件及其值。','コードエディターで条件と値を比較してください。','코드 편집기에서 조건과 값을 비교하세요.','Vergelijk de voorwaarden en de waarden in de code-editor.']
+  }
+  for(const [en,,...rest] of Object.values(stateMessages))messages.set(en,rest)
+  const stateText=key=>tr(stateMessages[key][0],stateMessages[key][1])
   function tr(en,es){
     const locale=globalThis.BridgeLocale
     if(!locale?.code||locale.code==='en')return en
@@ -207,12 +221,162 @@
     const a=traits?.[name]?.enabled_states
     return Array.isArray(a)?a:[]
   }
+  const connection='minecraft:connection',connections='minecraft:cardinal_connections'
+  const corners='minecraft:corner_and_cardinal_direction',part='minecraft:multi_block_part'
+  const nativeValues=new Map([[cardinal,contract.directions],[half,['bottom','top']],
+    [sixteen,Array.from({length:16},(_,i)=>i)],['minecraft:corner',['none','inner_left','inner_right','outer_left','outer_right']],
+    ...['minecraft:facing_direction','minecraft:block_face'].map(id=>[id,[...contract.directions,'up','down']]),
+    ...contract.directions.map(dir=>['minecraft:connection_'+dir,[false,true]])])
+  const stateLiteral=x=>typeof x==='string'?"'"+x+"'":String(x)
+  function stateDomain(value){
+    if(Array.isArray(value)){
+      if(value.length>64)return null
+      if(value.length&&value.every(v=>typeof v===typeof value[0]&&
+        (typeof v==='boolean'||typeof v==='string'||Number.isSafeInteger(v))))return value
+    }else if(object(value)&&object(value.values)){
+      const {min,max}=value.values
+      if(Number.isSafeInteger(min)&&Number.isSafeInteger(max)&&min<=max){
+        if(max-min>63)return null
+        return Array.from({length:max-min+1},(_,i)=>min+i)
+      }
+    }
+    return undefined
+  }
+  // Only expose actual query names. Two enabled-state labels expand into
+  // several states, and the multi-block domain depends on the number of parts.
+  function blockDomains(description){
+    const domains=new Map(),traits=description?.traits
+    if(object(description?.states))
+      for(const [id,value] of Object.entries(description.states))domains.set(id,stateDomain(value))
+    for(const [id,trait] of placementFields)
+      if(placementStates(traits,trait).includes(id)){
+        if(id===corners){
+          domains.set(cardinal,nativeValues.get(cardinal))
+          domains.set('minecraft:corner',nativeValues.get('minecraft:corner'))
+        }else domains.set(id,nativeValues.get(id))
+      }
+    if(placementStates(traits,connection).includes(connections))
+      for(const dir of contract.directions){
+        const id='minecraft:connection_'+dir
+        domains.set(id,nativeValues.get(id))
+      }
+    if(placementStates(traits,multi).includes(part)){
+      const count=traits[multi].parts??2
+      domains.set(part,Number.isInteger(count)?[0,1,2,3].slice(0,Math.max(2,count)):null)
+    }
+    return domains
+  }
+  // Offer a spelling hint only when a single edit selects a unique candidate.
+  function nearName(id,names){
+    if(id.length>128||names.size>128)return
+    let hint
+    for(const name of names.keys()){
+      if(typeof name!=='string'||Math.abs(id.length-name.length)>1)continue
+      const [a,b]=id.length<=name.length?[id,name]:[name,id]
+      let i=0
+      while(i<a.length&&a[i]===b[i])i++
+      const swap=a.length===b.length&&a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2)
+      if(!swap&&a.slice(i+(a.length===b.length?1:0))!==b.slice(i+1))continue
+      if(hint)return
+      hint=name
+    }
+    return hint
+  }
+  function literal(token){
+    const raw=token.raw
+    if(/^(['"]).*\1$/.test(raw)&&!raw.includes('\\'))return raw.slice(1,-1)
+    if(/^-?\d+(\.\d+)?$/.test(raw)&&Number.isFinite(+raw))return +raw
+    if(/^(true|false)$/i.test(raw))return raw.toLowerCase()==='true'
+  }
+  // Molang exposes booleans as 0/1. Do not coerce quoted numbers or strings.
+  const scalar=value=>typeof value==='boolean'?Number(value):value
+  const sameScalar=(a,b)=>scalar(a)===scalar(b)
+  // Prove impossibility only for understood, bounded predicates. A conjunction
+  // intersects domains without enumerating block permutations. A union or
+  // complement is exact here only when restricted to a single state.
+  function conditionSet(tokens,domains){
+    if(tokens.length>256)return
+    let i=0
+    function eat(raw){
+      if(tokens[i]?.raw!==raw)return false
+      i++
+      return true
+    }
+    function atom(){
+      let n=0
+      while(eat('('))n++
+      const t=tokens[i++]
+      if(!t)return
+      while(n--)if(!eat(')'))return
+      return t
+    }
+    const reverse={'==':'==','!=':'!=','>':'<','<':'>','>=':'<=','<=':'>='}
+    function term(depth,negated=false){
+      if(depth>32)return
+      if(eat('!')){
+        const sub=term(depth+1,true)
+        if(sub?.size!==1)return
+        const [[id,values]]=sub
+        return new Map([[id,domains.get(id).filter(v=>!values.includes(v))]])
+      }
+      const start=i
+      let left=atom(),op=tokens[i]?.raw
+      if(left&&own(reverse,op)){
+        if(negated)return // !x == 1 does not mean !(x == 1).
+        i++
+        let right=atom()
+        if(!right)return
+        if(!left.name){[left,right]=[right,left];op=reverse[op]}
+        const id=left.name,domain=domains.get(id),v=scalar(literal(right))
+        if(!domain||v===undefined||typeof scalar(domain[0])!==typeof v||
+          (typeof v!=='number'&&!['==','!='].includes(op)))return
+        const subset=domain.filter(x=>{
+          x=scalar(x)
+          return op==='=='?x===v:op==='!='?x!==v:op==='<'?x<v:op==='>'?x>v:op==='<='?x<=v:x>=v
+        })
+        return new Map([[id,subset]])
+      }
+      i=start
+      if(eat('(')){
+        const sub=expr(depth+1)
+        if(eat(')'))return sub
+        return
+      }
+      const id=tokens[i++]?.name,domain=domains.get(id)
+      if(domain&&typeof domain[0]==='boolean')return new Map([[id,domain.filter(Boolean)]])
+    }
+    function intersection(depth){
+      const a=term(depth)
+      if(!a)return
+      while(eat('&&')){
+        const b=term(depth)
+        if(!b)return
+        for(const [id,values] of b)
+          a.set(id,a.has(id)?a.get(id).filter(v=>values.includes(v)):values)
+      }
+      return a
+    }
+    function expr(depth){
+      const a=intersection(depth)
+      if(!a)return
+      while(eat('||')){
+        const b=intersection(depth)
+        if(a.size!==1||b?.size!==1)return
+        const [[id,values]]=b
+        if(!a.has(id))return
+        a.set(id,domains.get(id).filter(v=>a.get(id).includes(v)||values.includes(v)))
+      }
+      return a
+    }
+    const group=expr(0)
+    if(group&&i===tokens.length)return group
+  }
   // Keep strings opaque and retain UTF-16 offsets for Monaco and JSONC edits.
   // Never evaluate a project expression. Unsupported syntax stays untouched.
   function molangTokens(value){
     if(typeof value!=='string'||value.length>8192)return null
     const tokens=[]
-    const pattern=/\s+|(?:q|query)\.block_state\s*\(\s*(['"])([\w.:-]+)\1\s*\)|'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|-?\d+(?:\.\d+)?|[\w.]+|==|!=|&&|\|\||[^\s]/gi
+    const pattern=/\s+|(?:q|query)\.block_state\s*\(\s*(['"])([\w.:-]+)\1\s*\)|'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|-?\d+(?:\.\d+)?|[\w.]+|==|!=|<=|>=|&&|\|\||[^\s]/gi
     for(const m of value.matchAll(pattern)){
       const raw=m[0]
       if(/^\s/.test(raw))continue
@@ -241,32 +405,33 @@
     }
     if(!tokens[i]||[close,'&&','||'].includes(tokens[i].raw))return token
   }
-  function* comparisons(value,editing=false){
-    const tokens=molangTokens(value)
+  function* comparisons(tokens,editing=false){
     if(!tokens)return
     for(const [index,op] of tokens.entries()){
       if(op.raw!=='=='&&op.raw!=='!=')continue
       const left=operand(tokens,index,-1,editing),right=operand(tokens,index,1,editing)
       if(!left||!right)continue
       const [query,literal]=left.name?[left,right]:[right,left]
-      if(query.name!==half&&query.name!==sixteen)continue
+      if(!query.name||literal.name)continue
       const {raw,start}=literal
-      if(!/^(['"]).*\1$|^-?\d+(?:\.\d+)?$/.test(raw))continue
+      if(!/^(['"]).*\1$|^-?\d+(?:\.\d+)?$|^(?:true|false)$/i.test(raw))continue
       yield {name:query.name,raw,start}
     }
   }
   function placementValues(doc,prefix,target,suffix='') {
     if(typeof prefix!=='string'||typeof suffix!=='string'||prefix.length+suffix.length>=8192)return []
-    const match=Array.from(comparisons(prefix+'0'+suffix,true)).find(x=>x.start===prefix.length)
+    const match=Array.from(comparisons(molangTokens(prefix+'0'+suffix),true)).find(x=>x.start===prefix.length)
     if(!match)return []
-    const name=match.name,trait=placementFields.get(name)
-    const traits=doc?.['minecraft:block']?.description?.traits
+    const description=doc?.['minecraft:block']?.description
     const {version}=context(doc,{target})
-    if(!version||!placementStates(traits,trait).includes(name)||object(traits?.[multi]))return []
-    if(name===half&&compare(version,contract.placement)>=0)return ["'bottom'","'top'"]
-    return name===sixteen&&compare(version,contract.sixteenWay)>=0?Array.from({length:16},(_,i)=>String(i)):[]
+    if(!version||compare(version,contract.placement)<0||object(description?.traits?.[multi]))return []
+    if(match.name===sixteen&&compare(version,contract.sixteenWay)<0)return []
+    if((match.name==='minecraft:corner'||match.name.startsWith('minecraft:connection_'))&&
+      compare(version,contract.connectionsStable)<0)return []
+    const values=blockDomains(description).get(match.name)
+    return values?.length<=16&&values.every(v=>typeof v!=='string'||/^[\w.:-]+$/.test(v))?values.map(stateLiteral):[]
   }
-  function inspectPlacement(body,rules,add,invalid,cannotLoad,certain,issues,experiments) {
+  function inspectPlacement(body,rules,add,invalid,cannotLoad,certain,issues,experiments,project) {
     const root='minecraft:block',description=body.description,traits=description?.traits
     const tp=[root,'description','traits'],gpath=[root,'components',geom,visual]
     const multiActive=rules.multiBlock&&object(traits?.[multi])
@@ -339,6 +504,171 @@
     if(object(nway))for(const axis of ['x','y','z']){
       if(nway[axis]===sixteen||nway[axis]===cardinal)requireState(nway[axis],gpath.concat(axis))
     }
+    const domains=blockDomains(description),assignments=new Map()
+    const statesPath=[root,'description','states']
+    const guide=blockURL+'blockstatesandpermutations'
+    const stable=rules.placement&&!rules.provisional&&certain
+    const custom=text(description?.identifier)&&!/^minecraft:/.test(description.identifier)
+    const uncertain=object(traits)&&Object.keys(traits).some(id=>![direction,position,multi,connection].includes(id))
+    let budget=131072,exhausted=false
+    function note(code,where,id,message,solution,severity='error',offset){
+      add('block.placement.'+code,where,id,message,solution,undefined,severity,
+        severity==='error'?invalid:message,severity==='error'?cannotLoad:stateText('compare'),guide)
+      const row=issues.at(-1)
+      if(offset!==undefined)row.literalOffset=offset
+      if(code==='partial')row.incomplete=true
+      return row
+    }
+    function partial(where,offset){
+      if(project)note('partial',where,'condition',stateText('partial'),stateText('compare'),'warning',offset)
+    }
+    function traitVersion(trait,id,min,preview,enabled){
+      if(!stable||compare(rules.version,min)>=0||enabled&&compare(rules.version,preview)>=0)return
+      issue('format',tp.concat(trait),id,id+' · '+actual,
+        tr('Review this feature with a file format of at least ','Comprueba esta función con un formato de archivo mínimo de ')+min+'.',
+        url+trait.slice(10),null,null,'compatibility')
+    }
+    if(object(traits?.[connection]))traitVersion(connection,connection,contract.connectionsStable,
+      contract.connections,experiments?.upcomingCreatorFeatures)
+    if(declared.includes(corners))traitVersion(direction,corners,contract.connectionsStable,
+      contract.connections,experiments?.enableGameTestFramework)
+    if(object(traits?.[multi])){
+      const horizontal=contract.directions.includes(traits[multi].direction)
+      traitVersion(multi,multi,horizontal?'1.26.50':contract.multiBlock,'1.26.10',experiments?.upcomingCreatorFeatures)
+    }
+    if(stable&&description?.states!==undefined){
+      if(!object(description.states))note('declaration',statesPath,'states',stateText('check'),stateText('domain'))
+      else for(const [id,value] of Object.entries(description.states)){
+        const domain=domains.get(id)
+        if(Array.isArray(value)&&value.length>64||domain===null){partial(statesPath.concat(id));continue}
+        if(domain===undefined||!tag.test(id))note('declaration',statesPath.concat(id),id,id+' · '+stateText('check'),stateText('domain'))
+      }
+    }
+    for(const trait of [direction,position,connection,multi]){
+      if(!stable||!object(traits)||!own(traits,trait))continue
+      const enabled=placementStates(traits,trait)
+      const choices=trait===connection?[connections]:trait===multi?[part]:
+        [...placementFields].filter(([,parent])=>parent===trait).map(([id])=>id)
+      const allowed=stateText('allowed')+' · '+choices.join(', ')
+      const where=tp.concat(trait,'enabled_states')
+      if(!enabled.length)note('declaration',where,trait,trait+' · '+stateText('check'),allowed)
+      const seen=new Set()
+      for(const [index,id] of enabled.entries()){
+        if((direction===trait||position===trait)&&wrong.has(id))continue
+        if(!choices.includes(id)||seen.has(id)){
+          // An unknown field may be a newer extension. Keep it visible, but
+          // only fail definite shape errors, duplicate entries and typos.
+          const severity=!text(id)||seen.has(id)||nearName(id,new Set(choices))?'error':'compatibility'
+          note('declaration',where.concat(index),text(id)?id:trait,
+            (text(id)?id:trait)+' · '+stateText('check'),allowed,severity)
+        }
+        seen.add(id)
+      }
+    }
+    function inspectCondition(value,where,permutation){
+      if(exhausted||typeof value!=='string')return
+      budget-=value.length
+      if(budget<0){exhausted=true;partial(where);return}
+      const tokens=molangTokens(value)
+      if(!tokens){partial(where);return}
+      let bad=false,depth=0
+      const startCount=issues.length
+      for(const [i,t] of tokens.entries()){
+        if(t.raw==='(')depth++
+        if(t.raw===')'&&--depth<0){bad=true;break}
+        if(t.name){
+          const id=t.name
+          if(placementFields.has(id)&&id!==corners){
+            requireState(id,where)
+            continue
+          }
+          if(domains.has(id)||!rules.placement)continue
+          const hint=nearName(id,domains)
+          const confirmed=stable&&custom&&!uncertain&&(hint||!id.startsWith('minecraft:'))
+          const row=note('state',where,id,id+' · '+stateText('unknown'),
+            stateText('check')+(hint?' · '+hint:''),confirmed?'error':'compatibility',
+            t.start+t.raw.search(/['"]/)+1)
+          if(!confirmed)row.incomplete=true
+          continue
+        }
+        const call=/^(?:q|query)\.(\w+)$/i.exec(t.raw)?.[1].toLowerCase()
+        if(!call)continue
+        if(call==='block_state'){
+          if(tokens[i+1]?.raw==='('&&tokens[i+2]?.raw!==')'&&tokens[i+2]&&
+            !(/^['"]/.test(tokens[i+2].raw)&&[',',')'].includes(tokens[i+3]?.raw))){
+            partial(where,t.start)
+            continue
+          }
+        }else if(call==='block_property'||call==='has_block_state'||call==='has_block_property')continue
+        else if(call!=='block'&&!nearName(call,new Set(['block_state']))){
+          if(permutation&&stable){
+            const row=note('query',where,t.raw,t.raw+' · '+stateText('query'),
+              stateText('check')+' · q.block_state(…)', 'compatibility',t.start)
+            row.incomplete=true
+          }
+          continue
+        }
+        note('query',where,t.raw,t.raw+' · '+stateText('query'),
+          stateText('check')+' · q.block_state(…)',stable?'error':'compatibility',t.start)
+      }
+      if(bad||depth!==0||/^(==|!=|&&|\|\||[<>]=?)$/.test(tokens.at(-1)?.raw)){
+        note('query',where,'condition',stateText('query'),stateText('compare'),stable?'error':'compatibility')
+        return
+      }
+      for(const {name,raw,start} of comparisons(tokens)){
+        const domain=domains.get(name)
+        if(name!==half&&name!==sixteen){
+          if(!domain||!domain.every(x=>typeof x!=='string'||x.length<256))continue
+          const v=literal({raw})
+          if(v===undefined||domain.some(x=>sameScalar(x,v)))continue
+          note('domain',where,name,stateText('value')+' · '+name+' · '+raw.slice(0,72),
+            stateText('allowed')+' · '+domain.map(stateLiteral).join(', '),stable?'error':'compatibility',start)
+          continue
+        }
+        const s=/^['"]/.test(raw)?raw.slice(1,-1):undefined
+        if(name===half&&(s==='top'||s==='bottom'))continue
+        if(name===sixteen&&s===undefined&&Number.isInteger(+raw)&&+raw>=0&&+raw<16)continue
+        const replacement=name===half?(s==='upper'?"'top'":s==='lower'?"'bottom'":null):
+          /^(?:[0-9]|1[0-5])$/.test(s)?s:null
+        const fix=replacement?{path:where,start,raw,replacement}:null
+        issue('value',where,name,tr('Invalid placement value ','Valor de colocación no válido ')+raw.slice(0,72)+' · '+name,
+          name===half?tr("Use 'top' or 'bottom' in quotes.","Usa 'top' o 'bottom' entre comillas."):
+          tr('Use an integer from 0 to 15 without quotes.','Usa un entero de 0 a 15 sin comillas.'),
+          name===half?url+'placement_position':versionURL,fix,
+          {condition:"q.block_state('"+name+"') == "+(replacement??(name===half?"'top'":'0'))})
+        issues.at(-1).literalOffset=start
+      }
+      if(!stable||!permutation||startCount!==issues.length)return
+      if(tokens.length===1&&scalar(literal(tokens[0]))===0){
+        note('unreachable',where,'condition',stateText('impossible'),stateText('compare'),'warning')
+        return
+      }
+      const group=conditionSet(tokens,domains)
+      if(!group)return
+      for(const [id,values] of group)if(!values.length){
+        note('unreachable',where,id,id+' · '+stateText('impossible'),stateText('compare'),'warning')
+        return
+      }
+      // Only compare equivalent conditions. A more specific later override,
+      // or a missing permutation that uses the default, is legitimate.
+      if(!object(permutation.components))return
+      const key=JSON.stringify([...group].sort(([a],[b])=>a<b?-1:a>b?1:0)
+        .map(([id,values])=>[id,values.map(v=>domains.get(id).indexOf(v))]))
+      if(!assignments.has(key))assignments.set(key,new Map())
+      const fields=assignments.get(key)
+      for(const [id,next] of Object.entries(permutation.components)){
+        const prior=fields.get(id)
+        if(prior&&prior.value!==next&&[prior.value,next].every(v=>v===null||typeof v!=='object'))
+          note('conflict',where,id,id+' · '+stateText('overlap'),stateText('compare')+' · permutations['+prior.index+']','warning')
+        fields.set(id,{index:where[2],value:next})
+      }
+    }
+    function visibility(components,path){
+      const bones=components?.[geom]?.bone_visibility
+      if(object(bones))for(const [bone,value] of Object.entries(bones))
+        inspectCondition(value,path.concat(geom,'bone_visibility',bone))
+    }
+    visibility(body.components,[root,'components'])
     if(!Array.isArray(body.permutations))return
     for(const [i,p] of body.permutations.entries()){
       const path=[root,'permutations',i],g=p?.components?.[geom]
@@ -352,22 +682,11 @@
             'Configura el giro una sola vez en la geometría base. Revisa primero los modelos compartidos.'),
           componentURL(geom),fix,{components:{[geom]:{identifier:body.components?.[geom]?.identifier,[visual]:nway??g[visual]}}})
       }
-      const value=p?.condition,where=path.concat('condition')
-      if(typeof value!=='string'||value.length>8192)continue
-      for(const {name,raw,start} of comparisons(value)){
-        const s=/^['"]/.test(raw)?raw.slice(1,-1):undefined
-        requireState(name,where)
-        if(name===half&&(s==='top'||s==='bottom'))continue
-        if(name===sixteen&&s===undefined&&Number.isInteger(+raw)&&+raw>=0&&+raw<16)continue
-        const replacement=name===half?(s==='upper'?"'top'":s==='lower'?"'bottom'":null):
-          /^(?:[0-9]|1[0-5])$/.test(s)?s:null
-        const fix=replacement?{path:where,start,raw,replacement}:null
-        issue('value',where,name,tr('Invalid placement value ','Valor de colocación no válido ')+raw.slice(0,72)+' · '+name,
-          name===half?tr("Use 'top' or 'bottom' in quotes.","Usa 'top' o 'bottom' entre comillas."):
-          tr('Use an integer from 0 to 15 without quotes.','Usa un entero de 0 a 15 sin comillas.'),
-          name===half?url+'placement_position':versionURL,fix,
-          {condition:"q.block_state('"+name+"') == "+(replacement??(name===half?"'top'":'0'))})
-        issues.at(-1).literalOffset=start
+      const where=path.concat('condition')
+      if(object(p)){
+        if(project&&stable&&!text(p.condition))note('query',where,'condition',stateText('query'),stateText('compare'))
+        else inspectCondition(p.condition,where,p)
+        visibility(p.components,path.concat('components'))
       }
     }
   }
@@ -419,7 +738,7 @@
         'block.version','compatibility')
     }
     if (rules) {
-      inspectPlacement(body,rules,add,invalid,cannotLoad,certain,issues,opts.experiments)
+      inspectPlacement(body,rules,add,invalid,cannotLoad,certain,issues,opts.experiments,opts.platform)
       const d=body.description, category=d?.menu_category, prefix=[root,'description','menu_category']
       if (object(d)&&own(d,'identifier') && !(text(d.identifier)&&tag.test(d.identifier)))
         field([root,'description','identifier'],root,tr('Use namespace:name, for example dr:wood.', 'Usa espacio:nombre, por ejemplo dr:wood.'),'block.identifier')
@@ -823,5 +1142,5 @@
       for (const [group,c] of Object.entries(body.component_groups)) visit(c,[root,'component_groups',group])
     return issues
   }
-  globalThis.SuperiorBedrock = Object.freeze({contract:Object.freeze(contract),context,compare,blockRules,placementValues,blockStateReferences,tagsFor,timerRange,inspect,translate:tr})
+  globalThis.SuperiorBedrock = Object.freeze({contract:Object.freeze(contract),context,compare,blockRules,blockDomains,placementValues,blockStateReferences,tagsFor,timerRange,inspect,translate:tr})
 })()

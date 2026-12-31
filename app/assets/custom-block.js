@@ -19,6 +19,7 @@ function reasonText(reason){
  case 'manifest':return t('The manifest is missing or unreadable.','Falta el manifiesto o no se pudo leer.')
  case 'entry':return t('Check the entry path and letter case.','Comprueba la ruta de entrada y las mayúsculas.')
  case 'import':return t('A local import could not be resolved.','No se encontró una importación local.')
+ case 'startup':return t('An entry or imported script may stop before registration. Check its first error.','La entrada o un script importado puede interrumpir el registro. Revisa su primer error.')
  case 'external':return t('An external module may supply the registration.','El registro podría venir de un módulo externo.')
  case 'version':return t('Check the file, target, engine and API versions.','Comprueba las versiones del archivo, destino, motor y API.')
  case 'dynamic':case 'ambiguous':return t('A name or callback is computed at runtime.','Un nombre o una función se calcula durante la ejecución.')
@@ -69,6 +70,7 @@ function classify(p,u){
  const detail=[u.blockId,u.pointer,'JSON '+(u.format||'?'),t('Target','Destino')+' '+(p.target||'?'),'min_engine_version '+(p.minimum||'?'),'@minecraft/server '+(p.server||'—'),p.entries.join(', '),record?.path&&record.path+':'+record.line].filter(Boolean).join(' · ')
  return {...u,status,reason,pack:p.pack,record,entry:p.entry,customId:id,component:id,message,detail,details:detail,
   code:'custom.block.'+status,version:u.format,url:docs,severity:status==='ok'||status==='extension'?'suggestion':'warning',
+  partial:status==='unverified',
   cause:status==='unverified'?reasonText(reason):message,
   consequence:t('The block may load without its action or fail to load. Check the first game error.','El bloque podría cargarse sin su acción o fallar al cargarse. Revisa el primer error del juego.'),
   solution:u.legacy?t('Review the original component list and the startup event for this API.','Revisa la lista original y el evento de inicio de esta API.'):
@@ -78,6 +80,68 @@ export function inspectUse(scan,input){
  const p=scan.packs.find(x=>x.pack===input.pack)
  if(!p)throw Error('pack')
  return classify(p,{...input,format:version(input.format||p.target)})
+}
+// Compare a reachable handler with each JSON binding separately. A script can
+// also choose to handle absent input, so these runtime hints are nonblocking.
+function checkBindings(row,parsed,results,budget){
+ if(row.status!=='ok'||row.legacy||!row.record?.checks?.length)return
+ if(!budget.domains.has(parsed))
+  budget.domains.set(parsed,globalThis.SuperiorBedrock?.blockDomains?.(parsed.doc[root]?.description))
+ const domains=budget.domains.get(parsed)
+ const summary=x=>Array.isArray(x)?'[…]':obj(x)?'{…}':JSON.stringify(x).slice(0,100)
+ const seen=new Set()
+ for(const check of row.record.checks){
+  if(--budget.left<0){
+   if(!budget.reported){
+    budget.reported=true
+    results.push({...row,code:'custom.block.partial',partial:true,severity:'warning',blocked:false,
+     message:t('Some component parameters still need review.','Quedan parámetros del componente por comprobar.'),
+     cause:reasonText('limit')})
+   }
+   return
+  }
+  function report(kind,field,message,solution,details=''){
+   const key=JSON.stringify([kind,field,check.path,check.line,check.column])
+   if(seen.has(key))return
+   seen.add(key)
+   const script=check.path+':'+check.line+':'+check.column
+   const note=[row.detail,script,details].filter(Boolean).join(' · ')
+   results.push({...row,code:'custom.block.'+kind,component:field,status:kind,severity:'warning',blocked:false,phase:'runtime',
+    scriptPath:check.path,scriptLine:check.line,scriptColumn:check.column,detail:note,details:note,
+    message:message+' · '+field,cause:message,solution:solution+' · '+script,
+    consequence:t('This block action may fail when triggered.','La acción del bloque podría fallar al activarse.')})
+  }
+  function get(item){
+   if(!item?.keys)return item?.literal
+   let v=row.params
+   for(const k of item.keys){
+    if(v===null||typeof v!=='object'||!Object.hasOwn(v,k)){
+     report('parameter',item.keys.join('.'),
+      t('This component does not supply the parameter read by its script.','El componente no proporciona el parámetro que lee el script.'),
+      t('Compare the nested fields with the handler. Add a value or a fallback if needed.',
+        'Compara los campos anidados con la función. Si hace falta, añade el valor o una alternativa.'))
+     return
+    }
+    v=v[k]
+   }
+   return v
+  }
+  if(check.read){get(check.read);continue}
+  const name=get(check.key),value=get(check.assigned)
+  if(name===undefined||!domains)continue
+  const field=typeof name==='string'?name.slice(0,240):summary(name)
+  if(!domains.has(name)){
+   report('state',field,t('The handler reads or sets a state this block does not declare.',
+     'La función usa un estado que el bloque no declara.'),
+    t('Check the state name, its namespace and the block traits.',
+     'Revisa el nombre del estado, su espacio de nombres y los rasgos del bloque.'))
+  }else if(value!==undefined&&domains.get(name)&&!domains.get(name).includes(value)){
+   report('state',field,t('The handler sets a value outside this state’s allowed values.',
+     'La función asigna un valor no admitido para este estado.'),
+    t('Use a declared state value of the same type.','Usa un valor declarado del mismo tipo.'),
+    summary(value)+' → '+JSON.stringify(domains.get(name).slice(0,20)).slice(0,280))
+  }
+ }
 }
 const usesCache=new WeakMap()
 function collect(parsed,path,pack){
@@ -150,13 +214,14 @@ async function readPack(ctx,pack,paths,options){
  let index={}
  if(files.size){
   try{
-   index=await globalThis.ScriptDiagnostics.registrations({files,entries,signal,compiled,server,
+   index=await globalThis.ScriptDiagnostics.registrations({files,entries,signal,compiled,server,root:pack,
     context:[ctx.projectKey,pack,ctx.bp,ctx.files.get(file),p.target,dash]})
   }catch(e){abort(signal);index={incomplete:true,reason:'worker'}}
  }
  abort(signal)
- p.incomplete=partial||!!index.incomplete
- p.reason=partial?'unreadable':index.reason||''
+ const startup=options.scriptIssues?.some(r=>r.path?.startsWith(pack+'/')&&r.code?.startsWith('script.')&&r.phase==='startup'&&r.blocked)
+ p.incomplete=partial||!!index.incomplete||!!startup
+ p.reason=partial?'unreadable':index.reason||(startup?'startup':'')
  p.missing=index.missing||[]
  p.paths=index.paths||[]
  p.extensions=new Set(index.extensions||[])
@@ -189,7 +254,7 @@ export async function inspect(ctx,options={}){
    if(rows){rows.push(name);break}
   }
  }
- const uses=[],results=[],records=[],packs=[]
+ const uses=[],results=[],records=[],packs=[],budget={left:12000,domains:new WeakMap()}
  for(const [pack,paths] of groups){
   const p=await readPack(ctx,pack,paths,{...options,get})
   packs.push(p);records.push(...p.records)
@@ -200,6 +265,7 @@ export async function inspect(ctx,options={}){
    const row=classify(p,use)
    uses.push(row)
    if(!['ok','extension'].includes(row.status))results.push(row)
+   else if(row.record?.checks?.length)checkBindings(row,get(row.path),results,budget)
   }
   delete p.raw
  }

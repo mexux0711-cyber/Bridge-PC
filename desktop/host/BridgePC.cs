@@ -15,7 +15,7 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly: AssemblyProduct("Superior Bridge")]
 [assembly: AssemblyCompany("IMe and hirxs")]
 [assembly: AssemblyVersion("0.1.0.1")]
-[assembly: AssemblyFileVersion("0.1.0.16")]
+[assembly: AssemblyFileVersion("0.1.0.17")]
 [assembly: AssemblyInformationalVersion("0.1.0-beta.1")]
 
 namespace BridgePC {
@@ -230,14 +230,19 @@ namespace BridgePC {
                 catch(InvalidOperationException){}
             };
             notify("start");
-            BeginInvoke(new Action(()=>{
+            BeginInvoke(new Action(async ()=>{
                 bool started=false;
+                DownloadFile file=null;
                 try {
                     string name=Path.GetFileName(e.ResultFilePath);
+                    string destination;
+                    var serializer=new System.Web.Script.Serialization.JavaScriptSerializer();
+                    string proof=serializer.Deserialize<string>(await core.ExecuteScriptAsync(
+                        "window.BridgePC?.downloadProof?.("+serializer.Serialize(uri)+")"));
+                    if(String.IsNullOrEmpty(proof)||page!=liveDocument||!EditorPage(core.Source))throw new IOException();
 #if BRIDGE_CHECKS
-                    string outputPath=TestOutput(name);
-                    if(outputPath==null){e.Cancel=true;notify("cancel");return;}
-                    e.ResultFilePath=outputPath;
+                    destination=TestOutput(name);
+                    if(destination==null){e.Cancel=true;notify("cancel");return;}
 #else
                     using(var dialog=new SaveFileDialog()){
                         dialog.FileName=name;
@@ -246,22 +251,32 @@ namespace BridgePC {
                         dialog.RestoreDirectory=true;
                         dialog.OverwritePrompt=true;
                         if(dialog.ShowDialog(this)!=DialogResult.OK){e.Cancel=true;notify("cancel");return;}
-                        e.ResultFilePath=dialog.FileName;
+                        destination=dialog.FileName;
                     }
 #endif
+                    file=await Task.Run(()=>new DownloadFile(destination));
+                    if(page!=liveDocument||!EditorPage(core.Source))throw new IOException();
+                    e.ResultFilePath=file.Stage;
                     EventHandler<object> changed=null;
-                    changed=(s,ev)=>{
+                    changed=async (s,ev)=>{
                         if(operation.State==CoreWebView2DownloadState.InProgress)return;
                         operation.StateChanged-=changed;
-                        transfers--;
-                        notify(operation.State==CoreWebView2DownloadState.Completed?"saved":"error");
-                        if(operation.State==CoreWebView2DownloadState.Interrupted)
-                            BeginInvoke(new Action(()=>DownloadError(operation.InterruptReason.ToString())));
+                        string failure=null;
+                        try {
+                            if(operation.State!=CoreWebView2DownloadState.Completed)
+                                throw new IOException(operation.InterruptReason.ToString());
+                            if(page!=liveDocument||!EditorPage(core.Source))throw new IOException();
+                            long size=operation.BytesReceived;
+                            await Task.Run(()=>file.Commit(proof,size));
+                        } catch(Exception ex) {failure=ex.Message;}
+                        finally {file.Cleanup();transfers--;}
+                        notify(failure==null?"saved":"error");
+                        if(failure!=null&&!IsDisposed)BeginInvoke(new Action(()=>DownloadError(failure)));
                     };
                     operation.StateChanged+=changed;
                     started=true;
                 } catch(Exception ex) { e.Cancel=true;notify("error");DownloadError(ex.Message); }
-                finally { if(!started)transfers--;deferral.Complete(); }
+                finally { if(!started){if(file!=null)file.Cleanup();transfers--;}deferral.Complete(); }
             }));
         }
 
@@ -271,6 +286,60 @@ namespace BridgePC {
 #else
             MessageBox.Show(this,Say("Could not save the file.","No se pudo guardar el archivo.","Não foi possível salvar o arquivo.")+"\n"+error,"Superior Bridge");
 #endif
+        }
+    }
+
+    // Always stage on the selected volume. Never delete a destination as a
+    // fallback when its filesystem cannot perform an atomic replacement.
+    internal sealed class DownloadFile {
+        readonly string destination,previous;
+        internal readonly string Stage;
+        internal DownloadFile(string target) {
+            destination=Path.GetFullPath(target);
+            previous=File.Exists(destination)?Proof(destination):null;
+            Stage=Path.Combine(Path.GetDirectoryName(destination),".sb-"+Guid.NewGuid().ToString("N")+".tmp");
+            if(File.Exists(Stage))throw new IOException();
+        }
+        internal static string Proof(string path) {
+            if((File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0)throw new IOException();
+            using(var input=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read))
+            using(var sha=System.Security.Cryptography.SHA256.Create()){
+                var result=new System.Text.StringBuilder(input.Length.ToString(System.Globalization.CultureInfo.InvariantCulture)+":");
+                var data=new byte[Math.Min(4194304L,input.Length)];
+                while(input.Position<input.Length){
+                    int n=0;
+                    while(n<data.Length&&input.Position<input.Length){
+                        int got=input.Read(data,n,data.Length-n);
+                        if(got==0)throw new EndOfStreamException();
+                        n+=got;
+                    }
+                    result.Append(BitConverter.ToString(sha.ComputeHash(data,0,n)).Replace("-","").ToLowerInvariant());
+                }
+                return result.ToString();
+            }
+        }
+        internal void Commit(string expected,long size) {
+            if(new FileInfo(Stage).Length!=size)throw new IOException();
+            string incoming=Proof(Stage);
+            // An ordinary user-initiated link has no pending Blob receipt.
+            if(expected!="-"&&expected!=incoming)throw new IOException();
+            if(previous==null){
+                File.Move(Stage,destination);
+                return;
+            }
+            if(Proof(destination)!=previous)throw new IOException();
+            string displaced=Stage+".old";
+            File.Replace(Stage,destination,displaced);
+            // Check the actual displaced bytes too. If another application
+            // edited the original just before replacement, put them back.
+            if(Proof(displaced)!=previous){
+                if(Proof(destination)==incoming)File.Replace(displaced,destination,null);
+                throw new IOException();
+            }
+            try{File.Delete(displaced);}catch(IOException){}catch(UnauthorizedAccessException){}
+        }
+        internal void Cleanup() {
+            try{File.Delete(Stage);}catch(IOException){}catch(UnauthorizedAccessException){}
         }
     }
 }

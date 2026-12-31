@@ -77,7 +77,7 @@ async function exportAddon(pr){
   status(tr('Compilando los archivos guardados…'));
   try{
    const {mobileDeliver}=await import('/assets/main-eeb31a7b.js');
-   status(tr(await mobileDeliver(pr)?'Archivo exportado':'Cancelar'));
+   status(await mobileDeliver(pr)?tr('Archivo exportado')+SBBlockAssist.notices(pr):tr('Cancelar'));
   }catch{throw Error(tr('No se pudo exportar. Abre Revisar y comprueba los archivos del proyecto.'))}
  });
 }

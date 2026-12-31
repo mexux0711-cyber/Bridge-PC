@@ -155,6 +155,16 @@ function notify(project,paths){
  changed(project,paths).catch(error=>console.warn('[Superior Bridge] Script index',error));
 }
 
+// A project can be scanned before its first tab activates Monaco, or in the
+// interval between two projects. Type declarations belong to the app, not a
+// particular tab. Do not create a second loader or reactivate the old project.
+async function catalog(){
+ if(activeLoader?.dataLoader)return activeLoader.dataLoader;
+ if(!globalThis.document)return;
+ const {A}=await import('/assets/main-eeb31a7b.js');
+ return (await A.getApp()).dataLoader;
+}
+
 // The importer has already committed or reverted the file batch. Only inspect
 // its final state. Project.updateFiles would also run the compiler in watch mode.
 async function refresh(project,changedPaths){
@@ -173,6 +183,6 @@ async function refresh(project,changedPaths){
  if(existing.length)await index.updateFiles(existing);
  await changed(project,[...existing,...removed]);
 }
-globalThis.ScriptIndex=Object.freeze({open,close,environment,sync,notify,refresh,dependencies,select,
+globalThis.ScriptIndex=Object.freeze({open,close,environment,sync,notify,refresh,dependencies,select,catalog,
  data:()=>activeLoader?.dataLoader});
 })();

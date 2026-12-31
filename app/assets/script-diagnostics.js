@@ -10,6 +10,16 @@ const versions=docs+'documents/scripting/versioning';
 const startup=docs+'documents/scripting/v2-overview';
 const cache=new WeakMap();
 const pairs={
+ dynamic:[
+  ['Dynamic import needs review','Revisa la importación dinámica'],
+  ['The imported file is chosen while the add-on runs.','El archivo se elige durante la ejecución.'],
+  ['Checking the entry alone cannot confirm this path.','La entrada por sí sola no confirma esta ruta.'],
+  ['Check each possible destination and the exact file names in the pack.','Revisa cada destino y el nombre exacto del archivo en el paquete.']],
+ startup:[
+  ['Script stops during startup','El script se detiene al iniciar'],
+  ['A module loaded by the entry throws an error.','Un módulo cargado desde la entrada lanza un error.'],
+  ['Other modules and component registrations may not start.','Otros módulos y registros de componentes podrían no iniciarse.'],
+  ['Open this file and check why it stops before the pack loads.','Abre este archivo y revisa por qué se detiene antes de cargar el paquete.']],
  event:[
   ['Event missing from the selected API','El evento no figura en la API elegida'],
   ['The event name, phase or version may differ.','Puede variar el nombre, la fase o la versión del evento.'],
@@ -101,10 +111,25 @@ const pairs={
   ['The script might behave unexpectedly.','El script podría dar un resultado inesperado.'],
   ['Compare the value with the expected type in the technical details.','Compara el valor con el tipo esperado en los detalles técnicos.']]
 };
+const languages=['pt','fr','de','ru','zh','zh-TW','ja','ko','nl'];
+const hints=new Map([
+ [pairs.dynamic[0][0],['Verifique a importação dinâmica','Vérifier l’import dynamique','Dynamischen Import prüfen','Проверьте динамический импорт','检查动态导入','檢查動態匯入','動的インポートを確認','동적 가져오기 확인','Dynamische import controleren']],
+ [pairs.dynamic[1][0],['A escolha do arquivo ocorre em execução.','Le fichier est choisi à l’exécution.','Die Datei wird zur Laufzeit ausgewählt.','Файл выбирается во время работы.','文件在运行时选择。','檔案在執行時選取。','実行時にファイルが選択されます。','실행 중에 파일이 선택됩니다.','Het bestand wordt tijdens de uitvoering gekozen.']],
+ [pairs.dynamic[2][0],['A entrada não confirma esse caminho.','L’entrée ne confirme pas ce chemin.','Der Einstieg bestätigt diesen Pfad nicht.','По точке входа нельзя проверить этот путь.','无法仅通过入口验证路径。','無法僅從進入點確認路徑。','入口だけではパスを確認できません。','진입점만으로 경로를 확인할 수 없습니다.','Het startpunt bevestigt dit pad niet.']],
+ [pairs.dynamic[3][0],['Confira os caminhos e nomes no pacote.','Vérifiez les chemins et les noms dans le pack.','Pfade und Namen im Paket prüfen.','Сверьте пути и имена в пакете.','请核对包中的路径和名称。','請核對套件內的路徑和名稱。','パック内のパスと名前を確認してください。','팩의 경로와 이름을 확인하세요.','Controleer paden en namen in het pakket.']],
+ [pairs.startup[0][0],['O script para ao iniciar','Le script s’arrête au démarrage','Skript stoppt beim Start','Скрипт прерывается при запуске','脚本启动时停止','腳本啟動時中止','起動時にスクリプトが停止','시작 시 스크립트 중지','Script stopt bij opstarten']],
+ [pairs.startup[1][0],['Um módulo carregado gera um erro.','Un module chargé lève une erreur.','Ein geladenes Modul löst einen Fehler aus.','Загруженный модуль выдаёт ошибку.','已加载的模块抛出错误。','載入的模組發生錯誤。','読み込んだモジュールでエラーが発生します。','로드한 모듈에서 오류가 발생합니다.','Een geladen module geeft een fout.']],
+ [pairs.startup[2][0],['Outros módulos e registros podem falhar.','D’autres modules et enregistrements peuvent échouer.','Weitere Module und Registrierungen können ausfallen.','Другие модули и регистрация могут не сработать.','后续模块和注册可能失败。','後續模組和註冊可能失敗。','後続のモジュールや登録が失敗する可能性があります。','다른 모듈과 등록이 실패할 수 있습니다.','Andere modules en registraties kunnen mislukken.']],
+ [pairs.startup[3][0],['Abra o arquivo e verifique por que ele para.','Ouvrez le fichier et vérifiez la cause de l’arrêt.','Datei öffnen und Abbruchursache prüfen.','Откройте файл и проверьте причину остановки.','打开文件并检查停止的原因。','開啟檔案並檢查中止的原因。','ファイルを開いて停止の原因を確認してください。','파일을 열어 중지 원인을 확인하세요.','Open het bestand en controleer waarom het stopt.']],
+ ['Outside the entry path',['Fora da entrada','Hors du chemin de démarrage','Nicht vom Einstieg erreichbar','Вне пути запуска','入口无法访问','進入點無法到達','入口から未参照','진입점에서 참조 안 함','Buiten het startpad']],
+ ['Conditional path',['Caminho condicional','Chemin conditionnel','Bedingter Pfad','Условная ветвь','条件路径','條件路徑','条件分岐','조건부 경로','Voorwaardelijk pad']],
+ ['Check when called',['Verifique ao chamar','Vérifier à l’appel','Beim Aufruf prüfen','Проверить при вызове','调用时检查','呼叫時檢查','呼び出し時に確認','호출 시 확인','Controleer bij aanroep']],
+ ['Startup',['Inicialização','Démarrage','Start','Запуск','启动','啟動','起動','시작','Opstarten']]
+]);
 function text([en,es]){
  const locale=globalThis.BridgeLocale;
  const tr=locale?.text?.(es);
- return locale?.code==='es'?es:tr&&tr!==es?tr:en;
+ return locale?.code==='es'?es:tr&&tr!==es?tr:hints.get(en)?.[languages.indexOf(locale?.code)]||en;
 }
 function describe(item,version){
  const {path,kind,severity,component,details='',alternate,line,column,tsCode}=item;
@@ -113,9 +138,15 @@ function describe(item,version){
  let solution=hint;
  if(alternate)solution=text(['Check','Comprueba'])+' '+alternate+'. '+(alternate.endsWith('startup')?
   text(['Defer access to world state until worldLoad.','Pospón el acceso al estado del mundo hasta worldLoad.']):hint);
+ const phase=item.phase||'manifest',partial=['dynamic','partial','unavailable','provisional'].includes(kind);
+ const scope=phase==='unreachable'?text(['Outside the entry path','Fuera de la ruta de entrada']):
+  phase==='conditional'?text(['Conditional path','Ruta condicional']):
+  phase==='runtime'?text(['Check when called','Revisa al llamar']):
+  phase==='startup'&&item.blocked?text(['Startup','Inicio']):'';
  return {path,code:'script.'+kind+(tsCode?'.'+tsCode:''),severity,line:line||1,column:column||1,component,
+  phase,blocked:item.blocked??severity==='error',partial,
   ...(version?{version:'@minecraft/server '+(Array.isArray(version)?version.join('.'):version)}:{}),
-  message:message+(component?' · '+component:''),cause,consequence,solution,details,
+  message:message+(component?' · '+component:'')+(scope?' · '+scope:''),cause,consequence,solution,details,
   url:migration?startup:['event','member','deprecated','signature','type','export'].includes(kind)?api:versions};
 }
 function cancel(signal){
@@ -124,6 +155,20 @@ function cancel(signal){
 async function digest(s){
  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));
  return Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
+}
+function bounded(task,signal){
+ cancel(signal);
+ return new Promise((resolve,reject)=>{
+  const abort=()=>end(reject,new DOMException('Cancelled','AbortError'));
+  const timer=setTimeout(()=>end(reject,Error('Script types unavailable')),20000);
+  function end(done,v){
+   clearTimeout(timer);
+   signal?.removeEventListener('abort',abort);
+   done(v);
+  }
+  signal?.addEventListener('abort',abort,{once:true});
+  Promise.resolve(task).then(v=>end(resolve,v),e=>end(reject,e));
+ });
 }
 function run(payload,signal){
  cancel(signal);
@@ -159,7 +204,7 @@ function unavailable(reason){
 // Lightweight worker query shared by the designer, project review and compiled
 // output checks. Never mix a source snapshot with a compiled snapshot. Keep
 // only two digests and compact results, never add-on text or ASTs on the UI.
-async function registrations({files,entries=[],signal,compiled=false,context='',server=''}){
+async function registrations({files,entries=[],signal,compiled=false,context='',server='',root=''}){
  cancel(signal);
  const sources=new Map(),names=[],inputs=[];
  let bytes=0,partial='';
@@ -184,11 +229,11 @@ async function registrations({files,entries=[],signal,compiled=false,context='',
     cancel(signal);
     hashes.push(...await Promise.all(inputs.slice(i,i+12).map(digest)));
    }
-   key=JSON.stringify([compiled,server,context,entries,names,hashes]);
+   key=JSON.stringify([compiled,root,server,context,entries,names,hashes]);
    cancel(signal);
    if(indexes.has(key))return indexes.get(key);
   }
-  const result=await run({task:'registrations',files:sources,entries,compiled,server},signal);
+  const result=await run({task:'registrations',files:sources,entries,compiled,server,root},signal);
   cancel(signal);
   if(partial)return {...result,incomplete:true,reason:partial,extensionUnknown:true};
   if(key){
@@ -201,7 +246,7 @@ async function registrations({files,entries=[],signal,compiled=false,context='',
   return unavailable('worker');
  }
 }
-async function scan({files,manifest,root='BP',signal,target='',loader=ScriptIndex.data()}){
+async function scan({files,manifest,root='BP',signal,target='',compiled=false,loader=ScriptIndex.data()}){
  cancel(signal);
  const output=[],path=root+'/manifest.json',sources=new Map();
  const modules=Array.isArray(manifest?.modules)?manifest.modules.filter(m=>m?.type==='script'):[];
@@ -222,13 +267,15 @@ async function scan({files,manifest,root='BP',signal,target='',loader=ScriptInde
   const entry=typeof mod.entry==='string'?mod.entry:'';
   const key=root+'/'+entry,ts=key.slice(0,-3)+'.ts';
   if(!/\.js$/.test(entry)||entry.split('/').some(p=>!p||p==='..'||p==='.')||/[\\:\x00]/.test(entry)||
-    (!files.has(key)&&!files.has(ts)))emit('entry','error',entry||'entry');
+    (!files.has(key)&&(compiled||!files.has(ts))))emit('entry','error',entry||'entry');
   else entries.add(files.has(key)?key:ts);
  }
  let bytes=0,incomplete=false;
  for(const [name,source] of files){
-  if(typeof name!=='string'||!/\.[jt]s$/i.test(name))continue;
-  if(!entries.has(name)&&(!name.startsWith(root+'/scripts/')||name.startsWith(root+'/scripts/molang/')))continue;
+  if(typeof name!=='string'||!name.startsWith(root+'/')||!/\.[jt]s$/i.test(name)||name.endsWith('.d.ts'))continue;
+  const relative=name.slice(root.length+1);
+  if(!entries.has(name)&&(/^(?:commands|components|scripts\/molang|node_modules)\//.test(relative)||
+     !entries.size&&!relative.startsWith('scripts/')))continue;
   if(typeof source!=='string'||source.length>maxFile||bytes+source.length>maxTotal||
      sources.size>=maxFiles||name.split('/').some(p=>p==='..'||p==='.')||name.includes('\\')){
    incomplete=true;continue;
@@ -239,10 +286,13 @@ async function scan({files,manifest,root='BP',signal,target='',loader=ScriptInde
  if(incomplete)emit('partial','warning','Script API','Limit: 2,000 files, 2 Mi UTF-16 units per file, 8 Mi total');
  if(!sources.size&&!modules.length&&!dependencies.some(d=>d?.module_name?.startsWith?.('@minecraft/')))return output;
  if(!modules.length&&sources.size)emit('module','warning','modules');
+ let sent=false;
+ const input={files:sources,root,entries:[...entries],compiled,incomplete};
  try{
+  if(loader===undefined&&ScriptIndex.catalog)loader=await bounded(ScriptIndex.catalog(),signal);
   if(!loader)throw Error('Script API data loader unavailable');
-  await loader.fired;
-  const read=async name=>(await loader.readFile(folder+name)).text();
+  await bounded(loader.fired,signal);
+  const read=name=>bounded(Promise.resolve(loader.readFile(folder+name)).then(blob=>blob.text()),signal);
   const refs=JSON.parse(await read('sources.json'));
   const selection=ScriptIndex.select(dependencies,refs);
   const selected=new Map(refs.filter(r=>['@minecraft/common','@minecraft/vanilla-data'].includes(r.name)).map(r=>[r.name,r]));
@@ -262,7 +312,7 @@ async function scan({files,manifest,root='BP',signal,target='',loader=ScriptInde
   if(canHash){
    const hashes=[];
    for(const [name,src] of sources){cancel(signal);hashes.push([name,await digest(src)])}
-   key=JSON.stringify([root,target,manifest,hashes,[...selection.keys()],[...selected.values()].map(r=>r.dts_sha256),provisional,incomplete]);
+   key=JSON.stringify([root,target,compiled,manifest,hashes,[...selection.keys()],[...selected.values()].map(r=>r.dts_sha256),provisional,incomplete]);
   }
   let result=key&&cache.get(loader)?.key===key?cache.get(loader).result:null;
   if(!result){
@@ -276,16 +326,31 @@ async function scan({files,manifest,root='BP',signal,target='',loader=ScriptInde
     if(canHash&&await digest(content)!==ref.dts_sha256)throw Error('Declaration checksum mismatch: '+name);
     types.push([ref.file,"declare module '"+name+"' {\n"+content+"\n}"]);
    }
-   result=await run({files:sources,types,modules:new Set(selection.keys()),selected:new Set(selected.keys()),
-    provisional,incomplete},signal);
+   sent=true;
+   result=await run({...input,types,modules:new Set(selection.keys()),selected:new Set(selected.keys()),
+    provisional},signal);
    if(key)cache.set(loader,{key,result});
   }
   cancel(signal);
-  for(const issue of result.result)output.push(describe(issue,version));
+  const versions=[...selection.values()].map(({name,requested})=>name+' '+requested).join(' · ');
+  for(const issue of result.result){
+   const row=describe(issue,version);
+   if(versions)row.version=versions;
+   output.push(row);
+  }
   if(result.limited)emit('partial','warning','Script API','800 results');
  }catch(error){
   if(signal?.aborted||error.name==='AbortError')throw error;
   emit('partial','warning','Script API',String(error.message||error).slice(0,220));
+  // A bad catalog must not suppress definite syntax and path failures.
+  if(!sent&&sources.size){
+   try{
+    const modules=new Set(ScriptIndex.select(dependencies,[]).keys());
+    const result=await run({...input,types:[],modules,selected:modules,provisional:true,syntaxOnly:true},signal);
+    cancel(signal);
+    for(const issue of result.result)output.push(describe(issue,version));
+   }catch(failure){if(signal?.aborted||failure.name==='AbortError')throw failure}
+  }
  }
  return output;
 }

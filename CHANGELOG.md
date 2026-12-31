@@ -1,5 +1,13 @@
 # Superior Bridge for Windows changelog
 
+## Windows Beta 1 r17 · File version 0.1.0.17 · Review
+
+- Keep script and manifest diagnostics in the export summary, including projects without custom components. Show incomplete coverage and separate source findings from output changes.
+- Check static entry paths, imports, registration callbacks and placement conditions. Keep dynamic and version-dependent results distinct from confirmed failures.
+- Compile into an isolated staging area. Require saved inputs and invalidate a review on changes to files, dependencies or project configuration.
+- Verify ZIP structure, checksums, file contents, manifests and pack links before writing. Keep project backups independent of the export gate.
+- Protect existing destinations and report unsuccessful handoffs without advancing the export version.
+
 ## Windows Beta 1 r16 · File version 0.1.0.16 · 31 December 2026
 
 - Combine selected placement repairs per file. Keep direction and position states in their respective traits and check the proposed file before applying changes.
