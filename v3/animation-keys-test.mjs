@@ -98,3 +98,53 @@ for(const extra of [{},{rotation:precise.bones.head.rotation}]){
  for(const ch of ['position','scale'])assert(K.canWrite(K.track(relative,'head',ch),.5));
 }
 console.log('Frame phase, adjacent timestamps, atomic group collisions and protected rotations passed');
+
+// The third offset from 0.125 is exactly 0.375. The second offset is a
+// repeating decimal, so starting a fresh clock there would miss the key.
+const clock=K.frameCursor(),start=.125;
+const t=clock.step(clock.step(start,1,12,2),1,12,2);
+const head={rotation:{'0.125':[0,0,0],'0.375':[0,30,0],'0.37500000000000006':[0,27,0],
+ '0.80':{pre:[1,2,3],post:[4,5,6]}},position:['query.anim_time',0,0]};
+const frame=clock.phase(t,12);
+const keyed=K.key({bones:{head}},'head','rotation',t,[0,14,0],'post',frame);
+const [atTwo]=K.read(keyed,[point(t)]);
+const atThree=K.shiftFrame(atTwo,1,12);
+assert.equal(atThree.time,.375);
+const cancelled=K.transfer(keyed,[],[atThree],2);
+assert(!cancelled.clip);
+assert.deepEqual(cancelled.collisions,[{item:atThree,label:'0.375',prior:[0,30,0]}]);
+assert.deepEqual(clock.phase(t,12),frame);
+const replaced=K.transfer(keyed,[],[atThree],2,true).clip;
+assert.deepEqual(replaced.bones.head,{...head,rotation:{...head.rotation,[t]:[0,14,0],'0.375':[0,14,0]}});
+assert.deepEqual(keyed.bones.head.rotation['0.375'],[0,30,0]);
+assert.equal(K.shiftFrame(atTwo,1,20).time,K.frameTime(t,1,20));
+assert.equal(clock.phase(t,20),undefined);
+assert.equal(clock.phase(.125,12),undefined);
+clock.reset();
+assert.equal(clock.phase(t,12),undefined);
+
+// A selection can contain keys from different frame origins and raw imported
+// offsets. Moving and pasting apply a single displacement to every channel.
+const groupKeys=K.read(keyed,[point(.125),point(t),point(.8)]);
+const stamp=K.shiftFrame(groupKeys[0],1,12);
+const pasted=K.relocate(groupKeys,groupKeys[0],stamp,12);
+const shifted=groupKeys.map(p=>K.shiftFrame(p,1,12));
+assert.deepEqual(pasted.map(p=>p.time),[stamp.time,.375,K.frameTime(.8,1,12)]);
+assert.deepEqual(shifted.map(p=>p.time),pasted.map(p=>p.time));
+for(const [remove,items] of [[[],pasted],[groupKeys,shifted]]){
+ const denied=K.transfer(keyed,remove,items,2);
+ assert.deepEqual(denied.collisions.map(k=>k.label),['0.375']);
+ const changed=K.transfer(keyed,remove,items,2,true).clip;
+ assert.deepEqual(changed.bones.head.rotation[shifted[2].time],head.rotation['0.80']);
+ const again=K.read(changed,items);
+ assert.deepEqual(again.map(p=>K.shiftFrame(p,-1,12).time),groupKeys.map(p=>p.time));
+}
+for(const fps of [12,20,24,25,30,48,60]){
+ let sample=point(.125);
+ for(let i=1;i<=fps;i++){
+  sample=K.shiftFrame(sample,1,fps);
+  assert.equal(sample.time,K.frameTime(.125,i,fps));
+ }
+ assert.equal(sample.time,1.125);
+}
+console.log('Frame-based duplicate, move and group paste retain exact offsets and occupied labels');

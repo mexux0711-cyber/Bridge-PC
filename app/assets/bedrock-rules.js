@@ -207,14 +207,59 @@
     const a=traits?.[name]?.enabled_states
     return Array.isArray(a)?a:[]
   }
-  // Analyze literal operands only. No project expression is evaluated. Require
-  // an unambiguous comparison, skipping strings, computed names and operators.
-  const operand=/(?:^|&&|\|\||\()\s*(?:q|query)\.block_state\s*\(\s*(['"])(minecraft:(?:vertical_half|sixteen_way_rotation))\1\s*\)\s*(?:==|!=)\s*/i
-  function placementValues(doc,prefix,target) {
-    if(typeof prefix!=='string'||prefix.length>8192)return []
-    const match=new RegExp(operand.source+'$','i').exec(prefix)
+  // Keep strings opaque and retain UTF-16 offsets for Monaco and JSONC edits.
+  // Never evaluate a project expression. Unsupported syntax stays untouched.
+  function molangTokens(value){
+    if(typeof value!=='string'||value.length>8192)return null
+    const tokens=[]
+    const pattern=/\s+|(?:q|query)\.block_state\s*\(\s*(['"])([\w.:-]+)\1\s*\)|'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|-?\d+(?:\.\d+)?|[\w.]+|==|!=|&&|\|\||[^\s]/gi
+    for(const m of value.matchAll(pattern)){
+      const raw=m[0]
+      if(/^\s/.test(raw))continue
+      if(raw==="'"||raw==='"')return null
+      tokens.push({raw,name:m[2],start:m.index})
+    }
+    return tokens
+  }
+  function blockStateReferences(value){
+    const tokens=molangTokens(value)
+    return tokens&&[...new Set(tokens.map(t=>t.name).filter(Boolean))]
+  }
+  // Read outwards from an equality operator, accepting only a single atom
+  // inside matching parentheses. Arithmetic and computed operands are skipped.
+  function operand(tokens,index,step,editing){
+    const open=step===1?'(':')',close=step===1?')':'('
+    let i=index+step,depth=0
+    while(tokens[i]?.raw===open){i+=step;depth++}
+    const token=tokens[i]
+    if(!token)return
+    i+=step
+    while(depth--){
+      if(editing&&step===1&&!tokens[i])break
+      if(tokens[i]?.raw!==close)return
+      i+=step
+    }
+    if(!tokens[i]||[close,'&&','||'].includes(tokens[i].raw))return token
+  }
+  function* comparisons(value,editing=false){
+    const tokens=molangTokens(value)
+    if(!tokens)return
+    for(const [index,op] of tokens.entries()){
+      if(op.raw!=='=='&&op.raw!=='!=')continue
+      const left=operand(tokens,index,-1,editing),right=operand(tokens,index,1,editing)
+      if(!left||!right)continue
+      const [query,literal]=left.name?[left,right]:[right,left]
+      if(query.name!==half&&query.name!==sixteen)continue
+      const {raw,start}=literal
+      if(!/^(['"]).*\1$|^-?\d+(?:\.\d+)?$/.test(raw))continue
+      yield {name:query.name,raw,start}
+    }
+  }
+  function placementValues(doc,prefix,target,suffix='') {
+    if(typeof prefix!=='string'||typeof suffix!=='string'||prefix.length+suffix.length>=8192)return []
+    const match=Array.from(comparisons(prefix+'0'+suffix,true)).find(x=>x.start===prefix.length)
     if(!match)return []
-    const name=match[2],trait=placementFields.get(name)
+    const name=match.name,trait=placementFields.get(name)
     const traits=doc?.['minecraft:block']?.description?.traits
     const {version}=context(doc,{target})
     if(!version||!placementStates(traits,trait).includes(name)||object(traits?.[multi]))return []
@@ -261,9 +306,8 @@
         if(!expected||trait===expected||wrong.has(name))continue
         wrong.add(name)
         const path=tp.concat(trait,'enabled_states',i)
-        const fix=rules.placement&&!multiActive&&(name!==sixteen||rules.sixteenWay)&&fields.length===1&&
-          Object.keys(traits[trait]).length===1&&!own(traits,expected)?
-          {path:tp.concat(trait),rename:expected}:undefined
+        const fix=rules.placement&&!multiActive&&(name!==sixteen||rules.sixteenWay)?
+          {path:tp,enable:name,from:trait,trait:expected}:undefined
         issue('trait',path,name,name+tr(' is in the wrong placement trait.',' está en el rasgo de colocación equivocado.'),
           tr('Move this state to ','Mueve este estado a ')+expected+'.',url+expected.slice(10),fix,
           {[expected]:{enabled_states:[name]}})
@@ -310,24 +354,20 @@
       }
       const value=p?.condition,where=path.concat('condition')
       if(typeof value!=='string'||value.length>8192)continue
-      // Match complete, simple operands. Ignore arithmetic or computed values.
-      const literal=new RegExp(operand.source+String.raw`('([^']*)'|"([^"]*)"|-?\d+(?:\.\d+)?)(?=\s*(?:$|&&|\|\||\)))`,'gi')
-      for(const m of value.matchAll(literal)){
-        const name=m[2],raw=m[3],s=m[4]??m[5]
-        if(!placementFields.has(name))continue
+      for(const {name,raw,start} of comparisons(value)){
+        const s=/^['"]/.test(raw)?raw.slice(1,-1):undefined
         requireState(name,where)
         if(name===half&&(s==='top'||s==='bottom'))continue
         if(name===sixteen&&s===undefined&&Number.isInteger(+raw)&&+raw>=0&&+raw<16)continue
         const replacement=name===half?(s==='upper'?"'top'":s==='lower'?"'bottom'":null):
           /^(?:[0-9]|1[0-5])$/.test(s)?s:null
-        const start=m.index+m[0].length-raw.length
-        const fix=replacement?{path:where,value:value.slice(0,start)+replacement+value.slice(start+raw.length)}:null
+        const fix=replacement?{path:where,start,raw,replacement}:null
         issue('value',where,name,tr('Invalid placement value ','Valor de colocación no válido ')+raw.slice(0,72)+' · '+name,
           name===half?tr("Use 'top' or 'bottom' in quotes.","Usa 'top' o 'bottom' entre comillas."):
           tr('Use an integer from 0 to 15 without quotes.','Usa un entero de 0 a 15 sin comillas.'),
           name===half?url+'placement_position':versionURL,fix,
           {condition:"q.block_state('"+name+"') == "+(replacement??(name===half?"'top'":'0'))})
-        break
+        issues.at(-1).literalOffset=start
       }
     }
   }
@@ -783,5 +823,5 @@
       for (const [group,c] of Object.entries(body.component_groups)) visit(c,[root,'component_groups',group])
     return issues
   }
-  globalThis.SuperiorBedrock = Object.freeze({contract:Object.freeze(contract),context,compare,blockRules,placementValues,tagsFor,timerRange,inspect,translate:tr})
+  globalThis.SuperiorBedrock = Object.freeze({contract:Object.freeze(contract),context,compare,blockRules,placementValues,blockStateReferences,tagsFor,timerRange,inspect,translate:tr})
 })()

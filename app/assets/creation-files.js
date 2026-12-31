@@ -83,7 +83,7 @@ function output(kind,o){
   if(o.art){MobileArt.validate(o,kind);ArtFiles.apply(kind,options,data)}
   raw={['BP/'+kind+'s/'+o.slug+'.json']:data};
   if(kind==='block'&&o.visual?.slab)
-   raw['RP/models/blocks/sb_'+o.namespace+'_'+o.slug+'_slab.geo.json']=BedrockBasics.block.slabGeometry(options);
+   raw['RP/models/blocks/sb_'+o.namespace+'_'+o.slug+'_slab'+(o.visual.slabCopy?'_'+o.visual.slabCopy:'')+'.geo.json']=BedrockBasics.block.slabGeometry(options);
  }
  // Validate the generated document at its declared format before any preview
  // or write. Older cards must still reproduce their original file bytes.
@@ -134,6 +134,51 @@ function settingIssues(pr,settings){
  return issues;
 }
 const settingGuards=new WeakMap();
+// A card's generated model can be shared by other blocks. It is append-only:
+// restoration and undo can change the binding, never delete the shared file.
+const slabGuards=new WeakMap();
+function undoOps(ops){
+ const retained=slabGuards.get(ops)?.path;
+ return [...ops].reverse().filter(x=>x.path!==retained).map(x=>({path:x.path,before:x.after,after:x.before}));
+}
+function slabConflict(path){
+ const msg=globalThis.BlockVisual?.label('Model already in use. Keep the original or create a separate copy.')||'Model already in use.';
+ throw Object.assign(Error(msg+' · '+path),{slabConflict:path});
+}
+async function verifySlab(pr,guard){
+ const {path,id,prior,dir}=guard,fs=pr.fileSystem;
+ if(await read(fs,path)!==prior)fail(tr('Cambió ')+path+tr('. Vuelve a revisar los archivos.'));
+ if(prior!==null&&await pr.getFileTab(await fs.getFileHandle(path)))
+  fail(tr('Guarda y cierra la pestaña ')+path+tr(' antes de seguir.'));
+ // The display inventory is progressive and coalesces repeated identifiers.
+ // Recheck the actual destination and aliases on both review and commit.
+ if(!await fs.directoryExists(dir))return;
+ let count=0;
+ async function walk(folder){
+  for(const h of await fs.readdir(folder,{withFileTypes:true})){
+   const other=folder+'/'+h.name;
+   if(++count%48===0)await new Promise(resolve=>setTimeout(resolve,0));
+   if(h.kind==='directory'){await walk(other);continue}
+   if(other===path||!/\.jsonc?$/i.test(h.name))continue;
+   if(other.toLowerCase()===path.toLowerCase())slabConflict(other);
+   const file=await h.getFile();
+   if(file.size>16*1024*1024)fail(tr('El archivo ')+other+tr(' es demasiado grande para editarlo aquí.'));
+   const text=await file.text();
+   if(!text.includes(id)&&!text.includes('\\u'))continue;
+   let data;
+   try{data=JSON.parse(text)}catch{
+    const parsed=(await import('./quality-core.js')).parse(text);
+    if(parsed.errors.length)slabConflict(other);
+    data=parsed.doc;
+   }
+   const models=data?.['minecraft:geometry'];
+   if(Object.prototype.hasOwnProperty.call(data||{},id)||Array.isArray(models)&&models.some(g=>g?.description?.identifier===id))
+    slabConflict(other);
+  }
+ }
+ await walk(dir);
+}
+
 function validateBindings(pr,m,flow){
  const rules=globalThis.PackRules;
  const settings=packControls(m);
@@ -228,8 +273,10 @@ async function plan(pr,kind,o,old,inventory){
   if(kind==='block'&&key.startsWith('RP/')){
    // An exported model may be referenced by another block. Never remove or
    // replace its bytes on a card edit. A previous identical copy can be reused.
-   if(after===null||before===after)continue;
-   if(before!==null)fail(tr('Ya existe ')+path+tr('. Cambia el nombre o el ID para conservarlo.'));
+   if(after===null)continue;
+   if(before!==null&&before!==after)slabConflict(path);
+   slabGuards.set(ops,{path,id:BedrockBasics.block.slabId(id,o.visual.slabCopy),prior:before,dir:paths.RP+'/models/blocks'});
+   if(before===after)continue;
   }
   if(kind==='block'&&old&&before!==expected&&before&&expected&&after){
    // Custom parameters and permutation components live in the source file.
@@ -293,6 +340,7 @@ async function plan(pr,kind,o,old,inventory){
  return {ops,mainPath,id,unverified,activate:ops.some(x=>x.path.endsWith('/manifest.json'))};
 }
 async function verify(pr,ops){
+ if(slabGuards.has(ops))await verifySlab(pr,slabGuards.get(ops));
  if(settingGuards.has(ops)){
   const path=root(pr,'BP')+'/manifest.json';
   if(await pr.getFileTab(await pr.fileSystem.getFileHandle(path)))fail(tr('Guarda y cierra la pestaña ')+path+tr(' antes de seguir.'));
@@ -395,5 +443,5 @@ async function matchesCard(path,text,o){
  }catch{return false}
 }
 function guardManifest(ops,bp){settingGuards.set(ops,JSON.stringify(bp))}
-globalThis.CreationFiles={read,guardManifest,matchesCard,requireStableRotation,backupCards,cardsName,recover,target,blockTarget,root,slug,valid,quick,restore,entryPoint,settings,settingIssues,plan,commit,records,remember};
+globalThis.CreationFiles={read,undoOps,guardManifest,matchesCard,requireStableRotation,backupCards,cardsName,recover,target,blockTarget,root,slug,valid,quick,restore,entryPoint,settings,settingIssues,plan,commit,records,remember};
 })();

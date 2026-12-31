@@ -31,13 +31,14 @@ export function parse(text){
    parent.value[k]=value;
   }else doc=value;
   const loc={start:offset,end:offset+length,line:line+1,column:column+1};
+  if(parent?.property!==undefined)loc.property=parent.property;
   spans.set(key(path),loc);
   if(typeof value==='object'&&value)stack.push({value,path,loc});
  }
  function end(offset,length){if(stack.length)stack.pop().loc.end=offset+length}
  visit(text.replace(/^\uFEFF/,' '),{
   onArrayBegin:(...args)=>start([],...args),onObjectBegin:(...args)=>start(Object.create(null),...args),
-  onObjectProperty:name=>{if(stack.length)stack.at(-1).name=name},
+  onObjectProperty:(name,property)=>{if(stack.length)Object.assign(stack.at(-1),{name,property})},
   onLiteralValue:start,onObjectEnd:end,onArrayEnd:end,onComment:(a,b)=>comments.push([a,a+b]),
   onError:(n,offset,size,line,column)=>errors.push({code:'json',line:line+1,column:column+1,component:'JSONC '+n})
  },{allowTrailingComma:true});
@@ -47,49 +48,48 @@ export function parse(text){
 // edits and rerun the parser before returning a candidate to the transaction journal.
 // Project Diagnostics proposes a local change. It never rewrites an imported
 // block or enables an experiment. Keep sibling fields and JSONC comments.
-function placementEdit(text,parsed,fix){
- const {path,enable,trait,rename,remove}=fix;
- const value=path.reduce((v,k)=>v?.[k],parsed.doc);
- if(enable){
-  const field={[trait]:{enabled_states:[enable]}};
-  if(value===undefined)return insert(text,parsed,path.slice(0,-1),{traits:field});
-  if(!obj(value))return;
-  if(!Object.hasOwn(value,trait))return insert(text,parsed,path,field);
-  const statePath=path.concat(trait,'enabled_states'),arr=value[trait]?.enabled_states;
-  if(arr===undefined)return insert(text,parsed,path.concat(trait),field[trait]);
-  const loc=parsed.spans.get(key(statePath));
-  if(!loc||!Array.isArray(arr)||arr.includes(enable)||arr.some(v=>typeof v!=='string'))return;
-  const start=loc.start+1,after=JSON.stringify(enable)+(arr.length?', ':'');
-  return {start,end:start,old:'',after,path:statePath,source:text};
+// A Molang offset counts decoded characters. Translate it back into the
+// original JSON string, including escaped quotes and Unicode escapes.
+function stringOffset(text,loc,index){
+ let i=loc.start+1;
+ for(let n=0;n<index;n++){
+  if(i>=loc.end-1)throw Error('changed');
+  i+=text[i]!=='\\'?1:text[i+1]==='u'?6:2;
  }
- const loc=parsed.spans.get(key(path)),parent=path.slice(0,-1);
- if(!loc)return;
- const segment=text.slice(parsed.spans.get(key(parent)).start,loc.start);
- const token=JSON.stringify(path.at(-1)),idx=segment.lastIndexOf(token);
- if(idx<0||!/^\s*:\s*$/.test(segment.slice(idx+token.length)))return;
- let start=loc.start-segment.length+idx,end=start+token.length,after='';
- if(rename){
-  const container=parent.reduce((v,k)=>v?.[k],parsed.doc);
-  if(!obj(container)||Object.hasOwn(container,rename))return;
-  after=JSON.stringify(rename);
- }else if(remove){
-  end=loc.end;
-  const comma=/^\s*,/.exec(text.slice(end));
-  if(comma)end+=comma[0].length;
-  else {
-   const previous=/,\s*$/.exec(text.slice(0,start));
-   if(!previous)return;
-   start=previous.index;
-  }
- }else return;
- if(parsed.comments.some(([x,y])=>x<end&&y>start))return;
+ return i;
+}
+function removeProperty(text,parsed,path,keepComments=false){
+ const loc=parsed.spans.get(key(path));
+ if(loc?.property===undefined)return;
+ let start=loc.property,end=loc.end;
+ const comma=/^(?:\s|\/\*[\s\S]*?\*\/|\/\/[^\r\n]*)*,/.exec(text.slice(end));
+ if(comma)end+=comma[0].length;
+ else {
+  // The preceding sibling may have a trailing comment before the comma.
+  const parent=path.slice(0,-1),container=parent.reduce((v,k)=>v?.[k],parsed.doc);
+  const prev=Object.keys(container).map(k=>parsed.spans.get(key(parent.concat(k))).end)
+   .filter(n=>n<start).sort((a,b)=>b-a)[0];
+  if(prev===undefined)return;
+  const separator=/^(?:\s|\/\*[\s\S]*?\*\/|\/\/[^\r\n]*)*,/.exec(text.slice(prev,start));
+  if(!separator)return;
+  start=prev+separator[0].length-1;
+ }
+ const comments=parsed.comments.filter(([x,y])=>x<end&&y>start);
+ if(comments.length&&!keepComments)return;
+ const line=text.includes('\r\n')?'\r\n':'\n';
+ const after=comments.map(([a,b])=>text.slice(a,b)+(text[a+1]==='/'?line:' ')).join('');
  return {start,end,old:text.slice(start,end),after,path,source:text};
 }
 function editFor(text,parsed,fix){
  if(!fix||parsed.errors.length)return;
- if(fix.enable||fix.rename||fix.remove)return placementEdit(text,parsed,fix);
+ if(fix.enable)return {placement:fix,source:text};
+ if(fix.remove)return removeProperty(text,parsed,fix.path);
  const loc=parsed.spans.get(key(fix.path));
  if(!loc)return;
+ if(fix.replacement){
+  const start=stringOffset(text,loc,fix.start),end=stringOffset(text,loc,fix.start+fix.raw.length);
+  return {start,end,old:text.slice(start,end),after:fix.replacement,path:fix.path,source:text};
+ }
  const {start,end}=loc,old=text.slice(start,end);
  let after=fix.path.at(-1)==='ambient_occlusion'&&fix.value===1?'1.0':JSON.stringify(fix.value);
  const inner=parsed.spans.get(key([...fix.path,'tags']));
@@ -121,22 +121,142 @@ function insert(text,parsed,path,fields){
  const after=prefix+additions.join(','+prefix)+(nonempty?',':pretty&&!text.slice(start,loc.end-1).includes('\n')?line+parent:'');
  return {start,end:start,old:'',after,path,source:text};
 }
-export function plan(files,selected){
+function replaceSpans(text,edits,start=0,end=text.length){
+ let last=end;
+ const parts=[];
+ for(const e of edits.sort((a,b)=>b.start-a.start)){
+  if(e.start<start||e.end>last||e.start===last||text.slice(e.start,e.end)!==e.old)throw Error('changed');
+  parts.push(text.slice(e.end,last),e.after);
+  last=e.start;
+ }
+ parts.push(text.slice(start,last));
+ return parts.reverse().join('');
+}
+// Resolve selected moves and additions by destination before touching offsets.
+// Keep every other property, comment and unaffected source token verbatim.
+function placementEdit(text,parsed,fixes){
+ const path=fixes[0].path,traits=path.reduce((v,k)=>v?.[k],parsed.doc);
+ if(traits!==undefined&&!obj(traits))throw Error('conflict');
+ const groups=new Map(),edits=[],fields={};
+ function group(name){
+  if(!groups.has(name)){
+   const value=traits?.[name],states=value?.enabled_states;
+   if(value!==undefined&&!obj(value)||states!==undefined&&
+      (!Array.isArray(states)||states.some(s=>typeof s!=='string')))throw Error('conflict');
+   groups.set(name,{value,states,drop:new Set(),add:new Set()});
+  }
+  return groups.get(name);
+ }
+ for(const {enable,trait,from} of fixes){
+  const {add}=group(trait);
+  if(add.has(enable))throw Error('changed');
+  add.add(enable);
+  if(from)group(from).drop.add(enable);
+ }
+ const span=(start,end,after)=>edits.push({start,end,old:text.slice(start,end),after});
+ for(const group of groups.values()){
+  group.next=(group.states||[]).filter(s=>!group.drop.has(s));
+  for(const state of [...group.add].sort())if(!group.next.includes(state))group.next.push(state);
+ }
+ for(const [name,group] of groups){
+  if(group.next.length)continue;
+  // Removing an offset or an unknown field would discard user data.
+  if(!group.value||Object.keys(group.value).length!==1)throw Error('conflict');
+  const target=fixes.find(f=>f.from===name).trait,traitPath=path.concat(name);
+  if(!traits[target]){
+   // Reuse this object's spans for the new trait, including its final states.
+   const loc=parsed.spans.get(key(traitPath));
+   const token=/^"(?:[^"\\]|\\.)*"/.exec(text.slice(loc.property))?.[0];
+   if(!token)throw Error('conflict');
+   span(loc.property,loc.property+token.length,JSON.stringify(target));
+   group.next=groups.get(target).next;
+   groups.delete(target);
+  }else{
+   const remove=removeProperty(text,parsed,traitPath,true);
+   if(!remove)throw Error('conflict');
+   edits.push(remove);
+   groups.delete(name);
+  }
+ }
+ for(const name of [...groups.keys()].sort()){
+  const {value,states,next}=groups.get(name);
+  const traitPath=path.concat(name),arrayPath=traitPath.concat('enabled_states');
+  if(!value){
+   fields[name]={enabled_states:next};
+  }else if(!states){
+   edits.push(insert(text,parsed,traitPath,{enabled_states:next}));
+  }else{
+   // Keep comments and separators in place, even when a state is moved.
+   const loc=parsed.spans.get(key(arrayPath));
+   for(let i=0;i<states.length;i++){
+    const slot=parsed.spans.get(key(arrayPath.concat(i)));
+    if(i<next.length){
+     if(states[i]!==next[i])span(slot.start,slot.end,JSON.stringify(next[i]));
+    }else{
+     const previous=parsed.spans.get(key(arrayPath.concat(i-1)));
+     const comma=text.slice(previous.end,slot.start).replace(/\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/g,s=>' '.repeat(s.length)).indexOf(',');
+     if(comma<0)throw Error('conflict');
+     span(previous.end+comma,previous.end+comma+1,'');
+     span(slot.start,slot.end,'');
+    }
+   }
+   if(next.length>states.length){
+    const at=states.length?parsed.spans.get(key(arrayPath.concat(states.length-1))).end:loc.start+1;
+    span(at,at,(states.length?', ':'')+next.slice(states.length).map(v=>JSON.stringify(v)).join(', '));
+   }
+  }
+ }
+ if(!traits)return insert(text,parsed,path.slice(0,-1),{traits:fields});
+ if(Object.keys(fields).length)edits.push(insert(text,parsed,path,fields));
+ const {start,end}=parsed.spans.get(key(path));
+ return {start,end,path,old:text.slice(start,end),after:replaceSpans(text,edits,start,end)};
+}
+// Subtract selected repairs from the pre-existing error multiset. A repeated
+// or new error fails the entire proposal. Unrelated prior findings may remain.
+function validate(before,after,items){
+ const id=x=>key([x.code,x.component,x.code==='block.placement.trait'?null:x.keys||x.path,
+  x.code==='block.placement.value'?x.message:null]);
+ const counts=new Map();
+ for(const issue of SuperiorBedrock.inspect(before)){
+  if(issue.severity==='error')counts.set(id(issue),(counts.get(id(issue))||0)+1);
+ }
+ for(const row of items)if(row.severity==='error')counts.set(id(row),(counts.get(id(row))||0)-1);
+ for(const row of SuperiorBedrock.inspect(after)){
+  if(row.severity!=='error')continue;
+  const k=id(row),left=counts.get(k)||0;
+  if(left<=0)throw Error('conflict');
+  counts.set(k,left-1);
+ }
+}
+export function plan(files,selected,preview){
  const out=new Map();
  for(const item of selected){
   if(!item.edit)continue;
   if(!out.has(item.path))out.set(item.path,[]);
-  out.get(item.path).push(item.edit);
+  out.get(item.path).push(item);
  }
- return [...out].map(([path,edits])=>{
-  const source=files.get(path);
-  let text=source,last=text.length;
-  for(const e of edits.sort((a,b)=>b.start-a.start)){
-   if((e.source!==undefined&&e.source!==source)||e.end>last||e.start===last||text.slice(e.start,e.end)!==e.old)throw Error('changed');
-   text=text.slice(0,e.start)+e.after+text.slice(e.end);last=e.start;
+ return [...out].map(([path,items])=>{
+  try{
+   const source=files.get(path),fixes=[],edits=[];
+   for(const {edit} of items){
+    if(typeof source!=='string'||edit.source!==undefined&&edit.source!==source)throw Error('changed');
+    if(edit.placement)fixes.push(edit.placement);
+    else edits.push(edit);
+   }
+   // Card editors also use the byte-span writer. They validate their own
+   // final documents, including state references and combination limits.
+   const before=fixes.length||items.some(row=>row.code)?parse(source):null;
+   if(before?.errors.length)throw Error('invalid');
+   if(fixes.length)edits.push(placementEdit(source,before,fixes));
+   const text=replaceSpans(source,edits),after=parse(text);
+   if(after.errors.length)throw Error('invalid');
+   if(before)validate(before.doc,after.doc,items);
+   preview?.(path,edits.reverse());
+   return {path,text};
+  }catch(error){
+   error.path=path;
+   throw error;
   }
-  if(parse(text).errors.length)throw Error('invalid');
-  return {path,text};
  });
 }
 function abort(signal){if(signal?.aborted)throw new DOMException('Cancelled','AbortError')}
@@ -550,22 +670,12 @@ export async function analyze(ctx,{signal,progress=()=>{},target='',cache=new Ma
    if(cache.has(path)&&generation.length<65536&&issues.length+schema.length+notes.length+tokens.size+links.length+reports.length<=16)
     localChecks.set(parsed,local);
   }
-  const placementEdits=new Map();
   for(const issue of local.issues){
    const {path:keys,fix,...fields}=issue;
    const item=report(issue.code,issue.severity,keys,issue.component,issue.message,null,{...fields,edit:(!target||version(target)&&number(target)<=number(high))&&editFor(text,parsed,fix),requiresFormat:migration});
-   if(issue.code.startsWith('block.placement.')&&item.edit){
-    // Two declarations at the same insertion point must be reviewed together.
-    const e=item.edit,prior=placementEdits.get(e.start);
-    if(prior&&fix.enable&&e.end===e.start){
-     const both=Object.assign({},...placementEdits.get(e.start).map(i=>i.declaration),
-       {[fix.trait]:{enabled_states:[fix.enable]}});
-     const inside=fix.path.reduce((v,k)=>v?.[k],doc);
-     prior[0].item.edit=inside===undefined?insert(text,parsed,fix.path.slice(0,-1),{traits:both}):
-       insert(text,parsed,fix.path,both);
-     prior[0].item.solution+=' '+item.solution;
-     item.edit=null;
-    }else placementEdits.set(e.start,[{item,declaration:{[fix.trait]:{enabled_states:[fix.enable]}}}]);
+   if(issue.literalOffset!==undefined){
+    const loc=spans.get(key(keys));
+    item.column+=stringOffset(text,loc,issue.literalOffset)-loc.start;
    }
    if(issue.code==='block.pair')await complete(item,keys.slice(0,-1));
   }

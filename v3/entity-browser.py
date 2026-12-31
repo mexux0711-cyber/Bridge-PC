@@ -47,7 +47,7 @@ def unpack(data):
 
 
 @contextmanager
-def session(browser, source, pc, out, step, *, cancel_confirms=()):
+def session(browser, source, pc, out, step, *, cancel_confirms=(), accept_confirms=()):
     """Serve real editor assets at the matching platform origin, without a server."""
     site = 'https://bridgepc.example/' if pc else transfer9.SITE
     archive = ZipFile(source) if source.is_file() else None
@@ -76,10 +76,11 @@ def session(browser, source, pc, out, step, *, cancel_confirms=()):
     # the export settings match. Native handles are tested separately.
     p.add_init_script('Object.defineProperty(window,"showDirectoryPicker",{value:undefined,configurable:true,writable:true})')
     p.on('pageerror', lambda e: errors.append(str(e)))
-    expected = list(cancel_confirms)
+    expected = [(msg, False) for msg in cancel_confirms] + [(msg, True) for msg in accept_confirms]
     def dismiss(dialog):
-        if expected and dialog.type == 'confirm' and dialog.message == expected[0]:
-            expected.pop(0)
+        if expected and dialog.type == 'confirm' and dialog.message == expected[0][0]:
+            if expected.pop(0)[1]:
+                return dialog.accept()
         else:
             alerts.append(dialog.message)
         dialog.dismiss()
@@ -251,7 +252,9 @@ def export(page, pc, ext):
         return transfer9.export(page, label, ext)['buffer']
     # Chromium receives desktop downloads. Refuse to bypass failed preflight checks.
     received = []
-    page.on('download', received.append)
+    def handle_download(download):
+        received.append(download)
+    page.on('download', handle_download)
     try:
         transfer9.tap(box, label)
         review = page.locator('[data-block-review] dialog[open]')
@@ -267,7 +270,7 @@ def export(page, pc, ext):
         assert result.suggested_filename.endswith(ext) and result.failure() is None
         return result.path().read_bytes()
     finally:
-        page.remove_listener('download', received.append)
+        page.remove_listener('download', handle_download)
 
 
 def inspect(backup, addon, width, pixels):

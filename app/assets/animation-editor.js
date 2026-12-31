@@ -166,7 +166,7 @@ export function mount(ctx){
  const resetKey=btn(reset,t('Reset channel','Restaurar canal'),'reset',()=>changeValue(K.base(s.channel)));
  const resetPose=btn(reset,t('Reset pose','Restaurar pose'),'reset-pose',()=>{
   let data=s.clip;
-  for(const ch of K.channels)if(K.canWrite(K.track(data,s.bone,ch),s.time,s.side))data=K.key(data,s.bone,ch,s.time,K.base(ch),s.side);
+  for(const ch of K.channels)if(K.canWrite(K.track(data,s.bone,ch),s.time,s.side))data=K.key(data,s.bone,ch,s.time,K.base(ch),s.side,line.phase());
   if(leaveTemp())apply(data);
  });
  const settings=el(props,'section','','ak-settings');
@@ -264,16 +264,16 @@ export function mount(ctx){
  }
  function choose(bone,channel,point,multi=false){
   if(point&&!K.same(point.time,s.time)&&!leaveTemp())return;
-  line.resetFrames();
   s.picked=true;s.running=false;s.bone=nameFor(bone);s.channel=channel;s.side=findTemp()?.side??'post';
   if(point){s.time=point.time;selectPoint(point,multi)}else s.selected.clear();
+  line.resetFrames(point&&K.frameFor(stateTrack(),point.time));
   dlg.classList.remove('ak-tree','ak-fold');failed=false;refresh();
  }
  function seek(time,follow=true,frame=false){
   if(!Number.isFinite(time)||!leaveTemp()){line.positionCursor();return}
-  if(!frame)line.resetFrames();
   s.time=Math.max(0,Math.min(s.length,time));s.running=false;s.side='post';s.selected.clear();
   const k=current();
+  if(!frame)line.resetFrames(K.frameFor(stateTrack(),s.time));
   if(k)selectPoint({bone:s.bone,channel:s.channel,time:k.time});
   scene();line.positionCursor(follow);line.highlight();updateValues();failed=false;
   return true;
@@ -283,23 +283,25 @@ export function mount(ctx){
   status(t('Save or discard the temporary pose first.','Guarda o descarta la pose temporal primero.'),true);
   dlg.classList.remove('ak-tree','ak-fold','ak-max');pending.scrollIntoView({block:'nearest'});return false;
  }
- function revision(){return {clip:s.clip,bone:s.bone,channel:s.channel,time:s.time,side:s.side,loop:s.loop}}
- function apply(data,selection=[],time=s.time){
+ function revision(){return {clip:s.clip,bone:s.bone,channel:s.channel,time:s.time,side:s.side,loop:s.loop,
+  frame:line.phase(),selected:s.selected}}
+ function apply(data,selection=[],time=s.time,frame){
   if(data===s.clip)return;
-  if(time!==s.time||data.animation_length!==s.clip.animation_length)line.resetFrames();
   undo.push(revision());if(undo.length>48)undo.shift();redo.length=0;
+  if(frame||time!==s.time||data.animation_length!==s.clip.animation_length)line.resetFrames(frame);
   s.clip=data;s.running=false;s.time=time;s.selected=new Map(selection.map(p=>[K.tag(p),p]));
   failed=false;schedule();refresh();
  }
  function history(from,to){
   if(!from.length||!leaveTemp())return;
-  line.resetFrames();
-  to.push(revision());Object.assign(s,from.pop());s.selected.clear();s.running=false;
+  to.push(revision());
+  const {frame,...state}=from.pop();
+  Object.assign(s,state);line.resetFrames(frame);s.running=false;
   failed=false;schedule();refresh();
  }
  function writeOne(v){
   const pending=findTemp();
-  const data=K.key(s.clip,s.bone,s.channel,s.time,v,pending?.side??s.side);
+  const data=K.key(s.clip,s.bone,s.channel,s.time,v,pending?.side??s.side,line.phase());
   s.temporary=s.temporary.filter(p=>p!==pending);
   const stamp=K.at(K.track(data,s.bone,s.channel),s.time).time;
   apply(data,[{bone:s.bone,channel:s.channel,time:stamp}]);
@@ -315,7 +317,7 @@ export function mount(ctx){
  }
  function savePose(){
   let data=s.clip;
-  for(const p of s.temporary)data=K.key(data,p.bone,p.channel,s.time,p.value,p.side);
+  for(const p of s.temporary)data=K.key(data,p.bone,p.channel,s.time,p.value,p.side,line.phase());
   s.temporary=[];apply(data);
  }
  function setAxis(i,text){
@@ -366,15 +368,23 @@ export function mount(ctx){
    if(!confirm(t('Replace occupied keys?','¿Reemplazar las claves ocupadas?')+' ('+result.collisions.length+')\n'+changes))return;
    result=K.transfer(s.clip,remove,items,s.length,true);
   }
-  line.resetFrames();
-  apply(result.clip,items,anchor??items[0]?.time??s.time);
+  const time=anchor??items[0]?.time??s.time;
+  apply(result.clip,items,time,items.find(p=>p.time===time)?.frame);
  }
- function move(point,destination){
+ function selectedKeys(points){
+  const source=K.read(s.clip,points),frame=line.phase();
+  if(frame)for(const p of source)if(p.time===s.time)p.frame=frame;
+  return source;
+ }
+ function move(point,destination,frames){
   attempt(()=>{
    if(!leaveTemp())return;
-   const pts=s.selected.has(K.tag(point))?[...s.selected.values()]:[point];
-   const source=K.read(s.clip,pts);
-   paste(pts,source.map(p=>({...p,time:K.translate(p.time,point.time,destination,s.fps)})),destination);
+   const selected=s.selected.get(K.tag(point));
+   const pts=selected?[...s.selected.values()]:[point];
+   const source=selectedKeys(pts),anchor=selected?pts.indexOf(selected):0;
+   const items=frames===undefined?K.relocate(source,source[anchor],{time:destination},s.fps):
+    source.map(p=>K.shiftFrame(p,frames,s.fps));
+   paste(pts,items,items[anchor].time);
   });
  }
  function command(id,v){
@@ -399,13 +409,14 @@ export function mount(ctx){
    }
    if(id==='paste'){
     if(!clipboard.length)return status(t('Copy keys first.','Primero copia claves.'),true);
-    const start=Math.min(...clipboard.map(x=>x.time));
-    paste([],clipboard.map(p=>({...p,time:K.translate(p.time,start,s.time,s.fps)})),s.time);return;
+    const anchor=clipboard.reduce((a,p)=>p.time<a.time?p:a);
+    const frame=line.phase();
+    paste([],K.relocate(clipboard,anchor,{time:s.time,frame},s.fps||frame?.fps),s.time);return;
    }
    if(!points.length)return status(t('Select a diamond first.','Selecciona primero un rombo.'),true);
-   const source=K.read(s.clip,points);
+   const source=selectedKeys(points);
    if(id==='copy'){clipboard=source;status(t('Copied','Copiadas')+' · '+points.length)}
-   if(id==='duplicate')paste([],source.map(p=>({...p,time:K.frameTime(p.time,1,s.fps||20)})));
+   if(id==='duplicate')paste([],source.map(p=>K.shiftFrame(p,1,s.fps||20)));
    if(id==='delete')paste(points,[]);
   });
  }

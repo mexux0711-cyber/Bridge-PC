@@ -78,14 +78,29 @@ function contains(poly,x,y){
 const B=BedrockBasics.block;
 const slab=mesh(B.slabGeometry({id:'sb:preview',visual:{slab:true}})['minecraft:geometry'][0]);
 function state(o,choices={}){
- const v=o.visual||{},ways=B.orientation(v),turn=ways&&v.rotateModel!==false;
- let light=o.light,rotation=v.rotation||0,texture='';
+ const v=o.visual||{},ways=B.orientation(v);
+ let turn=ways&&v.rotateModel!==false,light=o.light,rotation=v.rotation||0,texture='',lift=v.lift||0;
+ const overrides={};
+ const matches=p=>String(choices[p.state])===p.value;
  const cardinal=-90*Math.max(0,B.directions.slice(0,4).indexOf(choices['minecraft:cardinal_direction']));
  if(turn&&ways===4&&!v.visualOnly)rotation+=cardinal;
- for(const p of v.permutations||[])if(String(choices[p.state])===p.value){
-  light=p.light??light;rotation=p.rotation??rotation;texture=p.texture||texture;
+ for(const p of v.permutations||[])if(p.terms?p.terms.every(matches):matches(p)){
+  light=p.light??light;
+  rotation=p.rotation??rotation;
+  lift=p.lift??lift;
+  if(p.faces){
+   overrides.faces=p.faces;
+   overrides.render_method=p.render_method||'opaque';
+   texture=p.texture;
+  }else if(p.texture)texture=p.texture;
+  if(p.geometry){
+   // A replacement geometry does not inherit a root-only visual link.
+   overrides.geometry=p.geometry;
+   turn=false;
+  }
  }
- const result={light,rotation,texture};
+ const result={light,rotation,texture,...overrides};
+ if(lift)result.lift=lift;
  if(turn&&ways===4&&v.visualOnly){
   result.boxRotation=rotation;
   result.rotation+=cardinal;
@@ -164,11 +179,11 @@ function open({canvas,o,select,assets,notice}){
   ctx.fillStyle=bg?'#e5e5e5':'#202125';ctx.fillRect(0,0,w,h);
   ctx.fillStyle=bg?'#c1c1c1':'#414246';
   for(let x=w/2%20;x<w;x+=20)for(let y=h/2%20;y<h;y+=20)ctx.fillRect(x,y,1.5,1.5);
-  const v=o.visual||{},variant=state(o,choices),method=v.render_method||'opaque';
+  const v=o.visual||{},variant=state(o,choices),method=variant.render_method||v.render_method||'opaque';
   const transparent=method==='blend'||method==='alpha_test';
   if(o.art!==art){art=o.art;artCanvas=art?MobileArt.canvasFor(art):null}
-  const custom=v.slab||v.geometry&&v.geometry!==B.full;
-  const next=v.slab?slab:custom?assets.geometry.get(v.geometry):null;
+  const id=variant.geometry||v.geometry,custom=v.slab||id&&id!==B.full;
+  const next=v.slab?slab:custom?assets.geometry.get(id):null;
   if(next!==model){model=next;geometry=next===slab?slab:next?mesh(next):full}
   const missing=custom&&(!next||!geometry.length);
   const unit=Math.min(w,h)*scale/34;
@@ -192,8 +207,9 @@ function open({canvas,o,select,assets,notice}){
   let swatches=false;
   const needed=new Set();
   for(const {dir,key,p,uv} of hits){
-   const row=variant.texture?{}:(v.faces?.[key]||v.faces?.['*']||{});
-   const id=variant.texture||row.texture||v.texture||o.texture;
+   const slots=variant.faces||(variant.texture?null:v.faces);
+   const row=slots?.[key]||slots?.['*']||{};
+   const id=row.texture||variant.texture||v.texture||o.texture;
    const base=!variant.texture&&(!row.texture||key==='*')&&o.art;
    if(!base)needed.add(id);
    const bitmap=base?artCanvas:image(id),color=BedrockBasics.block.textures.find(t=>t.id===id)?.color||'#8b94a1';
@@ -243,7 +259,7 @@ function open({canvas,o,select,assets,notice}){
    ctx.fillStyle='#ff4455';ctx.fill();ctx.strokeStyle='#fff';ctx.stroke();
    ctx.restore();
   }
-  notice(!!missing,swatches,!!model&&geometry.length>=1536);
+  notice(!!missing,swatches,!!model&&geometry.length>=1536,variant);
  }
  const resize=new ResizeObserver(request);resize.observe(canvas);request();
  return {

@@ -5,7 +5,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
 qa=runpy.run_path('v3/entity-browser.py')
-out=Path('build/qa201/workshop')
+out=Path('build/qa202/workshop')
 out.mkdir(parents=True,exist_ok=True)
 HALF='minecraft:vertical_half'
 TURN='minecraft:sixteen_way_rotation'
@@ -130,6 +130,13 @@ def external(p,pc,label):
       b.description.states={'sbrot:color':['a','b']}
       b.components['sbrot:bell']={settings:[1,2,false]}
       b.components['minecraft:geometry'].bone_visibility={arm:true}
+      b.components['minecraft:material_instances']['*'].texture='obsidian'
+      b.components['minecraft:light_emission']=5
+      const top=b.permutations.find(p=>p.components['minecraft:light_emission']===15)
+      top.components['minecraft:material_instances']={'*':{texture:'gold_block',render_method:'opaque'}}
+      const four="query.block_state('minecraft:sixteen_way_rotation') == 4"
+      b.permutations.push({condition:four,components:{'minecraft:transformation':{rotation:[0,90,0]}}})
+      b.permutations.push({condition:top.condition+' && '+four,components:{'minecraft:light_emission':12}})
       b.permutations.push({condition:"q.block_state('sbrot:color') == 'b'",components:{'minecraft:light_dampening':5}})
       const text=JSON.stringify(src,null,2).replace('"sbrot:bell"', '/* hand */ "sbrot:bell"').replaceAll('\\n','\\r\\n')+'\\r\\n'
       await fs.getDirectoryHandle('BP/blocks/examples',{create:true})
@@ -137,11 +144,36 @@ def external(p,pc,label):
     }""",EXTERNAL)
     w.locator('[data-placement-files]').click()
     w.locator('[data-block-path="'+EXTERNAL+'"]').click()
+    preview=w.locator('[data-source-preview]')
+    turn=w.locator(f'[data-source-test="{TURN}"]')
+    half=w.locator(f'[data-source-test="{HALF}"]')
+    expect(w.locator('[data-combinations]')).to_have_attribute('data-combinations','384')
+    expect(w.locator('[data-source-limitation]')).to_contain_text('minecraft:geometry')
+    # Read the active canvas preview label after each real selection. The
+    # detached view adds the visual turn to the last physical transformation.
+    for angle,side,texture,level,degrees in [
+        ('0','bottom','obsidian',5,180),('0','top','gold_block',15,180),
+        ('3','top','gold_block',15,112.5),('4','top','gold_block',12,180),
+        ('4','bottom','obsidian',5,180)]:
+        turn.select_option(angle)
+        half.select_option(side)
+        expect(preview).to_have_text(re.compile(rf'^{texture} · .+ {level} · .+ {re.escape(str(degrees))}°$'))
+        if angle=='4' and side=='top':
+            preview.evaluate("node=>node.scrollIntoView({block:'center'})")
+            assert w.locator('dialog').evaluate('d=>d.scrollWidth<=d.clientWidth+2')
+            qa['capture'](p,out,label+'-source-preview')
+    assert read(p,EXTERNAL)==original
+    print(label,'checked imported obsidian, gold, light and composed rotation with partial preview notice',flush=True)
     off=w.locator('[data-source-placement="offset"]')
     off.select_option('270')
     w.locator('[data-source-placement="verticalHalf"]').uncheck()
     w.locator('[data-source-review]').click()
+    issue=w.locator('section .warning').filter(has_text='permutations[0].condition')
+    expect(issue).to_contain_text(EXTERNAL)
+    expect(issue).to_contain_text(HALF)
     assert not w.locator('[data-source-save]').count()
+    click(w,'Cancel','Cancelar',pc)
+    expect(issue).to_have_count(0)
     assert read(p,EXTERNAL)==original
     w.locator('[data-source-placement="verticalHalf"]').check()
     w.locator('[data-source-light]').first.fill('11')
@@ -159,7 +191,10 @@ def external(p,pc,label):
     assert read(p,EXTERNAL)==expected
     w.locator('main button.block').first.click()
     expect(off).to_have_value('270')
-    print(label,'verified JSONC, custom fields, state dependency guard, undo and reopen',flush=True)
+    turn.select_option('0')
+    half.select_option('top')
+    expect(preview).to_have_text(re.compile(r'^gold_block · .+ 11 · .+ 180°$'))
+    print(label,'verified JSONC, custom fields, state dependency guard, cancel, undo and reopen',flush=True)
     return exported(p,pc)
 def main():
     sources=list(map(Path,sys.argv[1:3]))

@@ -58,7 +58,8 @@ def verify(archive,prefix):
         require(b'superiorCodeRescue.persist' in main.read_bytes(),'Missing guarded Monaco save')
         subprocess.run(['node','quality/write-queue.cjs',main],check=True,timeout=60)
         subprocess.run(['node','quality/live-test.cjs',temp],check=True,timeout=60)
-        for test in ['quality/custom-support.mjs','quality/custom-ast-test.mjs','quality/custom-block-test.mjs','quality/custom-dist.mjs','quality/custom-guide-test.mjs',
+        for test in ['diagnostic_20_1.mjs','matrix.mjs','quality/placement-repair.mjs','quality/slab-reuse.mjs',
+                     'quality/custom-support.mjs','quality/custom-ast-test.mjs','quality/custom-block-test.mjs','quality/custom-dist.mjs','quality/custom-guide-test.mjs',
                      'quality/placement-source.mjs','quality/block-review.mjs','quality/block-rules.mjs','quality/test.mjs','quality/definitions-test.cjs',
                      'v3/entity-loading-test.mjs','v3/entity-client-test.mjs','v3/entity-existing-test.mjs','v3/entity-view-test.cjs','v3/animation-keys-test.mjs',
                      'v3/entity-strings-test.cjs','v3/entity-rules-test.cjs','v3/entity-resources-test.cjs']:

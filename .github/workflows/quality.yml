@@ -55,6 +55,10 @@ jobs:
           node quality/block-rules.mjs
           node quality/block-visual.cjs
           node quality/placement-source.mjs
+          node quality/slab-reuse.mjs
+          node quality/placement-repair.mjs
+          node diagnostic_20_1.mjs app/assets
+          node matrix.mjs app/assets
           node v3/art-tests.cjs
           node v3/template-model-test.cjs
           node changes/block-worker.cjs

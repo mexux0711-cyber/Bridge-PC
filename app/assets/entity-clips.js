@@ -259,7 +259,8 @@ export const motions=[
  ['custom','Custom overlay','Animación superpuesta']
 ];
 const routes=list=>Array.isArray(list)?list.flatMap(v=>typeof v==='string'?[[v,true]]:entries(v)):[];
-const predicate=test=>typeof test==='string'?test.replace(/\s+/g,'').replace(/\bq\./g,'query.').toLowerCase():test;
+const predicate=test=>typeof test==='string'&&/^(?:q|query)\.\w+$/i.test(test.trim())?
+ test.trim().toLowerCase().replace(/^q\./,'query.'):test;
 const live='query.is_alive';
 const controllerID=v=>typeof v==='string'&&v.startsWith('controller.animation.');
 const unverified=['This action has no single verified trigger. Save without assigning and review the client controller in code.',
@@ -270,9 +271,75 @@ function duplicate(alias){
   'Si la superpones, puede reproducirse dos veces. Elige otra animación o guarda sin asignar.'
  ]};
 }
-function mutuallyExclusive(a,b){
- if(a.group&&a.group===b.group&&a.state!==b.state)return true;
- return a.test==='!'+b.test||b.test==='!'+a.test;
+// A bounded Boolean subset only. Each clause lists query literals sufficient
+// to activate the route. Anything else (including function calls and script
+// statements) stays unknown. Never run or rewrite the project's expressions.
+function conjunction(left,right){
+ if(!left||!right||left.length*right.length>32)return;
+ const out=[];
+ for(const a of left)for(const b of right){
+  const both=[...new Set([...a,...b])];
+  if(!both.some(x=>x[0]==='!'&&both.includes(x.slice(1))))out.push(both);
+ }
+ return out;
+}
+function clauses(test){
+ if(test===true||test===1)return [[]];
+ if(typeof test!=='string'||test.length>1024)return;
+ const tokens=test.match(/(?:query|q)\.is_\w+|&&|\|\||[^\s]/gi);
+ if(!tokens||tokens.length>96)return;
+ let pos=0;
+ const take=t=>tokens[pos]===t&&++pos;
+ function atom(){
+  let negate=false;
+  while(take('!'))negate=!negate;
+  let result;
+  if(take('(')){
+   result=expression();
+   if(!take(')'))return;
+  }else{
+   const token=tokens[pos++];
+   if(!/^(?:query|q)\.is_\w+$/i.test(token))return;
+   result={literal:predicate(token)};
+  }
+  return result&&negate?{not:result}:result;
+ }
+ function chain(op,read){
+  let left=read();
+  while(left&&take(op)){
+   const right=read();
+   if(!right)return;
+   left={left,right,op};
+  }
+  return left;
+ }
+ function expression(){return chain('||',()=>chain('&&',atom))}
+ function expand(node,negate=false){
+  if(node.literal)return [[(negate?'!':'')+node.literal]];
+  if(node.not)return expand(node.not,!negate);
+  const a=expand(node.left,negate),b=expand(node.right,negate);
+  if((node.op==='&&')!==negate)return conjunction(a,b);
+  if(a&&b&&a.length+b.length<=32)return a.concat(b);
+ }
+ const tree=expression();
+ if(tree&&pos===tokens.length)return expand(tree);
+}
+function relationship(a,b){
+ if(a.group&&a.group===b.group&&a.state!==b.state)return 'exclusive';
+ if(!a.terms||!b.terms){
+  // Preserve the exact same driver check also for opaque expressions.
+  if(a.gate===b.gate&&(a.test===b.test||a.test===true||b.test===true))return 'overlap';
+  return 'unknown';
+ }
+ let result='exclusive';
+ for(const left of a.terms)for(const right of b.terms){
+  if(left.some(x=>right.includes(x[0]==='!'?x.slice(1):'!'+x)))continue;
+  // A common sufficient clause proves overlap without guessing whether
+  // unrelated queries can be true together in the engine.
+  if(left.every(x=>right.includes(x))||right.every(x=>left.includes(x)))return 'overlap';
+  result='unknown';
+ }
+ return result;
 }
 export function actionIssue(c,m,slot,id){
  const actor=owner(m),matches=(c?.clients||[]).filter(row=>row.id===actor);
@@ -294,11 +361,12 @@ export function actionIssue(c,m,slot,id){
  const byId=new Map(),used=new Map(),unresolved=new Set();
  const motion='controller.animation.'+actor.replace(':','.')+'.bridge_motion';
  let uncertain=false,invalid=false,group=0,motionGroup;
- const record=(alias,test,g,state)=>{
+ const record=(alias,test,g,state,gate=true)=>{
   const clip=owned(aliases,alias);
-  if(!clip||controllerID(clip)||test===false||test===0||test==='0')return;
+  if(!clip||controllerID(clip)||[test,gate].some(v=>v===false||v===0||v==='0'))return;
   if(!used.has(alias))used.set(alias,[]);
-  used.get(alias).push({alias,test:predicate(test),group:g,state});
+  const terms=gate===true?clauses(test):conjunction(clauses(gate),clauses(test));
+  used.get(alias).push({alias,test:predicate(test),gate,terms,group:g,state});
  };
  const queue=[];
  for(const [alias,test] of routes(d?.scripts?.animate)){
@@ -324,7 +392,7 @@ export function actionIssue(c,m,slot,id){
     if(controllerID(owned(aliases,alias))){uncertain=true;continue}
     if(alias==='attack'&&changed.has(alias)&&test===true&&state===(controller.initial_state??'default'))invalid=true;
     const generated=name===motion&&state===alias&&test===true&&condition===true;
-    record(alias,generated?(state==='death'?'!'+live:live):test===true?condition:test,group,state);
+    record(alias,generated?(state==='death'?'!'+live:live):test,group,state,condition);
    }
   }
  }
@@ -345,7 +413,7 @@ export function actionIssue(c,m,slot,id){
   if(!drivers.length&&!uncertain)return blocked;
   if(key==='attack'&&drivers.some(driver=>!driver.group&&!/(?:attack_time|is_delayed_attacking|is_attacking)\b/.test(driver.test)))invalid=true;
   for(const [i,driver] of drivers.entries()){
-   if(drivers.slice(0,i).some(peer=>!mutuallyExclusive(driver,peer)))invalid=true;
+   if(drivers.slice(0,i).some(peer=>relationship(driver,peer)!=='exclusive'))invalid=true;
   }
  }
  if(invalid)return blocked;
@@ -353,8 +421,9 @@ export function actionIssue(c,m,slot,id){
   for(const [other,paths] of used){
    if(other===key||aliases[other]!==aliases[key])continue;
    for(const path of paths){
-    if(mutuallyExclusive(driver,path))continue;
-    if(driver.test===true||path.test===true||driver.test===path.test)return duplicate(other);
+    const relation=relationship(driver,path);
+    if(relation==='exclusive')continue;
+    if(relation==='overlap')return duplicate(other);
     uncertain=true;
    }
   }

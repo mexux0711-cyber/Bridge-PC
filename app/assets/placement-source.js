@@ -7,7 +7,8 @@ import {mergeCard} from './custom-guide.js';
 const direction='minecraft:placement_direction',position='minecraft:placement_position',
       cardinal='minecraft:cardinal_direction',sixteen='minecraft:sixteen_way_rotation',
       half='minecraft:vertical_half',face='minecraft:block_face',geometry='minecraft:geometry',
-      kind='minecraft:block',link='n_way_visual_rotation',light='minecraft:light_emission';
+      kind='minecraft:block',link='n_way_visual_rotation',light='minecraft:light_emission',
+      materials='minecraft:material_instances',transform='minecraft:transformation';
 const t=k=>BlockVisual.label(k),tr=k=>BridgeLocale.text(k);
 const object=x=>x&&typeof x==='object'&&!Array.isArray(x);
 const copy=x=>JSON.parse(JSON.stringify(x));
@@ -16,7 +17,40 @@ const same=(a,b)=>a===b||(!!a&&!!b&&typeof a==='object'&&typeof b==='object'&&
  Object.keys(a).every(k=>Object.hasOwn(b,k)&&same(a[k],b[k])));
 const stop=what=>{throw Error(t('Check settings')+' · '+what)};
 const stable=v=>typeof v==='string'&&/^1\.\d+\.\d+$/.test(v)&&SuperiorBedrock.compare(v,'1.26.40')>=0;
-const simple=/^\s*(?:q|query)\.block_state\s*\(\s*(['"])(minecraft:(?:vertical_half|sixteen_way_rotation|cardinal_direction|block_face))\1\s*\)\s*==\s*(?:['"]([a-z]+)['"]|(\d+))\s*;?\s*$/i;
+// Accept the literal equalities emitted by the workshop, including the
+// conjunctions used for raised variants. Never evaluate imported Molang.
+const simple=/^\s*(?:q|query)\.block_state\s*\(\s*(['"])(minecraft:(?:vertical_half|sixteen_way_rotation|cardinal_direction|block_face))\1\s*\)\s*==\s*(?:(['"])([a-z]+)\3|(\d+))\s*$/i;
+function tests(condition,options){
+ if(typeof condition!=='string'||condition.length>8192)return;
+ const terms=[];
+ for(const part of condition.trim().replace(/;$/,'').split('&&')){
+  const m=simple.exec(part);
+  if(!m)return;
+  const state=m[2],value=m[4]??m[5];
+  if((state===sixteen)!==(m[5]!==undefined)||!options.get(state)?.includes(value))return;
+  terms.push({state,value});
+ }
+ return terms;
+}
+const vertical=a=>Array.isArray(a)&&a.length===3&&a[0]===0&&Number.isFinite(a[1])&&a[2]===0;
+function project(c,row,partial){
+ if(Object.hasOwn(c,transform)){
+  // Whole-component replacement resets omitted axes to identity.
+  const data=c[transform],r=data?.rotation,y=data?.translation;
+  row.rotation=vertical(r)?r[1]:0;
+  row.lift=vertical(y)?16*y[1]:0;
+  if(!object(data)||Object.keys(data).some(k=>!['rotation','translation'].includes(k))||
+    r!==undefined&&!vertical(r)||y!==undefined&&!vertical(y))partial(transform);
+ }
+ if(Object.hasOwn(c,materials)){
+  const faces=c[materials];
+  if(!object(faces)||typeof faces['*']?.texture!=='string'||
+    Object.values(faces).some(face=>typeof face?.texture!=='string'))partial(materials);
+  row.faces=object(faces)?faces:{};
+  row.texture=typeof faces?.['*']?.texture==='string'?faces['*'].texture:'';
+  row.render_method=faces?.['*']?.render_method;
+ }
+}
 export function inspectSource(text){
  const ast=parse(text),doc=ast.doc,b=doc?.[kind],d=b?.description,c=b?.components;
  if(ast.errors.length||typeof d?.identifier!=='string'||!object(c)||!/^1\.\d+\.\d+$/.test(doc.format_version)||
@@ -31,24 +65,32 @@ export function inspectSource(text){
  const v={orientation,visualOnly:true,blockFace:where.includes(face),verticalHalf:where.includes(half),
    yRotationOffset:dir?.y_rotation_offset??0,rotateModel:!!orientation&&binding===(orientation===16?sixteen:cardinal),
    geometry:typeof g==='string'?g:g?.identifier,permutations:[]};
- const levels=[];
- let approximate=false,manualTurn=false;
+ const levels=[],options=new Map(BedrockBasics.block.placementStates(v).map(r=>[r.id,r.values.split(',')]));
+ let limitation='',manualTurn=false;
+ const partial=where=>{limitation||=where};
+ project(c,v,key=>partial('components.'+key));
+ if(g?.[link]!==undefined&&(!v.rotateModel||Object.keys(g[link]).some(k=>k!=='y'))||g?.bone_visibility)
+  partial('components.'+geometry);
  for(const [i,p] of (b.permutations||[]).entries()){
-  const m=simple.exec(p?.condition),patch=p?.components;
-  if(!m||!object(patch)){approximate=true;continue}
-  const state=m[2],value=m[3]??m[4];
-  const row={state,value};
-  if(Number.isInteger(patch[light])){
-   row.light=patch[light];levels.push({index:i,state,value,level:row.light});
+  const terms=tests(p?.condition,options),patch=p?.components,where='permutations['+i+']';
+  if(!terms||!object(patch)){partial(where);continue}
+  const {state,value}=terms[0],row={state,value,index:i,terms};
+  if(Object.hasOwn(patch,light)){
+   if(Number.isInteger(patch[light])&&patch[light]>=0&&patch[light]<=15){
+    row.light=patch[light];
+    if(terms.length===1)levels.push({index:i,state,value,level:row.light});
+   }else partial(where+'.components.'+light);
   }
-  const transform=patch['minecraft:transformation'];
-  if(transform?.translation&&state===half&&value==='top'&&same(transform.translation,[0,.5,0]))v.raiseTop=true;
-  if(transform?.rotation&&state===cardinal)manualTurn=true;
-  if(transform?.rotation&&Number.isFinite(transform.rotation[1]))row.rotation=transform.rotation[1];
-  if(Object.keys(patch).some(k=>k!==light&&k!=='minecraft:transformation'))approximate=true;
+  if(patch[transform]?.rotation&&terms.some(term=>term.state===cardinal))manualTurn=true;
+  project(patch,row,key=>partial(where+'.components.'+key));
+  if(Object.hasOwn(patch,geometry)){
+   const g=patch[geometry];
+   row.geometry=typeof g==='string'?g:g?.identifier;
+   if(!row.geometry||g?.[link]||g?.bone_visibility)partial(where+'.components.'+geometry);
+  }
+  if(Object.keys(patch).some(k=>![light,transform,materials,geometry].includes(k)))partial(where);
   v.permutations.push(row);
  }
- const material=c['minecraft:material_instances']?.['*'];
  for(const key of ['collision','selection']){
   const box=c['minecraft:'+key+'_box'];
   if(box===false||object(box)&&Array.isArray(box.origin)&&Array.isArray(box.size))v[key]=box;
@@ -57,9 +99,8 @@ export function inspectSource(text){
    v[key]={origin:min.map((x,i)=>x-(i===1?0:8)),size:max.map((x,i)=>x-min[i])};
   }
  }
- if(c['minecraft:transformation']?.rotation)v.rotation=c['minecraft:transformation'].rotation[1];
- return {doc,v,levels,manualTurn,approximate,customBinding:g?.[link]!==undefined&&!v.rotateModel,
-   display:{light:c[light]??0,texture:material?.texture||'stone',visual:v,format_version:doc.format_version}};
+ return {doc,v,levels,manualTurn,approximate:!!limitation,limitation,customBinding:g?.[link]!==undefined&&!v.rotateModel,
+   display:{light:c[light]??0,texture:v.texture||'stone',visual:v,format_version:doc.format_version}};
 }
 export function planSource(path,text,v,levels,bp,target){
  const original=inspectSource(text),old=original.v,doc=copy(original.doc),b=doc[kind],d=b.description,c=b.components;
@@ -110,21 +151,11 @@ export function planSource(path,text,v,levels,bp,target){
   }
  }
  if(!Object.keys(traits).length&&(!original.doc[kind].description.traits||Object.keys(original.doc[kind].description.traits).length))delete d.traits;
- for(const id of [half,face,cardinal,sixteen]){
-  const name=id===half||id===face?position:direction;
-  if(original.doc[kind].description.traits?.[name]?.enabled_states.includes(id)&&
-     !traits[name]?.enabled_states.includes(id)&&JSON.stringify(b).includes(id))
-   throw Error(t('Uses this state')+' · '+id);
- }
  for(const row of levels){
   if(!original.levels.some(r=>r.index===row.index)||!Number.isInteger(row.level)||row.level<0||row.level>15)stop(light);
   b.permutations[row.index].components[light]=row.level;
  }
  if(same(original.doc,doc))throw Error(tr('No hay cambios pendientes.'));
- let count=1;
- for(const values of Object.values(d.states||{}))count*=Array.isArray(values)?values.length:values?.values?.max-values?.values?.min+1;
- for(const row of BedrockBasics.block.placementStates(v))count*=row.values.split(',').length;
- if(!Number.isFinite(count)||count>65536)stop('states · 65536');
  const after=mergeCard(path,text,JSON.stringify(original.doc),JSON.stringify(doc),{external:true});
  if(!after||!same(parse(after).doc,doc))stop('JSONC');
  const errors=SuperiorBedrock.inspect(doc).filter(x=>x.severity==='error');
@@ -189,9 +220,13 @@ export async function browse({main,pr,button,el,combo,check,field,close,screen,s
   const canvas=el(main,'canvas','');
   canvas.style.cssText='width:100%;height:clamp(150px,27vh,280px);touch-action:none;border-radius:8px';
   canvas.tabIndex=0;canvas.setAttribute('aria-label',t('Preview only'));
-  const note=el(main,'small','');
-  const preview=BlockPreview.open({canvas,o:display,assets,select:()=>{},notice:missing=>{
-   note.textContent=missing?t('Check settings')+' · '+geometry+' / '+(display.texture||''):'';
+  const info=el(main,'small','','long'),note=el(main,'small','','long');
+  info.dataset.sourcePreview='';
+  if(state.approximate)el(main,'p',t('Preview incomplete')+' · '+state.limitation,'warning long').dataset.sourceLimitation='';
+  const preview=BlockPreview.open({canvas,o:display,assets,select:()=>{},notice:(missing,swatches,clipped,variant)=>{
+   info.textContent=(variant.texture||display.texture)+' · '+tr('Luz emitida')+' '+variant.light+' · '+t('Rotation')+' '+variant.rotation+'°';
+   note.textContent=[missing&&t('Model unavailable')+' · '+(variant.geometry||v.geometry),
+     swatches&&t('Colors stand in for missing images.'),clipped&&t('Preview incomplete')].filter(Boolean).join(' · ');
   }});
   attach({destroy(){abort.abort();preview.destroy()}});
   assets.scan().catch(()=>{assets.partial=true}).finally(()=>{if(!abort.signal.aborted)preview.request()});
@@ -215,10 +250,10 @@ export async function browse({main,pr,button,el,combo,check,field,close,screen,s
   }
   if(state.manualTurn||state.customBinding)el(controls,'small',t('Uses this state')+' · '+direction+' · '+tr('Abrir archivo en Superior Bridge'));
   if(!compatible)el(controls,'small',t('16 directions')+' · '+t('Requires')+' 1.26.40');
-  for(const [i,row] of levels.entries()){
+  for(const row of levels){
+   const item=v.permutations.find(p=>p.index===row.index);
    const input=field(controls,tr('Luz emitida')+' · '+row.state+' / '+t(row.value),String(row.level),x=>{
     row.level=x.trim()?Number(x):NaN;
-    const item=v.permutations.filter(p=>p.light!==undefined)[i];
     if(Number.isInteger(row.level)&&row.level>=0&&row.level<=15)item.light=row.level;
     preview.request();
    });
@@ -232,11 +267,19 @@ export async function browse({main,pr,button,el,combo,check,field,close,screen,s
    rotate.disabled=turn.disabled||!v.orientation||!compatible||!v.geometry;
    test.replaceChildren();
    for(const key of Object.keys(choices))delete choices[key];
-   for(const {id,values} of B.placementStates(v)){
+   const states=B.placementStates(v);
+   for(const {id,values} of states){
     const opts=options(values.split(','));
     choices[id]=opts[0].id;
     combo(test,t('Preview only')+' · '+id,opts,choices[id],x=>{choices[id]=x;preview.state(choices)}).dataset.sourceTest=id;
    }
+   const description=doc[kind].description,traits={...description.traits};
+   for(const [name,ids] of [[direction,[cardinal,sixteen]],[position,[half,face]]]){
+    const extra=traits[name]?.enabled_states.filter(id=>!ids.includes(id))||[];
+    traits[name]={enabled_states:extra.concat(states.filter(s=>ids.includes(s.id)).map(s=>s.id))};
+   }
+   const count=B.combinations({...description,traits}),total=Number.isFinite(count)?count:'?';
+   el(test,'small',t('States')+' · '+total+' / 65536',count<=65536?'':'warning').dataset.combinations=String(total);
    preview.state(choices);
   }
   redraw();
@@ -244,7 +287,15 @@ export async function browse({main,pr,button,el,combo,check,field,close,screen,s
    same(pr);clear();
    const bp=await fs.readJSON(root+'/manifest.json');same(pr);
    if(!canvas.isConnected)return;
-   const op=planSource(path,before,v,levels,bp,pr.config.get().targetVersion);
+   let op;
+   try{op=planSource(path,before,v,levels,bp,pr.config.get().targetVersion)}
+   catch(error){
+    el(review,'p',error.message,'warning long');
+    button(review,t('Cancel'),clear,'flat');
+    button(review,tr('Abrir archivo en Superior Bridge'),()=>code(path),'flat');
+    review.scrollIntoView({block:'nearest'});
+    return;
+   }
    const ops=[op];
    F.guardManifest(ops,bp);
    el(review,'h3',tr('Revisar cambios'));

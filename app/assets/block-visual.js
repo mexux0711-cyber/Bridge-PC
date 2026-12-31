@@ -117,6 +117,8 @@ Rotate the model|Girar el modelo|Girar o modelo|Tourner le modèle|Modell drehen
 Top or bottom half|Mitad superior o inferior|Metade superior ou inferior|Moitié haute ou basse|Obere oder untere Hälfte|Верхняя или нижняя половина|上半或下半|上半或下半|上半分または下半分|위쪽 또는 아래쪽 절반|Bovenste of onderste helft
 Placement face|Cara de colocación|Face de colocação|Face de pose|Platzierungsfläche|Грань установки|放置面|放置面|設置面|배치 면|Plaatsingsvlak
 Player offset|Desfase respecto al jugador|Desvio do jogador|Décalage par rapport au joueur|Versatz zum Spieler|Смещение относительно игрока|相对玩家偏移|相對玩家偏移|プレイヤーからの角度差|플레이어 기준 오프셋|Afwijking t.o.v. speler
+Model already in use. Keep the original or create a separate copy.|El modelo está en uso. Conserva el original o crea una copia independiente.|Modelo em uso. Mantenha o original ou crie uma cópia separada.|Modèle déjà utilisé. Gardez l’original ou créez une copie distincte.|Modell bereits in Verwendung. Original behalten oder eine separate Kopie erstellen.|Модель уже используется. Сохраните оригинал или создайте отдельную копию.|模型已被使用。保留原件或创建独立副本。|模型已在使用。保留原件或建立獨立副本。|モデルは使用中です。元のモデルを残すか、別のコピーを作成してください。|사용 중인 모델입니다. 원본을 유지하거나 별도의 사본을 만드세요.|Model al in gebruik. Behoud het origineel of maak een aparte kopie.
+Create separate model|Crear modelo independiente|Criar modelo separado|Créer un modèle distinct|Separates Modell erstellen|Создать отдельную модель|创建独立模型|建立獨立模型|別のモデルを作成|별도 모델 만들기|Apart model maken
 Create sample slab|Crear losa de ejemplo|Criar laje de exemplo|Créer une dalle exemple|Beispielstufe erstellen|Создать пример плиты|创建示例台阶|建立範例半磚|サンプルのハーフブロックを作成|예시 반 블록 만들기|Voorbeeldplaat maken
 Restore previous model|Restaurar modelo anterior|Restaurar modelo anterior|Rétablir le modèle précédent|Vorheriges Modell wiederherstellen|Восстановить прежнюю модель|还原之前的模型|還原先前模型|以前のモデルに戻す|이전 모델 복원|Vorig model herstellen
 Raise the top variant by 8 units|Subir la variante superior 8 unidades|Elevar a variante superior 8 unidades|Relever la variante haute de 8 unités|Obere Variante um 8 Einheiten anheben|Поднять верхний вариант на 8 единиц|将上半变体升高 8 单位|將上半變體升高 8 單位|上のバリエーションを 8 単位上げる|위쪽 변형을 8단위 올리기|Bovenste variant 8 eenheden verhogen
@@ -784,13 +786,24 @@ function open({main,dialog,pr,o,old,el,button,field,combo,check,status,catalog,a
  states();stateChoices();resources();
  assets.scan().catch(()=>{assets.partial=true}).finally(()=>{if(!abort.signal.aborted)resources()});
  return {
+  slabConflict(error){
+   if(!error.slabConflict||!v.slab||abort.signal.aborted)return false;
+   orient.open=true;status('');
+   const copy=(v.slabCopy||1)+1;
+   promptChange(error.message+(copy<=999?' → '+B.slabId(blockId(),copy):''));
+   if(copy<=999){
+    placement('copySlab',action(prompt.lastElementChild,t('Create separate model'),()=>{
+     clearPrompt();changePlacement({slabCopy:copy});
+    }));
+   }
+   prompt.scrollIntoView({block:'nearest'});
+   return true;
+  },
   validate(){
    o.name=o.name.trim();
    if(!o.name){setMode(false);name.focus();throw Error(tr('Escribe el nombre de tu creación.'))}
    if(!o.slug&&!manual){o.slug=autoId(o.name);idInput.value=o.slug}
    if(!F.valid(o.namespace)||!F.valid(o.slug)){setMode(false);ids.open=true}
-   if(v.slab&&!old?.visual?.slab&&assets.geometry.has(B.slabId(blockId())))
-    throw Error(tr('Ya existe ')+B.slabId(blockId())+tr('. Cambia el nombre o el ID para conservarlo.'));
    if(v.culling_shape&&(!v.culling||!v.slab&&(!v.geometry||v.geometry===B.full)))throw Error('culling_shape · '+t('Requires')+' culling + geometry.*');
    if(v.raiseTop&&!v.slab){
     const points=BlockPreview.mesh(assets.geometry.get(v.geometry)).flatMap(f=>f.points);

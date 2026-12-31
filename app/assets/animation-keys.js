@@ -38,16 +38,47 @@ export function translate(time,anchor,destination,fps){
   return frameTime(time,Math.round(destination*fps)-Math.round(anchor*fps),fps);
  return offset([time,-anchor,destination]);
 }
+// A frame coordinate belongs to an operation, never to a nearby timestamp.
+// Keep it off the saved clip, including when a group is copied or undone.
+const phases=new WeakMap();
+const active=(frame,time,fps)=>frame&&frame.time===time&&frame.fps===fps?frame:undefined;
+export const frameFor=(tr,time)=>phases.get(tr.raw)?.get(time);
+export function shiftFrame(point,delta,fps){
+ const prior=active(point.frame,point.time,fps);
+ const origin=prior?.origin??point.time,index=(prior?.index??0)+delta;
+ const time=frameTime(origin,index,fps);
+ return {...point,time,frame:{time,origin,index,fps}};
+}
+export function relocate(items,anchor,destination,fps){
+ const a=active(anchor.frame,anchor.time,fps),b=active(destination.frame,destination.time,fps);
+ let frames;
+ if(b?.origin===anchor.time)frames=b.index;
+ else if(a?.origin===destination.time)frames=-a.index;
+ else if(fps&&(a?.origin??anchor.time)===(b?.origin??destination.time))
+  frames=(b?.index??0)-(a?.index??0);
+ else if(fps&&onGrid(anchor.time,fps)&&onGrid(destination.time,fps))
+  frames=Math.round(destination.time*fps)-Math.round(anchor.time*fps);
+ return items.map(p=>{
+  if(p.time===anchor.time)return {...p,time:destination.time,frame:b};
+  if(frames!==undefined)return shiftFrame(p,frames,fps);
+  const source=active(p.frame,p.time,fps);
+  if(!source&&!a&&!b)return {...p,time:translate(p.time,anchor.time,destination.time,fps),frame:undefined};
+  const seconds=[source?.origin??p.time,-(a?.origin??anchor.time),b?.origin??destination.time];
+  const index=(source?.index??0)-(a?.index??0)+(b?.index??0);
+  const time=offset(seconds,index,fps);
+  return {...p,time,frame:{origin:offset(seconds),index,fps,time}};
+ });
+}
 export function frameCursor(){
  let sequence;
  return {
-  reset(){sequence=null},
+  reset(frame){sequence=frame},
+  phase(time,fps){return active(sequence,time,fps)},
   step(time,direction,fps,end){
-   if(!sequence||sequence.last!==time||sequence.fps!==fps)
-    sequence={origin:time,index:0,fps};
-   const next=frameTime(sequence.origin,sequence.index+=direction,fps);
+   sequence=shiftFrame({time,frame:sequence},direction,fps).frame;
+   const next=sequence.time;
    if(next<=0||next>=end){sequence=null;return Math.max(0,Math.min(end,next))}
-   return sequence.last=next;
+   return next;
   }
  };
 }
@@ -84,13 +115,18 @@ export function track(clip,bone,channel){
 }
 export const at=(tr,t)=>tr.keys.find(k=>same(k.time,t));
 export const canWrite=(tr,time,side='post')=>!tr.reason&&(!tr.mixed||editable(at(tr,time)?.value,side));
-export function key(clip,bone,channel,time,value,side='post'){
+export function key(clip,bone,channel,time,value,side='post',frame){
  const tr=track(clip,bone,channel);
  if(!canWrite(tr,time,side)||!numeric(value)||!finite(time)||time<0)throw Error('locked');
  const k=at(tr,time),old=k?.value;
  const next=split(old)?{...old,[own(old,side)?side:own(old,'post')?'post':'pre']:value}:value;
  const keys=toKeys(tr);
  keys[k?.label??String(time)]=next;
+ if(frame||phases.has(tr.raw)){
+  const times=new Map(phases.get(tr.raw));
+  if(frame)times.set(time,frame);
+  phases.set(keys,times);
+ }
  return write(clip,bone,channel,keys);
 }
 const toKeys=tr=>tr.constant?{'0':tr.raw}:{...tr.raw};
@@ -116,7 +152,8 @@ export function read(clip,points){
  return points.map(({bone,channel,time})=>{
   const tr=track(clip,bone,channel),k=at(tr,time);
   if(!k||!tr.safe)throw Error('locked');
-  return {bone,channel,time:k.time,value:k.value};
+  const frame=frameFor(tr,k.time);
+  return {bone,channel,time:k.time,value:k.value,...(frame&&{frame})};
  });
 }
 // Remove every origin before checking destinations. Adjacent keys may be
@@ -129,17 +166,19 @@ export function transfer(clip,remove,insert,limit,replace=false){
   if(!changed.has(id)){
    const tr=track(clip,bone,channel);
    if(!tr.safe)throw Error('locked');
-   changed.set(id,{bone,channel,keys:toKeys(tr),times:new Map(tr.keys.map(k=>[k.time,k.label])),inserted:new Set()});
+   changed.set(id,{bone,channel,keys:toKeys(tr),times:new Map(tr.keys.map(k=>[k.time,k.label])),inserted:new Set(),
+    frames:new Map(phases.get(tr.raw))});
   }
   return changed.get(id);
  };
  for(const item of remove){
-  const {keys,times}=obtain(item),label=times.get(item.time);
+  const {keys,times,frames}=obtain(item),label=times.get(item.time);
   if(label===undefined)throw Error('missing');
   delete keys[label];
+  frames.delete(item.time);
  }
  for(const item of insert){
-  const {keys,times,inserted}=obtain(item),{time,value}=item;
+  const {keys,times,inserted,frames}=obtain(item),{time,value}=item;
   if(!finite(time)||time<0||time>limit)throw Error('outside');
   // Moving two distinct source keys onto the very same representable
   // instant must never silently drop either one during replacement.
@@ -148,9 +187,13 @@ export function transfer(clip,remove,insert,limit,replace=false){
   const label=times.get(time)??String(time);
   if(own(keys,label))collisions.push({item,label,prior:keys[label]});
   keys[label]=value;
+  if(item.frame)frames.set(time,item.frame);else frames.delete(time);
  }
  if(collisions.length&&!replace)return {collisions};
- for(const {bone,channel,keys} of changed.values())result=write(result,bone,channel,keys);
+ for(const {bone,channel,keys,frames} of changed.values()){
+  if(frames.size)phases.set(keys,frames);
+  result=write(result,bone,channel,keys);
+ }
  return {clip:result,collisions};
 }
 export function pose(clip,time,evaluate,side='post'){

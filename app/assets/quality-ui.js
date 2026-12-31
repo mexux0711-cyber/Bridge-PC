@@ -281,14 +281,16 @@ function preview(s,edits,all){
  const controls=add(body,'div','','tools');
  button(controls,t('Cancelar'),()=>cancelReview(s));
  const editing=s.buffer&&edits.every(x=>x.path===s.buffer.path)
+ let reviewed;
  const apply=button(controls,editing?bt('buffer'):t('Crear copia y aplicar'),async()=>{
+  if(!valid()||!reviewed?.length||s!==session||s.pr.app.project!==s.pr)throw Error('changed');
   const planned=api.plan(ctx.files,[...chosen]);
-  if(!planned.length||s.pr.app.project!==s.pr)throw Error('changed');
-  if(!valid())throw Error('invalid');
+  if(planned.length!==reviewed.length||planned.some((p,i)=>p.path!==reviewed[i].path||p.text!==reviewed[i].text))
+   throw Error('changed');
   if(editing){
    const {model,path,tab}=s.buffer
    if(planned.length!==1||planned[0].path!==path||model.isDisposed()||tab.isReadOnly||
-    s.pr.tabSystem.selectedTab!==tab||ctx.files.get(path)!==model.getValue())throw Error('changed')
+    s.pr.tabSystem.selectedTab!==tab||s.bufferVersion!==model.getVersionId?.()||ctx.files.get(path)!==model.getValue())throw Error('changed')
    // Monaco keeps a single undo stop. The saved project remains the on-disk backup.
    model.pushStackElement()
    model.pushEditOperations([],[{range:model.getFullModelRange(),text:planned[0].text}],()=>null)
@@ -297,8 +299,12 @@ function preview(s,edits,all){
    return
   }
   s.saving=true;
+  for(const input of view.querySelectorAll('input'))input.disabled=true;
   try{await DiagnosticsJournal.commit(s.pr,ctx,planned,planned.map(f=>f.path))}
-  finally{s.saving=false}
+  finally{
+   s.saving=false;
+   for(const input of view.querySelectorAll('input'))input.disabled=false;
+  }
   await open(s.pr);
  },'primary');
  add(body,'p',editing?bt('buffer'):lang('Review the selected edits. A local backup replaces the previous diagnostics undo point. Close affected file tabs before applying.','Revisa la selección. La copia local sustituye el último punto de deshacer del diagnóstico. Cierra las pestañas afectadas antes de aplicar.'),'note');
@@ -311,15 +317,34 @@ function preview(s,edits,all){
   return chosen.size>0;
  }
  function update(){
-  apply.disabled=!valid();status(s,apply.disabled?lang('Select the format and all required repairs for each file.','Selecciona el formato y todas las reparaciones necesarias de cada archivo.'):t('Ver cambios')+' · '+chosen.size);
+  apply.disabled=true;
+  reviewed=null;
+  changes.replaceChildren();
+  if(!valid())return status(s,chosen.size?lang('Select the format and all required repairs for each file.','Selecciona el formato y todas las reparaciones necesarias de cada archivo.'):t('Ver cambios')+' · 0');
+  try{
+   const fragment=document.createDocumentFragment();
+   reviewed=api.plan(ctx.files,[...chosen],(path,spans)=>{
+    add(fragment,'strong',path,'path');
+    for(const change of spans){
+     const diff=add(fragment,'div','','diff');
+     add(diff,'pre','− '+change.old,'minus');add(diff,'pre','+ '+change.after,'plus');
+    }
+   });
+   changes.append(fragment);
+   apply.disabled=!reviewed.length;
+   status(s,t('Ver cambios')+' · '+chosen.size);
+  }catch(error){
+   status(s,bt('conflict')+' '+(error.path||''));
+  }
  }
  for(const item of rows){
   const row=add(view,'article'),check=add(row,'label'),input=add(check,'input');input.type='checkbox';input.checked=true;
-  add(check,'b',item.path+' · '+item.line);add(row,'p',item.solution||item.message);
+  add(check,'b',item.path+' · '+item.line+':'+item.column);
+  if(item.code.startsWith('block.placement.'))add(row,'code',item.component);
+  add(row,'p',item.solution||item.message);
   input.onchange=()=>{if(input.checked)chosen.add(item);else chosen.delete(item);update()};
-  const diff=add(row,'div','','diff');
-  add(diff,'pre','− '+item.edit.old,'minus');add(diff,'pre','+ '+item.edit.after,'plus');
  }
+ const changes=add(view,'div');
  update();
 }
 

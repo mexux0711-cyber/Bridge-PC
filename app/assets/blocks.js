@@ -59,13 +59,46 @@ const tr=globalThis.BridgeLocale?.text||(s=>s);
     if(v.blockFace)result.push({id:face,values:directions.join(',')});
     return result;
   }
-  const slabId=id=>'geometry.sb.'+id.replace(':','.')+'.slab';
+  // Count the final description, including traits which have no workshop
+  // control. Compound traits expose multiple states, some of them shared.
+  const stateSizes=new Map([[cardinal,4],[sixteen,16],[half,2],[face,6],['minecraft:facing_direction',6]]);
+  function combinations(description){
+    const factors=new Map();
+    for(const [id,state] of Object.entries(description.states||{})){
+      if(Array.isArray(state))factors.set(id,state.length);
+      else{
+        const {min,max}=state?.values||{};
+        if(!Number.isSafeInteger(min)||!Number.isSafeInteger(max))return NaN;
+        factors.set(id,max-min+1);
+      }
+    }
+    for(const trait of Object.values(description.traits||{})){
+      if(!Array.isArray(trait?.enabled_states))return NaN;
+      for(const id of trait.enabled_states){
+        if(id==='minecraft:corner_and_cardinal_direction'){
+          factors.set(cardinal,4);
+          factors.set('minecraft:corner',5);
+        }else if(id==='minecraft:cardinal_connections'){
+          for(const dir of directions.slice(0,4))factors.set('minecraft:connection_'+dir,2);
+        }else if(id==='minecraft:multi_block_part'){
+          factors.set(id,trait.parts??2);
+        }else factors.set(id,stateSizes.get(id));
+      }
+    }
+    let count=1;
+    for(const size of factors.values()){
+      if(!Number.isSafeInteger(size)||size<1)return NaN;
+      count*=size;
+    }
+    return count;
+  }
+  const slabId=(id,copy)=>'geometry.sb.'+id.replace(':','.')+'.slab'+(copy?'_'+copy:'');
   const slabBox=()=>({origin:[-8,0,-8],size:[16,8,16]});
   function slabGeometry(o){
     if(!o.visual?.slab)return null;
     const uv=Object.fromEntries(directions.map(dir=>[dir,{uv:[0,0],uv_size:[16,['up','down'].includes(dir)?16:8]}]));
     return {format_version:'1.12.0','minecraft:geometry':[{
-      description:{identifier:slabId(o.id||o.namespace+':'+o.slug),texture_width:16,texture_height:16},
+      description:{identifier:slabId(o.id||o.namespace+':'+o.slug,o.visual.slabCopy),texture_width:16,texture_height:16},
       bones:[{name:'slab',pivot:[0,0,0],cubes:[{...slabBox(),uv}]}]
     }]};
   }
@@ -134,7 +167,8 @@ const tr=globalThis.BridgeLocale?.text||(s=>s);
     const v=o.visual===undefined?{}:o.visual;
     record(v,['category','geometry','sound','texture','render_method','faces','culling','culling_shape','explosion',
       'flammable','tool','collision','selection','states','permutations','orientation','rotation','redstone','stepDown',
-      'tags','speeds','custom','dampening','rotateModel','yRotationOffset','verticalHalf','blockFace','slab','raiseTop'],'minecraft:block');
+      'tags','speeds','custom','dampening','rotateModel','yRotationOffset','verticalHalf','blockFace','slab','slabCopy','raiseTop'],'minecraft:block');
+    if(own(v,'slabCopy')&&(!Number.isInteger(v.slabCopy)||v.slabCopy<2||v.slabCopy>999))fail('slabCopy');
     for(const [k,allowed] of Object.entries({category:categories,render_method:methods,sound:['',...sounds],
       tool:['',...tools],rotation:angles}))if(own(v,k)&&!allowed.includes(v[k]))fail(k);
     for(const k of ['rotateModel','verticalHalf','blockFace','slab','raiseTop','flammable','redstone','stepDown'])
@@ -155,7 +189,7 @@ const tr=globalThis.BridgeLocale?.text||(s=>s);
     const description={identifier:o.id,menu_category:{category:v.category||'construction'}};
     const sourceGeometry=v.geometry||full;
     if(sourceGeometry!==full&&!(alias(sourceGeometry)&&sourceGeometry.startsWith('geometry.')))fail('minecraft:geometry');
-    const identifier=v.slab?slabId(o.id):sourceGeometry;
+    const identifier=v.slab?slabId(o.id,v.slabCopy):sourceGeometry;
     const geo={identifier};
     if(v.culling){
       if(!r.culling||!resource(v.culling))fail('culling');
@@ -249,19 +283,15 @@ const tr=globalThis.BridgeLocale?.text||(s=>s);
     if(v.verticalHalf||v.blockFace)(description.traits??={})['minecraft:placement_position']={
       enabled_states:[half,face].filter(id=>states.has(id))
     };
-    // Count the Cartesian product before emitting rules. Reading a state any
-    // number of times in a condition adds no combinations.
-    let count=1;
-    for(const options of states.values())count*=options.length;
     for(const row of list(v.states,'states',16)){
       record(row,['id','values'],'states');
       if(!resource(row.id,true)||own(description.states||{},row.id))fail('states · '+row.id);
       const options=values(row.values);
-      count*=options.length;
-      if(count>65536)fail('states · 65536');
       (description.states??={})[row.id]=options;
       states.set(row.id,options);
     }
+    const count=combinations(description);
+    if(!(count<=65536))fail('states · '+count+' / 65536');
     const rotation=y=>({'minecraft:transformation':{rotation:[0,y,0]}});
     if(v.rotation)Object.assign(c,rotation(v.rotation));
     const permutations=[];
@@ -326,6 +356,6 @@ const tr=globalThis.BridgeLocale?.text||(s=>s);
     };
   }
   globalThis.BedrockBasics = {block:{textures:blocks,build:block,adapt,values,rules,full,directions,sounds,customId,
-    angles,methods,categories,tools,legacy:format,orientation,placementStates,slabId,slabBox,slabGeometry},
+    angles,methods,categories,tools,legacy:format,orientation,placementStates,combinations,slabId,slabBox,slabGeometry},
     item:{textures:items,build:item}};
 })();

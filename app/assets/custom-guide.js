@@ -11,10 +11,60 @@ function compatible(actual,expected){
  if(Array.isArray(expected))return Array.isArray(actual)&&actual.length>=expected.length&&expected.every((v,i)=>compatible(actual[i],v));
  return object(actual)&&object(expected)&&Object.keys(expected).every(k=>own(actual,k)&&compatible(actual[k],expected[k]));
 }
+// Check expression and binding sites only. A rotation link removed together
+// with its orientation no longer counts as a use in the final document.
+function checkRemoval(path,body,id){
+ const geometry='minecraft:geometry',link='n_way_visual_rotation';
+ const used=where=>{throw Error(BlockVisual.label('Uses this state')+' · '+id+' · '+path+' · '+where)};
+ function expression(value,where){
+  if(typeof value!=='string')return;
+  if(value.length>8192)throw Error(BlockVisual.label('Check settings')+' · '+path+' · '+where+' · MoLang');
+  const refs=SuperiorBedrock.blockStateReferences(value.replace(/\b(q|query)\.(?:has_)?block_(?:state|property)\b/gi,'$1.block_state'));
+  if(!refs)throw Error(BlockVisual.label('Check settings')+' · '+path+' · '+where+' · MoLang');
+  if(refs.includes(id))used(where);
+ }
+ function components(c,where){
+  const g=c?.[geometry],base=where+'.'+geometry;
+  for(const axis of ['x','y','z'])if(g?.[link]?.[axis]===id)used(base+'.'+link+'.'+axis);
+  for(const [name,sites] of [[base+'.bone_visibility',g?.bone_visibility],
+    [where+'.minecraft:bone_visibility',c?.['minecraft:bone_visibility']]]){
+   if(object(sites))for(const [bone,value] of Object.entries(sites))expression(value,name+'.'+bone);
+  }
+  for(const [name,component] of Object.entries(c||{})){
+   if(name.startsWith('minecraft:'))expression(component?.condition,where+'.'+name+'.condition');
+  }
+ }
+ components(body.components,'components');
+ for(const [i,p] of (body.permutations||[]).entries()){
+  const where='permutations['+i+']';
+  expression(p?.condition,where+'.condition');
+  components(p?.components,where+'.components');
+ }
+}
+// Validate what would actually be written, including hand-authored fields
+// omitted from a card. No-op reads remain available for older projects.
+export function mergeCard(path,text,before,after,options){
+ const merged=mergeText(path,text,before,after,options);
+ if(!merged)return null;
+ const {result,block,remaining}=merged;
+ if(result===text)return text;
+ const traits=remaining.description?.traits;
+ for(const [name,trait] of Object.entries(block.description?.traits||{})){
+  if(!['minecraft:placement_position','minecraft:placement_direction'].includes(name))continue;
+  if(!Array.isArray(trait?.enabled_states))return null;
+  for(const id of trait.enabled_states){
+   if(!traits?.[name]?.enabled_states?.includes(id))checkRemoval(path,remaining,id);
+  }
+ }
+ const count=BedrockBasics.block.combinations(remaining.description);
+ if(!(count<=65536))throw Error(BlockVisual.label('Check settings')+' · '+path+' · '+
+  BlockVisual.label('States')+' · '+(Number.isFinite(count)?count:'?')+' / 65536');
+ return result;
+}
 // Reopen a workshop block enhanced in code, retaining the original JSONC.
 // Only apply edits whose old managed value can still be verified. In particular
 // never delete a nonempty hand-written component when the card contains {}.
-export function mergeCard(path,text,before,after,{external=false}={}){
+function mergeText(path,text,before,after,{external=false}={}){
  try{
   const ast=parse(text),block=ast.doc?.[kind],base=JSON.parse(before),next=JSON.parse(after);
   if(ast.errors.length||!block||!compatible(ast.doc,base))return null;
@@ -71,19 +121,11 @@ export function mergeCard(path,text,before,after,{external=false}={}){
    }
   }
   change([],ast.doc,base,next);
-  if(!edits.length)return text;
+  if(!edits.length)return {result:text};
   const result=patch(new Map([[path,text]]),edits)[0].text;
   const check=parse(result);
   if(check.errors.length||!compatible(check.doc,next))return null;
-  const remaining=check.doc[kind],traits=remaining.description?.traits;
-  for(const [name,trait] of Object.entries(block.description?.traits||{})){
-   if(!['minecraft:placement_position','minecraft:placement_direction'].includes(name))continue;
-   for(const id of trait.enabled_states||[]){
-    if(!traits?.[name]?.enabled_states?.includes(id)&&JSON.stringify(remaining).includes(id))
-     return null;
-   }
-  }
-  return result;
+  return {result,block,remaining:check.doc[kind]};
  }catch{return null}
 }
 

@@ -257,8 +257,14 @@ function configure(k,pr,old=null,draft=null,mode=null){
   });
   cta(tr('Revisar cambios'),()=>protect(async()=>{
    same(pr);editor.validate();status(tr('Comprobando los archivos…'));
-   const plan=await F.plan(pr,k,o,old);
-   confirmPlan(k,pr,o,old,plan,key);
+   const current=editor;
+   try{
+    const plan=await F.plan(pr,k,o,old);
+    same(pr);
+    if(editor===current)confirmPlan(k,pr,o,old,plan,key);
+   }catch(error){
+    if(editor!==current||!current.slabConflict(error))throw error;
+   }
   }));
   return;
  }
@@ -407,7 +413,7 @@ function confirmPlan(k,pr,o,old,plan,key,slot){
    note(tr('Para editarlo de forma visual, vuelve a Crear y toca su nombre en Mis creaciones.'));
    button(main,tr('Deshacer este guardado'),()=>protect(async()=>{
      same(pr);status(tr('Restaurando archivos…'));
-     await F.commit(pr,[...plan.ops].reverse().map(x=>({path:x.path,before:x.after,after:x.before})));
+     await F.commit(pr,F.undoOps(plan.ops));
      if(recorded)F.restore(pr,rows);
      if(!slot)drafts.set(key,o);
      configure(k,pr,old,o);status(tr('Se deshizo el guardado. Puedes ajustar tu borrador.'));

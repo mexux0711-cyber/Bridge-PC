@@ -1,6 +1,6 @@
 # Isolated per-user install, update, shortcut, preservation and removal checks.
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$SetupFile)
+param([Parameter(Mandatory)][string]$SetupFile, [string]$PreviousSetup)
 $ErrorActionPreference = 'Stop'
 $setup = (Get-Item -LiteralPath $SetupFile).FullName
 if ((Get-Item -LiteralPath $setup).VersionInfo.FileDescription -ne 'Superior Bridge Setup') {
@@ -40,7 +40,24 @@ try {
     $profile = Join-Path $user 'WebView2\preferences'
     $null = [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($profile))
     [IO.File]::WriteAllText($profile, 'test profile')
+    if ($PreviousSetup) {
+        $candidate = $setup
+        try {
+            $setup = (Get-Item -LiteralPath $PreviousSetup).FullName
+            Assert-BridgeSetupCheck ((Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash -eq '1d7e08a6e6d6d04642b2ed4bd8c9aee22941f4e6f2d35307da2635bee262c29a') 'Expected the public r15 setup'
+            Invoke-BridgeInstallerCheck $case '--test-install'
+            Assert-BridgeSetupCheck ((Get-Item -LiteralPath $application).VersionInfo.FileVersion -eq '0.1.0.15') 'Expected r15 before update'
+            [IO.File]::WriteAllText($project, 'saved project')
+        } finally {
+            $setup = $candidate
+        }
+    }
     Invoke-BridgeInstallerCheck $case '--test-install'
+    if ($PreviousSetup) {
+        Assert-BridgeSetupCheck ([IO.File]::ReadAllText($project) -eq 'saved project') 'Project lost during r15 update'
+        Assert-BridgeSetupCheck ([IO.File]::ReadAllText($profile) -eq 'test profile') 'Profile lost during r15 update'
+        Write-Output 'Isolated r15 to r16 upgrade retained project and WebView2 profile.'
+    }
     foreach ($path in @($application,$uninstaller,$inventory,$index,$start,$desktop)) {
         Assert-BridgeSetupCheck ([IO.File]::Exists($path)) "Missing $path"
     }
@@ -49,7 +66,7 @@ try {
         $version = (Get-Item -LiteralPath $binary).VersionInfo
         Assert-BridgeSetupCheck ($version.ProductName -eq 'Superior Bridge') 'Wrong product name'
         Assert-BridgeSetupCheck ($version.CompanyName -ceq 'IMe and hirxs') 'Wrong developer credits'
-        Assert-BridgeSetupCheck ($version.FileVersion -eq '0.1.0.15') 'Wrong package revision'
+        Assert-BridgeSetupCheck ($version.FileVersion -eq '0.1.0.16') 'Wrong package revision'
         Assert-BridgeSetupCheck ($version.ProductVersion -eq '0.1.0-beta.1') 'Wrong product version'
     }
     foreach ($file in @('ui-designer.js','ui-canvas.js','ui-canvas.css','ui-model.js','ui-json.js',

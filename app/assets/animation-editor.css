@@ -85,7 +85,7 @@
  .ak-open .ed-top button{flex:none;font-size:12px;padding:4px 6px}
  .ak-open .ed-foot{padding:4px 7px;grid-template-columns:1fr;display:grid}
  .ak-open .ed-foot .ed-tools{justify-content:space-between;flex-wrap:nowrap}
- .ak-open .ed-foot select{min-width:0;max-width:47vw;flex:1}
+ .ak-open .ed-foot select{min-width:0;max-width:100%;flex:1;font-size:14px;padding-inline:6px}
  .ak-open .ed-note:not(.warning){display:none}
  .ak-open .ed-edit .ed-props{padding:7px 12px}
  .ak-open .ak-group{margin:4px 0}
@@ -95,7 +95,7 @@
 @media(max-height:510px){
  .ed.ak-open:not(.ak-max) .ed-edit{grid-template-rows:minmax(0,1fr) var(--ak-height,122px)}
  .ed.ak-open:not(.ak-max) .ed-edit .ed-props{padding:7px 12px}
- .ed.ak-open:not(.ak-max) .ed-foot select{width:auto;max-width:45vw}
+ .ed.ak-open:not(.ak-max) .ed-foot select{width:auto;max-width:100%}
  .ed.ak-open:not(.ak-max) .ed-foot button{font-size:13px}
  .ed.ak-open .ed-note{max-height:33px}
  .ak-open .ed-top,.ak-open .ed-foot{padding:0 4px}

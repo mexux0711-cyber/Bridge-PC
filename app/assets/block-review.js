@@ -423,7 +423,7 @@ export async function audit(ctx,output,{signal,cache=new Map(),source,selection}
   if(rpOnly&&!row.path.startsWith(ctx.rp+'/'))continue
   if(row.code.startsWith('custom.block.'))continue
   if(!blockPath(row.path,ctx.bp)&&!row.path.endsWith('/manifest.json')&&!row.path.endsWith('/blocks.json')&&row.path!==atlas)continue
-  const key=JSON.stringify([row.path,row.code,row.keys||row.component,row.message])
+  const key=JSON.stringify([row.path,row.code,row.keys||row.component,row.message,row.literalOffset])
   if(seen.has(key))continue
   seen.add(key)
   findings.push({...row,compiled,openable:ctx.files.has(row.path),edit:compiled?null:row.edit})

@@ -48,6 +48,7 @@ absent|Missing|Ausente|Ausente|Absent|Fehlt|Отсутствует|缺失|缺少
 open|Open file|Abrir archivo|Abrir arquivo|Ouvrir le fichier|Datei öffnen|Открыть файл|打开文件|開啟檔案|ファイルを開く|파일 열기|Bestand openen
 locate|Locate resource|Localizar recurso|Localizar recurso|Localiser la ressource|Ressource suchen|Найти ресурс|定位资源|尋找資源|リソースを探す|리소스 찾기|Bron zoeken
 safe|Review safe fixes|Revisar correcciones seguras|Revisar correções seguras|Examiner les corrections sûres|Sichere Korrekturen prüfen|Проверить безопасные исправления|检查安全修复|檢查安全修復|安全な修正を確認|안전한 수정 검토|Veilige correcties controleren
+conflict|These fixes conflict or leave an error. Change the selection or cancel.|Las correcciones chocan o dejan un error. Cambia la selección o cancela.|As correções entram em conflito ou deixam um erro. Altere a seleção ou cancele.|Les corrections sont incompatibles ou laissent une erreur. Modifiez la sélection ou annulez.|Die Korrekturen kollidieren oder hinterlassen einen Fehler. Auswahl ändern oder abbrechen.|Исправления конфликтуют или оставляют ошибку. Измените выбор или отмените.|修复存在冲突或仍有错误。请更改选择或取消。|修正有衝突或仍有錯誤。請變更選取項目或取消。|修正が競合しているか、エラーが残ります。選択を変更するかキャンセルしてください。|수정 사항이 충돌하거나 오류가 남습니다. 선택을 변경하거나 취소하세요.|De correcties botsen of laten een fout staan. Wijzig de selectie of annuleer.
 recheck|Check again|Volver a comprobar|Verificar novamente|Revérifier|Erneut prüfen|Проверить снова|重新检查|重新檢查|再確認|다시 확인|Opnieuw controleren
 more|Show more|Mostrar más|Mostrar mais|Afficher plus|Mehr anzeigen|Показать ещё|显示更多|顯示更多|さらに表示|더 보기|Meer tonen
 cancel|Cancel|Cancelar|Cancelar|Annuler|Abbrechen|Отмена|取消|取消|キャンセル|취소|Annuleren
@@ -295,26 +296,32 @@ async function placementSuggestions(monaco,model,position,token){
   const loc=parsed.spans.get(JSON.stringify(['minecraft:block','permutations',i,'condition']))
   if(!loc||at<=loc.start||at>=loc.end||text[loc.start]!=='"')continue
   const before=text.slice(loc.start+1,at),after=text.slice(at,loc.end-1)
-  const partial=/(?:'[\w]*'?|\d+)$/.exec(before)?.[0]||''
+  // Include both delimiters in the replacement, even if the caret is inside
+  // an auto-closed pair or the Molang quotes were escaped for JSON.
+  const partial=/(?:'[\w]*'?|\\"[\w]*(?:\\")?|\d+)$/.exec(before)?.[0]||''
   const from=at-partial.length
-  let prefix
-  try{prefix=JSON.parse(text.slice(loc.start,from)+'"')}catch{return}
-  const values=SuperiorBedrock.placementValues(parsed.doc,prefix,active?.config?.get?.()?.targetVersion)
+  const quote=partial.startsWith("'")?"'":partial.startsWith('\\"')?'\\"':''
+  const tail=quote&&!(partial.length>quote.length&&partial.endsWith(quote))?
+   (quote==="'"?/^\w*'?/:/^\w*(?:\\")?/).exec(after)[0]:
+   (!partial?/^(?:'\w*'?|\\"\w*(?:\\")?|\d+)/:/^\d*/).exec(after)?.[0]||''
+  let prefix,suffix
+  try{
+   prefix=JSON.parse(text.slice(loc.start,from)+'"')
+   suffix=JSON.parse('"'+after.slice(tail.length)+'"')
+  }catch{return}
+  const values=SuperiorBedrock.placementValues(parsed.doc,prefix,active?.config?.get?.()?.targetVersion,suffix)
   if(!values.length)return
-  const tail=(partial.startsWith("'")&&!partial.endsWith("'")||partial==="'"?/^[\w]*'?/:
-    !partial?/^(?:'[\w]*'?|\d+)/:/^\d*/).exec(after)?.[0]||''
-  if(!/^\s*(?:$|&&|\|\||\))/.test(after.slice(tail.length)))return
   const range=new monaco.Range(position.lineNumber,position.column-partial.length,
     position.lineNumber,position.column+tail.length)
   return {suggestions:values.map((value,j)=>({label:value,insertText:value,range,
-    filterText:partial.startsWith("'")?value:value.replaceAll("'",""),
+    filterText:quote?quote+value.replaceAll("'","")+quote:value.replaceAll("'",""),
     kind:monaco.languages.CompletionItemKind.Value,sortText:'!'+String(j).padStart(2,'0')}))}
  }
 }
 function editor(monaco,getApp){
  // The pinned Monaco has completion providers, but no addEditorAction.
  for(const language of ['json','jsonc'])monaco.languages?.registerCompletionItemProvider?.(language,{
-  triggerCharacters:["'",' ','='],
+  triggerCharacters:["'",' ','=','('],
   provideCompletionItems:(model,position,context,token)=>placementSuggestions(monaco,model,position,token)
  })
  if(!monaco.editor?.addEditorAction)return

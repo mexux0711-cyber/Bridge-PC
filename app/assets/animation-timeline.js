@@ -1,5 +1,5 @@
 // Superior Bridge · IMe and Hirxs · GPL-3.0
-import {channels,track,tag,frameCursor,same,number} from './animation-keys.js';
+import {channels,track,tag,frameCursor,frameFor,shiftFrame,same,number} from './animation-keys.js';
 
 // Window the key buttons in both dimensions. The ruler and play head are
 // independent of playback so repainting a pose never rebuilds the tracks.
@@ -94,20 +94,25 @@ export function timeline(host,ctx){
     marker.onpointerdown=e=>{
      if(e.button!==0||drag||pointer!==null)return;
      e.stopPropagation();marker.setPointerCapture(e.pointerId);
+     point.frame=frames.phase(time,state.fps)??frameFor(track(state.clip,bone,channel),time);
      drag={point,id,marker,x:e.clientX,dx:0,pid:e.pointerId,multi:multi.checked||e.ctrlKey||e.metaKey||e.shiftKey};
     };
     marker.onpointermove=e=>{
      if(!drag||drag.pid!==e.pointerId)return;
      const dx=e.clientX-drag.x;
-     drag.target=Math.abs(dx)<4?time:snap(Math.max(0,time+dx/px));
+     // Snap the displacement, not the imported key's absolute time.
+     const delta=Math.abs(dx)<4?0:dx/px;
+     drag.frames=state.fps?Math.round(delta*state.fps):undefined;
+     drag.target=state.fps?shiftFrame(point,drag.frames,state.fps).time:time+delta;
+     if(drag.target<0){drag.target=0;drag.frames=undefined}
      drag.dx=drag.target-time;
      for(const [key,node] of markers)if(key===id||state.selected.has(id)&&state.selected.has(key))
       node.style.transform='translateX('+(drag.dx*px)+'px)';
     };
     marker.onpointerup=e=>{
      if(!drag||e.pointerId!==drag.pid)return;
-     const {dx,target,multi:extend}=drag;drag=null;
-     if(dx)move(point,target);else choose(bone,channel,point,extend);
+     const {dx,target,frames,multi:extend}=drag;drag=null;
+     if(dx)move(point,target,frames);else choose(bone,channel,point,extend);
      draw();
     };
     marker.onlostpointercapture=marker.onpointercancel=cancel;
@@ -149,5 +154,6 @@ export function timeline(host,ctx){
   draw();
  }
  return {refresh,positionCursor,highlight,jump,step,cancel,resetFrames:frames.reset,
+  phase:()=>frames.phase(state.time,state.fps||20),
   coincident:(a,b)=>Math.abs(a-b)*px<1,dragging:()=>!!drag,dispose(){stop.abort();ro.disconnect();cancelAnimationFrame(raf)}};
 }

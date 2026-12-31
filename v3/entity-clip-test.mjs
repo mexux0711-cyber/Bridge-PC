@@ -404,3 +404,49 @@ test('external aliases, co-active routes, exclusive states, dead-only animation,
  assert(!m.animationSlots.idle);
  assert.deepEqual(m.imports.choices.idle,[id]);
 });
+
+test('compound route negation covers the whole condition, with no Molang execution',async()=>{
+ const a='query.is_sitting',b='query.is_moving',or=a+' || '+b;
+ for(const [idle,custom,result] of [
+  [or,'!'+or,'error'],
+  ['!'+or,or,'error'],
+  ['q.is_sitting || (query.is_moving)','(!q.is_sitting) || q.is_moving','error'],
+  [or,'!(q.is_sitting || q.is_moving)',null],
+  ['( '+or+' )','!(('+or+'))',null],
+  [a+' && '+b,'!'+a+' && '+b,null],
+  [a,'!(q.is_sitting)',null],
+  [a,'!'+a+' || '+b,'warning'],
+  ['q.property(\'demo:flag\')','q.property(\'demo:flag\')','error'],
+  ['q.property(\'demo:flag\')','variable.unknown','warning'],
+  ['globalThis.__animationSideEffect = 1; return 1;',b,'warning'],
+  ['('.repeat(4096)+a+')'.repeat(4096),b,'warning']
+ ]){
+  const doc=JSON.parse(raw(client)),d=doc[rp].description,id=d.animations.idle;
+  delete d.animations.bridge_motion;
+  d.animations.custom=d.animations.walk;
+  d.scripts.animate=[{idle},{custom}];
+  const pr=sample({...brisa,[client]:JSON.stringify(doc)}),{c,m,prev}=await open(pr);
+  const before=clone(m);
+  if(result==='error'){
+   assert.throws(()=>P.assign(m,'custom',id,c),/twice/,JSON.stringify({idle,custom}));
+   assert.deepEqual(m,before);
+   m.animationSlots.custom=id;
+   await assert.rejects(P.plan(c,m,prev),/twice/);
+  }else{
+   P.assign(m,'custom',id,c);
+   const issues=P.inspect(c,m,prev).filter(x=>/twice|verified trigger/.test(x.message[0]));
+   assert.deepEqual(issues.map(x=>x.level),result?[result]:[],JSON.stringify({idle,custom}));
+   if(result==='warning'){
+    assert.match(issues[0].message[0],/Save without assigning/);
+    P.stageClip(c,before,{...P.clipTarget(c,before),clip:pose,slot:''});
+    assert.equal(before.animationSlots.custom,d.animations.custom);
+   }else{
+    await P.commit(c,(await P.plan(c,m,prev)).rows);
+    const saved=get(pr.data,client)[rp].description;
+    assert.equal(saved.animations.custom,id);
+    assert.deepEqual(saved.scripts,d.scripts);
+   }
+  }
+  assert.equal(globalThis.__animationSideEffect,undefined);
+ }
+});
